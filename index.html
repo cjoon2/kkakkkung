@@ -216,7 +216,7 @@
 
   <!-- 메인 서재 갤러리 영역 -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
-    <!-- 전시 안내 헤더 -->
+    <!-- 전시 안내 헤더 & 방문자 수 카운터 -->
     <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-ink/10 pb-5">
       <div>
         <span class="inline-block text-xs font-semibold tracking-widest uppercase text-accent mb-1">
@@ -226,7 +226,17 @@
           전시 중인 팝업북 <span id="bookCount" class="text-accent font-sans text-lg sm:text-xl ml-1">불러오는 중...</span>
         </h2>
       </div>
-      <div id="statusBadge" class="text-xs text-inkMuted"></div>
+
+      <!-- 우측: 방문자 수 배지 + 상태 안내 -->
+      <div class="flex flex-col sm:items-end gap-1.5">
+        <div id="visitorCounterBox" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-paperDark/70 border border-ink/10 shadow-sm">
+          <span class="text-xs font-medium text-inkMuted">👀 오늘 / 전체 방문자</span>
+          <span id="visitorBadgeSlot" class="inline-flex items-center">
+            <span class="text-xs font-semibold text-accent">불러오는 중...</span>
+          </span>
+        </div>
+        <div id="statusBadge" class="text-[11px] text-inkMuted"></div>
+      </div>
     </div>
 
     <!-- 시즌별 필터 탭 바 -->
@@ -469,7 +479,7 @@
     }
 
     /* =========================================================================
-       2. GitHub 저장소 자동 인식 및 books 폴더 스캔
+       2. GitHub 저장소 자동 인식, 방문자 수 배지 연동 및 books 폴더 스캔
        ========================================================================= */
     function detectGitHubRepo() {
       if (CONFIG.githubUser && CONFIG.githubRepo) {
@@ -483,6 +493,37 @@
         return { owner, repo };
       }
       return null;
+    }
+
+    // 무료 방문자 카운터(Hits.sh) 자동 연결
+    function renderVisitorCounter(repoInfo) {
+      const slot = document.getElementById('visitorBadgeSlot');
+      if (!slot) return;
+
+      if (repoInfo) {
+        const siteKey = repoInfo.repo === `${repoInfo.owner}.github.io`
+          ? `${repoInfo.owner}.github.io`
+          : `${repoInfo.owner}.github.io/${repoInfo.repo}`;
+
+        const badgeUrl = `https://hits.sh/${siteKey}.svg?view=today-total&style=flat-square&label=Visits&color=C86D51&labelColor=2C241E`;
+        const dashboardUrl = `https://hits.sh/${siteKey}/`;
+
+        slot.innerHTML = `
+          <a href="${dashboardUrl}" target="_blank" rel="noopener noreferrer"
+            title="클릭하면 일별·월별 방문자 통계 그래프를 볼 수 있습니다"
+            class="inline-flex items-center hover:opacity-90 transition-opacity">
+            <img src="${badgeUrl}" alt="오늘 및 전체 방문자 수" class="h-5 rounded-md shadow-xs">
+          </a>
+        `;
+      } else {
+        // 미리보기 환경에서는 예시 배지 표시
+        slot.innerHTML = `
+          <span class="inline-flex items-center rounded-md overflow-hidden text-[11px] font-mono shadow-xs">
+            <span class="bg-ink text-paper px-1.5 py-0.5 font-semibold">Visits</span>
+            <span class="bg-accent text-white px-2 py-0.5 font-bold">12 / 348</span>
+          </span>
+        `;
+      }
     }
 
     async function fetchBooksFromGitHub(owner, repo) {
@@ -775,6 +816,7 @@
        ========================================================================= */
     async function init() {
       const repoInfo = detectGitHubRepo();
+      renderVisitorCounter(repoInfo);
 
       if (repoInfo) {
         // 실제 GitHub Pages 환경: books/ 폴더 자동 스캔
@@ -794,7 +836,7 @@
         }
       } else {
         // 미리보기 환경: 샘플 데이터로 레이아웃 확인
-        statusBadge.textContent = '미리보기 모드 (GitHub Pages에 올리면 books 폴더를 자동 인식합니다)';
+        statusBadge.textContent = '미리보기 모드 (실제 사이트에서 방문자 수와 books 폴더가 자동 집계됩니다)';
         const previewItems = [
           { season: '시즌 1', title: '숲속의 작은 집' },
           { season: '시즌 1', title: '깊은 바닷속 왕국' },
