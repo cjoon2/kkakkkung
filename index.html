@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>나의 디지털 팝업북 서재</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            paper: '#FAF6F0',
+            paperDark: '#F0E7DB',
+            ink: '#2C241E',
+            inkMuted: '#72655B',
+            accent: '#C86D51',
+            accentHover: '#B0583D'
+          },
+          fontFamily: {
+            sans: ['Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif'],
+            serif: ['"Noto Serif KR"', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --book-width: 185px;
+    }
+
+    body {
+      background-color: #FAF6F0;
+      color: #2C241E;
+      background-image: radial-gradient(rgba(114, 101, 91, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* 책 카드 컨테이너 */
+    .book-scene {
+      width: var(--book-width);
+      max-width: 100%;
+      perspective: 1200px;
+      -webkit-perspective: 1200px;
+      flex-shrink: 0;
+    }
+
+    .book-card {
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+    }
+
+    .book-cover-flap {
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease;
+    }
+
+    /* 책등 음영 */
+    .book-spine {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 14px;
+      background: linear-gradient(90deg, rgba(0, 0, 0, 0.28) 0%, rgba(255, 255, 255, 0.22) 38%, rgba(0, 0, 0, 0.12) 70%, transparent 100%);
+      pointer-events: none;
+    }
+
+    /* 표지 은은한 광택 */
+    .book-shimmer {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(125deg, rgba(255, 255, 255, 0.22) 0%, transparent 42%, transparent 65%, rgba(0, 0, 0, 0.12) 100%);
+      pointer-events: none;
+    }
+
+    /* 3D 팝업 오브젝트 레이어 */
+    .book-popup-layer {
+      transform: translateZ(14px);
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+      pointer-events: none;
+    }
+
+    .book-popup-sway {
+      animation: gentleFloat 4.2s ease-in-out infinite;
+    }
+
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-4px) rotate(1.5deg); }
+    }
+
+    /* 모드 1: 팝업 돌출 효과 */
+    .gallery-mode-popup .book-scene:hover .book-card,
+    .gallery-mode-popup .book-scene:focus-within .book-card {
+      transform: rotateX(10deg) rotateY(-8deg) translateY(-6px);
+    }
+
+    .gallery-mode-popup .book-scene:hover .book-cover-flap,
+    .gallery-mode-popup .book-scene:focus-within .book-cover-flap {
+      box-shadow: 12px 18px 28px rgba(44, 36, 30, 0.22);
+    }
+
+    .gallery-mode-popup .book-scene:hover .book-popup-layer,
+    .gallery-mode-popup .book-scene:focus-within .book-popup-layer {
+      transform: translateZ(48px) translateY(-10px) scale(1.14);
+      filter: drop-shadow(0 14px 14px rgba(0, 0, 0, 0.32));
+    }
+
+    /* 모드 2: 책 표지 열림 효과 */
+    .book-inner-page {
+      position: absolute;
+      inset: 4px 4px 4px 10px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #FFFDF9 0%, #F4ECE1 100%);
+      border: 1px solid rgba(44, 36, 30, 0.1);
+      box-shadow: inset 8px 0 16px rgba(44, 36, 30, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 14px;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 1;
+    }
+
+    .gallery-mode-cover .book-inner-page {
+      opacity: 1;
+    }
+
+    .gallery-mode-cover .book-scene:hover .book-card,
+    .gallery-mode-cover .book-scene:focus-within .book-card {
+      transform: translateY(-4px);
+    }
+
+    .gallery-mode-cover .book-scene:hover .book-cover-flap,
+    .gallery-mode-cover .book-scene:focus-within .book-cover-flap {
+      transform: rotateY(-122deg);
+      box-shadow: -8px 12px 22px rgba(44, 36, 30, 0.18);
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    input[type="range"] {
+      accent-color: #C86D51;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-accent/20 selection:text-ink">
+
+  <!-- 상단 헤더 & 컨트롤 바 -->
+  <header class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-ink/10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+      <!-- 로고 & 제목 -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-accent text-white flex items-center justify-center shadow-sm text-lg shrink-0">
+          📖
+        </div>
+        <div>
+          <h1 class="font-serif text-lg sm:text-xl font-bold text-ink leading-tight">
+            나의 디지털 팝업북 서재
+          </h1>
+          <p class="text-xs text-inkMuted">
+            마우스를 올리면 입체적으로 움직이고, 클릭하면 새 창에서 펼쳐집니다
+          </p>
+        </div>
+      </div>
+
+      <!-- 우측 컨트롤: 효과 전환 + 책 크기 슬라이더 -->
+      <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div class="inline-flex p-1 rounded-xl bg-paperDark border border-ink/10" role="group" aria-label="호버 효과 선택">
+          <button id="btnModePopup" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-ink shadow-sm transition-all">
+            ✨ 팝업 돌출
+          </button>
+          <button id="btnModeCover" type="button"
+            class="px-3 py-1.5 rounded-lg text-xs font-medium text-inkMuted hover:text-ink transition-all">
+            📖 표지 열림
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-paperDark/80 border border-ink/10">
+          <label for="bookSizeSlider" class="text-xs font-medium text-inkMuted whitespace-nowrap">책 크기</label>
+          <input id="bookSizeSlider" type="range" min="140" max="280" step="5" value="185"
+            class="w-20 sm:w-24 cursor-pointer">
+          <span id="bookSizeValue" class="text-xs font-mono font-semibold text-ink w-10 text-right">185px</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 서재 갤러리 영역 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+    <!-- 전시 안내 헤더 -->
+    <div class="mb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-ink/10 pb-5">
+      <div>
+        <span class="inline-block text-xs font-semibold tracking-widest uppercase text-accent mb-1">
+          Digital Pop-up Library
+        </span>
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">
+          전시 중인 팝업북 <span id="bookCount" class="text-accent font-sans text-lg sm:text-xl ml-1">불러오는 중...</span>
+        </h2>
+      </div>
+      <div id="statusBadge" class="text-xs text-inkMuted"></div>
+    </div>
+
+    <!-- 시즌별 필터 탭 바 -->
+    <div id="seasonTabs" class="mb-8 flex flex-wrap items-center gap-2" role="tablist" aria-label="시즌별 팝업북 필터">
+    </div>
+
+    <!-- 시즌별 팝업북 서재 컨테이너 -->
+    <div id="galleryGrid" class="gallery-mode-popup space-y-10">
+      <div class="py-16 text-center text-inkMuted">
+        <div class="inline-block w-8 h-8 border-4 border-accent/30 border-t-accent rounded-full animate-spin mb-3"></div>
+        <p class="text-sm">서재의 팝업북 목록을 불러오고 있습니다...</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="border-t border-ink/10 bg-paperDark/40 py-6 text-center text-xs text-inkMuted">
+    <p>나의 디지털 팝업북 서재 · GitHub Pages 자동 인식 갤러리</p>
+  </footer>
+
+  <script>
+    /* =========================================================================
+       [선택 설정] 일반 GitHub Pages 주소(아이디.github.io/저장소)를 쓰실 때는
+       아래 값을 비워 두셔도 자동으로 인식됩니다.
+       ========================================================================= */
+    const CONFIG = {
+      githubUser: '', // 예: 'my-id' (비워두면 자동 인식)
+      githubRepo: '', // 예: 'my-popup-books' (비워두면 자동 인식)
+      booksFolder: 'books' // 팝업북을 넣어둘 폴더 이름
+    };
+
+    /* =========================================================================
+       1. 유틸리티 및 제목 맞춤 자동 아이콘 생성기
+       ========================================================================= */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function encodePathSegments(path) {
+      return path.split('/').map(seg => encodeURIComponent(seg)).join('/');
+    }
+
+    function generateSmartThemeFromTitle(title) {
+      const t = (title || '').normalize('NFC').toLowerCase();
+
+      const rules = [
+        {
+          keywords: ['고양이', '냥', '야옹', 'cat', 'kitty'],
+          tag: '동물 동화',
+          c1: '#F6B28E', c2: '#C86D51',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <polygon points="30,52 38,20 56,42" fill="#FFF4E6" stroke="#4A3528" stroke-width="3.5" stroke-linejoin="round"/>
+            <polygon points="90,52 82,20 64,42" fill="#FFF4E6" stroke="#4A3528" stroke-width="3.5" stroke-linejoin="round"/>
+            <polygon points="35,46 40,28 50,41" fill="#F4A29E"/>
+            <polygon points="85,46 80,28 70,41" fill="#F4A29E"/>
+            <ellipse cx="60" cy="68" rx="34" ry="30" fill="#FFF4E6" stroke="#4A3528" stroke-width="3.5"/>
+            <circle cx="48" cy="64" r="4" fill="#4A3528"/>
+            <circle cx="72" cy="64" r="4" fill="#4A3528"/>
+            <polygon points="56,72 64,72 60,77" fill="#E88B84"/>
+            <path d="M52,80 Q60,86 68,80" fill="none" stroke="#4A3528" stroke-width="3" stroke-linecap="round"/>
+          </svg>`
+        },
+        {
+          keywords: ['강아지', '멍', '곰', '토끼', '돼지', '동물', 'dog', 'bear', 'rabbit', 'pig'],
+          tag: '동물 친구',
+          c1: '#E9C48B', c2: '#9E6B43',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <circle cx="34" cy="38" r="14" fill="#C98A5B" stroke="#4A3222" stroke-width="3.5"/>
+            <circle cx="86" cy="38" r="14" fill="#C98A5B" stroke="#4A3222" stroke-width="3.5"/>
+            <circle cx="34" cy="38" r="7" fill="#F2C8A2"/>
+            <circle cx="86" cy="38" r="7" fill="#F2C8A2"/>
+            <circle cx="60" cy="66" r="34" fill="#D99B6C" stroke="#4A3222" stroke-width="3.5"/>
+            <ellipse cx="60" cy="75" rx="14" ry="11" fill="#F9E5D0"/>
+            <circle cx="48" cy="60" r="4" fill="#4A3222"/>
+            <circle cx="72" cy="60" r="4" fill="#4A3222"/>
+            <ellipse cx="60" cy="71" rx="5" ry="3.5" fill="#4A3222"/>
+            <path d="M54,80 Q60,85 66,80" fill="none" stroke="#4A3222" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>`
+        },
+        {
+          keywords: ['공룡', '티라노', '쥬라기', 'dino'],
+          tag: '공룡 탐험',
+          c1: '#84B882', c2: '#3B6E4C',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <path d="M36,88 C34,62 42,44 58,40 C74,36 88,42 90,56 C92,66 80,72 72,72 L72,92 L58,92 L58,82 L48,82 L48,92 L36,92 Z" fill="#6BBF73" stroke="#23472B" stroke-width="3.5" stroke-linejoin="round"/>
+            <polygon points="48,43 52,32 58,40" fill="#F4C95D" stroke="#23472B" stroke-width="2.5"/>
+            <polygon points="39,53 41,42 48,48" fill="#F4C95D" stroke="#23472B" stroke-width="2.5"/>
+            <circle cx="74" cy="52" r="3.8" fill="#23472B"/>
+            <path d="M74,64 Q82,65 86,61" fill="none" stroke="#23472B" stroke-width="2.8" stroke-linecap="round"/>
+          </svg>`
+        },
+        {
+          keywords: ['바다', '고래', '물고기', '인어', '해양', 'ocean', 'sea', 'whale'],
+          tag: '바다 모험',
+          c1: '#56A3C8', c2: '#1D4E7A',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <path d="M22,74 C22,50 42,38 66,40 C86,42 96,56 96,72 C96,84 84,90 66,90 L38,90 C26,90 22,82 22,74 Z" fill="#70C1E8" stroke="#153B5E" stroke-width="3.5"/>
+            <path d="M94,68 C104,58 110,60 108,70 C112,78 104,84 94,76 Z" fill="#52A6D4" stroke="#153B5E" stroke-width="3"/>
+            <path d="M32,78 Q52,86 78,80" fill="none" stroke="#E0F4FF" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="42" cy="62" r="4" fill="#153B5E"/>
+            <path d="M56,36 C56,24 48,20 44,24 M58,36 C58,22 68,18 72,24" fill="none" stroke="#E0F4FF" stroke-width="3.5" stroke-linecap="round"/>
+          </svg>`
+        },
+        {
+          keywords: ['우주', '별', '달', '로켓', '행성', 'space', 'star', 'rocket'],
+          tag: '우주 여행',
+          c1: '#4A518C', c2: '#191C3B',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <path d="M60,18 C74,34 78,56 76,78 L44,78 C42,56 46,34 60,18 Z" fill="#F8F9FA" stroke="#22254C" stroke-width="3.5"/>
+            <path d="M60,18 C66,25 70,32 72,38 L48,38 C50,32 54,25 60,18 Z" fill="#E86A58"/>
+            <polygon points="44,64 28,82 44,80" fill="#E86A58" stroke="#22254C" stroke-width="3" stroke-linejoin="round"/>
+            <polygon points="76,64 92,82 76,80" fill="#E86A58" stroke="#22254C" stroke-width="3" stroke-linejoin="round"/>
+            <circle cx="60" cy="55" r="10" fill="#6CC5F0" stroke="#22254C" stroke-width="3"/>
+            <path d="M50,80 L60,104 L70,80 Z" fill="#FFD166"/>
+          </svg>`
+        },
+        {
+          keywords: ['성', '마법', '공주', '왕자', '시계', '판타지', 'castle', 'magic', 'clock'],
+          tag: '판타지 동화',
+          c1: '#8D6BB8', c2: '#3D2761',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <rect x="34" y="54" width="52" height="42" rx="4" fill="#F3E8FF" stroke="#362259" stroke-width="3.5"/>
+            <rect x="24" y="42" width="18" height="54" rx="2" fill="#E2CCF7" stroke="#362259" stroke-width="3.5"/>
+            <rect x="78" y="42" width="18" height="54" rx="2" fill="#E2CCF7" stroke="#362259" stroke-width="3.5"/>
+            <polygon points="21,42 33,20 45,42" fill="#F2B84B" stroke="#362259" stroke-width="3" stroke-linejoin="round"/>
+            <polygon points="75,42 87,20 99,42" fill="#F2B84B" stroke="#362259" stroke-width="3" stroke-linejoin="round"/>
+            <polygon points="48,54 60,28 72,54" fill="#D96B98" stroke="#362259" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M52,96 L52,78 A8,8 0 0,1 68,78 L68,96 Z" fill="#6E4B9E"/>
+          </svg>`
+        },
+        {
+          keywords: ['숲', '집', '나무', '오두막', '마을', 'forest', 'house', 'tree'],
+          tag: '따뜻한 숲속',
+          c1: '#7AA874', c2: '#355E3B',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <rect x="34" y="56" width="52" height="40" rx="4" fill="#FCEFD8" stroke="#3E2B1F" stroke-width="3.5"/>
+            <polygon points="24,60 60,26 96,60" fill="#C86D51" stroke="#3E2B1F" stroke-width="3.5" stroke-linejoin="round"/>
+            <rect x="70" y="30" width="10" height="18" fill="#8C533E" stroke="#3E2B1F" stroke-width="3"/>
+            <rect x="52" y="72" width="16" height="24" rx="3" fill="#8C533E" stroke="#3E2B1F" stroke-width="3"/>
+            <circle cx="60" cy="50" r="6" fill="#FFD97D" stroke="#3E2B1F" stroke-width="2.5"/>
+          </svg>`
+        },
+        {
+          keywords: ['꽃', '정원', '봄', '나비', 'flower', 'garden', 'spring'],
+          tag: '봄날의 정원',
+          c1: '#F29CB0', c2: '#B84B6E',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <line x1="60" y1="62" x2="60" y2="100" stroke="#3E7A4C" stroke-width="5" stroke-linecap="round"/>
+            <path d="M60,84 Q78,76 80,66 Q68,68 60,80" fill="#6BBF73" stroke="#2D5A36" stroke-width="2.5"/>
+            <circle cx="60" cy="36" r="14" fill="#FFD6E0" stroke="#7A2E46" stroke-width="3"/>
+            <circle cx="78" cy="48" r="14" fill="#FFD6E0" stroke="#7A2E46" stroke-width="3"/>
+            <circle cx="71" cy="68" r="14" fill="#FFD6E0" stroke="#7A2E46" stroke-width="3"/>
+            <circle cx="49" cy="68" r="14" fill="#FFD6E0" stroke="#7A2E46" stroke-width="3"/>
+            <circle cx="42" cy="48" r="14" fill="#FFD6E0" stroke="#7A2E46" stroke-width="3"/>
+            <circle cx="60" cy="54" r="12" fill="#FFD166" stroke="#7A2E46" stroke-width="3"/>
+          </svg>`
+        },
+        {
+          keywords: ['겨울', '눈', '눈사람', '크리스마스', '산타', 'winter', 'snow'],
+          tag: '겨울 이야기',
+          c1: '#7FB7D9', c2: '#2E5984',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <circle cx="60" cy="78" r="24" fill="#FFFFFF" stroke="#2B4C6B" stroke-width="3.5"/>
+            <circle cx="60" cy="46" r="17" fill="#FFFFFF" stroke="#2B4C6B" stroke-width="3.5"/>
+            <rect x="44" y="25" width="32" height="6" rx="2" fill="#D9534F" stroke="#2B4C6B" stroke-width="2.5"/>
+            <rect x="50" y="14" width="20" height="12" rx="2" fill="#D9534F" stroke="#2B4C6B" stroke-width="2.5"/>
+            <circle cx="54" cy="43" r="2.8" fill="#2B4C6B"/>
+            <circle cx="66" cy="43" r="2.8" fill="#2B4C6B"/>
+            <polygon points="60,47 73,50 60,52" fill="#F2994A"/>
+            <rect x="46" y="59" width="28" height="6" rx="3" fill="#D9534F"/>
+          </svg>`
+        },
+        {
+          keywords: ['기차', '여행', '비행기', '자동차', '모험', 'train', 'trip'],
+          tag: '신나는 여행',
+          c1: '#E8A85A', c2: '#A6542B',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <rect x="24" y="48" width="72" height="36" rx="8" fill="#E66C52" stroke="#3D2218" stroke-width="3.5"/>
+            <rect x="34" y="56" width="20" height="14" rx="3" fill="#FFF3D6" stroke="#3D2218" stroke-width="2.5"/>
+            <rect x="62" y="56" width="20" height="14" rx="3" fill="#FFF3D6" stroke="#3D2218" stroke-width="2.5"/>
+            <rect x="74" y="32" width="12" height="16" rx="2" fill="#3D2218"/>
+            <circle cx="40" cy="88" r="9" fill="#FFD166" stroke="#3D2218" stroke-width="3"/>
+            <circle cx="80" cy="88" r="9" fill="#FFD166" stroke="#3D2218" stroke-width="3"/>
+          </svg>`
+        },
+        {
+          keywords: ['케이크', '빵', '쿠키', '과자', '요리', 'cake', 'sweet'],
+          tag: '달콤한 이야기',
+          c1: '#F4B6C2', c2: '#C76B84',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <rect x="28" y="54" width="64" height="38" rx="8" fill="#FFF5E1" stroke="#6E3B46" stroke-width="3.5"/>
+            <path d="M28,64 Q40,74 52,64 Q64,74 76,64 Q86,74 92,64 L92,56 Q92,50 84,50 L36,50 Q28,50 28,56 Z" fill="#F28CA3" stroke="#6E3B46" stroke-width="3"/>
+            <rect x="57" y="30" width="6" height="20" fill="#70C1E8" stroke="#6E3B46" stroke-width="2.5"/>
+            <path d="M60,18 C65,24 65,29 60,30 C55,29 55,24 60,18 Z" fill="#FFD166"/>
+          </svg>`
+        },
+        {
+          keywords: ['음악', '노래', '피아노', '악기', 'music', 'song'],
+          tag: '음악 동화',
+          c1: '#6BB8B4', c2: '#2B6E73',
+          popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+            <path d="M46,84 L46,34 L86,26 L86,74" fill="none" stroke="#FFFDF8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+            <ellipse cx="38" cy="84" rx="12" ry="9" fill="#FFD166" stroke="#1E4A4D" stroke-width="3"/>
+            <ellipse cx="78" cy="74" rx="12" ry="9" fill="#FFD166" stroke="#1E4A4D" stroke-width="3"/>
+          </svg>`
+        }
+      ];
+
+      const matched = rules.find(r => r.keywords.some(kw => t.includes(kw)));
+      const theme = matched || {
+        tag: '디지털 팝업북',
+        c1: '#D99B78',
+        c2: '#8F4E38',
+        popupSvg: `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+          <path d="M22,82 L22,38 Q42,30 60,42 Q78,30 98,38 L98,82 Q78,74 60,86 Q42,74 22,82 Z" fill="#FFFDF8" stroke="#4A2E22" stroke-width="3.5" stroke-linejoin="round"/>
+          <line x1="60" y1="42" x2="60" y2="86" stroke="#4A2E22" stroke-width="3"/>
+          <polygon points="60,16 64,26 75,26 66,32 69,42 60,36 51,42 54,32 45,26 56,26" fill="#FFD166" stroke="#4A2E22" stroke-width="2.5" stroke-linejoin="round"/>
+        </svg>`
+      };
+
+      const gradId = 'bg_' + Math.random().toString(36).slice(2, 9);
+      const bgSvg = `<svg viewBox="0 0 240 320" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+        <defs>
+          <linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${theme.c1}"/>
+            <stop offset="100%" stop-color="${theme.c2}"/>
+          </linearGradient>
+        </defs>
+        <rect width="240" height="320" fill="url(#${gradId})"/>
+        <circle cx="195" cy="55" r="54" fill="rgba(255,255,255,0.12)"/>
+        <circle cx="42" cy="240" r="68" fill="rgba(255,255,255,0.08)"/>
+      </svg>`;
+
+      return { tag: theme.tag, bgSvg, popupSvg: theme.popupSvg };
+    }
+
+    /* =========================================================================
+       2. GitHub 저장소 자동 인식 및 books 폴더 스캔
+       ========================================================================= */
+    function detectGitHubRepo() {
+      if (CONFIG.githubUser && CONFIG.githubRepo) {
+        return { owner: CONFIG.githubUser, repo: CONFIG.githubRepo };
+      }
+      const host = window.location.hostname;
+      if (host.endsWith('.github.io')) {
+        const owner = host.replace('.github.io', '');
+        const parts = window.location.pathname.split('/').filter(Boolean);
+        const repo = parts.length > 0 ? parts[0] : `${owner}.github.io`;
+        return { owner, repo };
+      }
+      return null;
+    }
+
+    async function fetchBooksFromGitHub(owner, repo) {
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/HEAD?recursive=1`;
+      const res = await fetch(apiUrl);
+      if (!res.ok) {
+        throw new Error(`GitHub API 응답 오류 (${res.status})`);
+      }
+      const data = await res.json();
+      const tree = Array.isArray(data.tree) ? data.tree : [];
+
+      const prefix = CONFIG.booksFolder + '/';
+      const imageMap = new Map();
+      const htmlItems = [];
+
+      // 1) 이미지 파일과 HTML 파일 분류
+      tree.forEach((item) => {
+        if (item.type !== 'blob' || !item.path.startsWith(prefix)) return;
+
+        const relPath = item.path.slice(prefix.length);
+        const normalizedKey = relPath.normalize('NFC').replace(/\.[^.]+$/, '').toLowerCase();
+
+        if (/\.(png|jpe?g|webp|gif)$/i.test(relPath)) {
+          imageMap.set(normalizedKey, './' + encodePathSegments(item.path));
+        } else if (/\.html?$/i.test(relPath)) {
+          htmlItems.push({ fullPath: item.path, relPath, normalizedKey });
+        }
+      });
+
+      // 2) 시즌별 책 객체로 변환
+      const loadedBooks = htmlItems.map((item) => {
+        const segments = item.relPath.split('/');
+        let season = '기본 서재';
+        let fileName = segments[0];
+
+        if (segments.length >= 2) {
+          season = segments[0].normalize('NFC');
+          fileName = segments[segments.length - 1];
+        }
+
+        const title = fileName.normalize('NFC').replace(/\.html?$/i, '').replace(/[_-]+/g, ' ').trim();
+        const theme = generateSmartThemeFromTitle(title);
+
+        return {
+          season,
+          title,
+          tag: theme.tag,
+          bgSvg: theme.bgSvg,
+          popupSvg: theme.popupSvg,
+          customCoverUrl: imageMap.get(item.normalizedKey) || null,
+          url: './' + encodePathSegments(item.fullPath)
+        };
+      });
+
+      // 시즌과 제목 순으로 자연스럽게 정렬
+      loadedBooks.sort((a, b) => {
+        const sCmp = a.season.localeCompare(b.season, 'ko', { numeric: true });
+        if (sCmp !== 0) return sCmp;
+        return a.title.localeCompare(b.title, 'ko', { numeric: true });
+      });
+
+      return loadedBooks;
+    }
+
+    /* =========================================================================
+       3. 상태 관리 및 UI 렌더링
+       ========================================================================= */
+    const galleryGrid = document.getElementById('galleryGrid');
+    const seasonTabs = document.getElementById('seasonTabs');
+    const bookCountEl = document.getElementById('bookCount');
+    const statusBadge = document.getElementById('statusBadge');
+    const btnModePopup = document.getElementById('btnModePopup');
+    const btnModeCover = document.getElementById('btnModeCover');
+    const bookSizeSlider = document.getElementById('bookSizeSlider');
+    const bookSizeValue = document.getElementById('bookSizeValue');
+
+    let books = [];
+    let activeSeason = 'ALL';
+
+    // 호버 효과 전환
+    btnModePopup.addEventListener('click', () => {
+      galleryGrid.classList.add('gallery-mode-popup');
+      galleryGrid.classList.remove('gallery-mode-cover');
+      btnModePopup.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-ink shadow-sm transition-all';
+      btnModeCover.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-inkMuted hover:text-ink transition-all';
+    });
+
+    btnModeCover.addEventListener('click', () => {
+      galleryGrid.classList.remove('gallery-mode-popup');
+      galleryGrid.classList.add('gallery-mode-cover');
+      btnModeCover.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-ink shadow-sm transition-all';
+      btnModePopup.className = 'px-3 py-1.5 rounded-lg text-xs font-medium text-inkMuted hover:text-ink transition-all';
+    });
+
+    // 책 크기 슬라이더
+    bookSizeSlider.addEventListener('input', (e) => {
+      const size = e.target.value;
+      document.documentElement.style.setProperty('--book-width', `${size}px`);
+      bookSizeValue.textContent = `${size}px`;
+    });
+
+    function getUniqueSeasons() {
+      const seen = new Set();
+      const ordered = [];
+      books.forEach((b) => {
+        const s = (b.season || '시즌 1').trim();
+        if (!seen.has(s)) {
+          seen.add(s);
+          ordered.push(s);
+        }
+      });
+      return ordered;
+    }
+
+    function renderSeasonTabs() {
+      const seasons = getUniqueSeasons();
+      seasonTabs.innerHTML = '';
+      if (books.length === 0) return;
+
+      const allBtn = document.createElement('button');
+      allBtn.type = 'button';
+      allBtn.setAttribute('role', 'tab');
+      allBtn.setAttribute('aria-selected', activeSeason === 'ALL' ? 'true' : 'false');
+      allBtn.className = activeSeason === 'ALL'
+        ? 'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-ink text-paper shadow-sm transition-all'
+        : 'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-paperDark/80 text-inkMuted hover:text-ink hover:bg-paperDark border border-ink/10 transition-all';
+      allBtn.innerHTML = `<span>📚 전체 보기</span><span class="text-[11px] opacity-80">${books.length}</span>`;
+      allBtn.addEventListener('click', () => {
+        activeSeason = 'ALL';
+        renderGallery();
+      });
+      seasonTabs.appendChild(allBtn);
+
+      seasons.forEach((seasonName) => {
+        const count = books.filter(b => b.season === seasonName).length;
+        const isActive = activeSeason === seasonName;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.className = isActive
+          ? 'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold bg-accent text-white shadow-sm transition-all'
+          : 'inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs sm:text-sm font-medium bg-paperDark/80 text-inkMuted hover:text-ink hover:bg-paperDark border border-ink/10 transition-all';
+        btn.innerHTML = `<span>${escapeHtml(seasonName)}</span><span class="text-[11px] opacity-80">${count}</span>`;
+        btn.addEventListener('click', () => {
+          activeSeason = seasonName;
+          renderGallery();
+        });
+        seasonTabs.appendChild(btn);
+      });
+    }
+
+    function createBookCardElement(book, index) {
+      const scene = document.createElement('article');
+      scene.className = 'book-scene animate-fade-up';
+      scene.style.animationDelay = `${Math.min(index * 60, 300)}ms`;
+
+      const safeTitle = escapeHtml(book.title);
+      const safeTag = escapeHtml(book.tag || '팝업북');
+
+      const coverVisualHtml = book.customCoverUrl
+        ? `<img src="${book.customCoverUrl}" alt="${safeTitle}" class="w-full h-full object-cover">`
+        : book.bgSvg;
+
+      const popupLayerHtml = book.customCoverUrl
+        ? ''
+        : `
+          <div class="book-popup-layer absolute inset-x-0 top-[12%] bottom-[34%] flex items-center justify-center p-2 z-20">
+            <div class="w-full h-full flex items-center justify-center">
+              <div class="book-popup-sway w-[76%] h-[76%] flex items-center justify-center">
+                ${book.popupSvg}
+              </div>
+            </div>
+          </div>
+        `;
+
+      // 클릭 시 새 창으로 열리는 <a> 링크 카드
+      scene.innerHTML = `
+        <a href="${book.url}" target="_blank" rel="noopener noreferrer"
+          aria-label="${safeTitle} 팝업북 새 창으로 열기"
+          class="book-card block relative aspect-[3/4] w-full rounded-2xl cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-4 focus:ring-offset-paper">
+
+          <div class="book-inner-page">
+            <span class="text-[10px] font-semibold tracking-wider uppercase text-accent mb-1.5">OPEN BOOK</span>
+            <p class="font-serif text-xs sm:text-sm font-bold text-ink leading-snug line-clamp-2">${safeTitle}</p>
+            <span class="mt-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent text-white text-[10px] font-semibold shadow-sm">
+              새 창으로 열기 ↗
+            </span>
+          </div>
+
+          <div class="book-cover-flap relative w-full h-full rounded-2xl shadow-lg bg-paperDark z-10">
+            <div class="absolute inset-0 rounded-2xl overflow-hidden">
+              ${coverVisualHtml}
+              <div class="absolute inset-0 bg-gradient-to-t from-black/70 via-black/15 to-black/10 pointer-events-none"></div>
+              <div class="book-spine"></div>
+              <div class="book-shimmer"></div>
+            </div>
+
+            <div class="absolute top-2.5 left-4 right-2.5 z-20 flex items-center justify-between pointer-events-none">
+              <span class="px-2 py-0.5 rounded-full bg-black/35 backdrop-blur-sm text-white/95 text-[10px] font-medium tracking-tight border border-white/15">
+                ${safeTag}
+              </span>
+            </div>
+
+            ${popupLayerHtml}
+
+            <div class="absolute inset-x-0 bottom-0 p-3 pl-4 z-20 text-white pointer-events-none">
+              <h3 class="font-serif text-sm sm:text-[15px] font-bold leading-snug drop-shadow-sm line-clamp-2">
+                ${safeTitle}
+              </h3>
+            </div>
+          </div>
+        </a>
+      `;
+
+      return scene;
+    }
+
+    function renderEmptyState() {
+      bookCountEl.textContent = '0권';
+      seasonTabs.innerHTML = '';
+      galleryGrid.innerHTML = `
+        <div class="rounded-3xl bg-paperDark/45 border border-dashed border-ink/20 p-10 text-center max-w-xl mx-auto">
+          <div class="text-4xl mb-3">📚</div>
+          <h3 class="font-serif text-xl font-bold text-ink mb-2">아직 등록된 팝업북이 없어요</h3>
+          <p class="text-sm text-inkMuted leading-relaxed">
+            GitHub 저장소 안에 <code class="px-1.5 py-0.5 rounded bg-paper text-ink font-mono text-xs">books/시즌 1/</code> 폴더를 만들고<br>
+            단일 <code class="px-1.5 py-0.5 rounded bg-paper text-ink font-mono text-xs">.html</code> 팝업북 파일을 올리면 이곳에 자동으로 나타납니다!
+          </p>
+        </div>
+      `;
+    }
+
+    function renderGallery() {
+      if (books.length === 0) {
+        renderEmptyState();
+        return;
+      }
+
+      renderSeasonTabs();
+
+      const seasonsToRender = activeSeason === 'ALL'
+        ? getUniqueSeasons()
+        : [activeSeason];
+
+      const visibleCount = activeSeason === 'ALL'
+        ? books.length
+        : books.filter(b => b.season === activeSeason).length;
+
+      bookCountEl.textContent = `${visibleCount}권`;
+      galleryGrid.innerHTML = '';
+
+      seasonsToRender.forEach((seasonName) => {
+        const seasonBooks = books.filter(b => b.season === seasonName);
+        if (seasonBooks.length === 0) return;
+
+        const section = document.createElement('section');
+        section.className = 'rounded-3xl bg-paperDark/35 border border-ink/10 p-5 sm:p-7 shadow-sm';
+
+        const header = document.createElement('div');
+        header.className = 'flex items-center justify-between gap-3 mb-6 pb-3.5 border-b border-ink/10';
+        header.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-accent/15 text-accent text-sm font-bold">
+              ✦
+            </span>
+            <h3 class="font-serif text-lg sm:text-xl font-bold text-ink leading-tight">${escapeHtml(seasonName)}</h3>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-paper border border-ink/10 text-xs font-semibold text-inkMuted">
+            ${seasonBooks.length}권의 팝업북
+          </span>
+        `;
+
+        const shelf = document.createElement('div');
+        shelf.className = 'flex flex-wrap justify-center sm:justify-start gap-6 sm:gap-8';
+
+        seasonBooks.forEach((book, idx) => {
+          shelf.appendChild(createBookCardElement(book, idx));
+        });
+
+        section.appendChild(header);
+        section.appendChild(shelf);
+        galleryGrid.appendChild(section);
+      });
+    }
+
+    /* =========================================================================
+       4. 초기화 실행
+       ========================================================================= */
+    async function init() {
+      const repoInfo = detectGitHubRepo();
+
+      if (repoInfo) {
+        // 실제 GitHub Pages 환경: books/ 폴더 자동 스캔
+        statusBadge.textContent = `자동 연동됨: ${repoInfo.owner}/${repoInfo.repo}`;
+        try {
+          books = await fetchBooksFromGitHub(repoInfo.owner, repoInfo.repo);
+          renderGallery();
+        } catch (err) {
+          console.error(err);
+          bookCountEl.textContent = '오류';
+          galleryGrid.innerHTML = `
+            <div class="rounded-3xl bg-paperDark/50 border border-ink/15 p-8 text-center max-w-lg mx-auto">
+              <p class="font-serif font-bold text-ink mb-2">목록을 불러오지 못했습니다</p>
+              <p class="text-xs text-inkMuted">저장소가 Public으로 설정되어 있는지 확인하거나, 잠시 후 새로고침해 주세요.</p>
+            </div>
+          `;
+        }
+      } else {
+        // 미리보기 환경: 샘플 데이터로 레이아웃 확인
+        statusBadge.textContent = '미리보기 모드 (GitHub Pages에 올리면 books 폴더를 자동 인식합니다)';
+        const previewItems = [
+          { season: '시즌 1', title: '숲속의 작은 집' },
+          { season: '시즌 1', title: '깊은 바닷속 왕국' },
+          { season: '시즌 2', title: '우주 탐험대' },
+          { season: '시즌 2', title: '마법의 시계탑' }
+        ];
+        books = previewItems.map((item) => {
+          const theme = generateSmartThemeFromTitle(item.title);
+          return {
+            season: item.season,
+            title: item.title,
+            tag: theme.tag,
+            bgSvg: theme.bgSvg,
+            popupSvg: theme.popupSvg,
+            customCoverUrl: null,
+            url: '#preview'
+          };
+        });
+        renderGallery();
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
