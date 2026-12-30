@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>탁상 사원 입체 메모지</title>
+<meta name="claude:search" content="부탄 파로 탁상 사원(호랑이 둥지) 3D 입체 메모지 시뮬레이션. 절벽 받침틀 안의 색지 메모지를 한 장씩 뜯으면 흰 벽과 금빛 지붕의 사원이 드러납니다. 블록을 돌리고 확대해 볼 수 있습니다.">
+<style>
+:root{--bg:#eeebe4;--fg:#2b2925;--sub:#706b62;--card:#fff;--line:#d8d3c8;--acc:#a8462c}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1c1a;--fg:#eeeae2;--sub:#a8a298;--card:#292724;--line:#403d37;--acc:#e07a5c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 14px 32px}
+h1{font-size:1.35rem;margin:0 0 4px}
+p{margin:0;color:var(--sub);font-size:.92rem;line-height:1.55}
+.stage{position:relative;margin:14px 0}
+#c{display:block;width:100%;height:min(76vh,640px);touch-action:pan-y;cursor:grab}
+.inset{position:absolute;right:0;top:0;width:128px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center;font-size:.72rem;color:var(--sub)}
+.inset canvas{width:114px;height:114px;display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:inherit;padding:9px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+input[type=range]{width:100%;margin:12px 0 4px;accent-color:var(--acc)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;margin:0 5px -2px 4px;border:1px solid var(--line)}
+#info{font-variant-numeric:tabular-nums;margin-bottom:12px}
+.views button{padding:5px 12px;font-size:.85rem}
+.views{margin-top:12px}
+.views span{font-size:.85rem;color:var(--sub);min-width:2.6em}
+.views button[aria-pressed=true]{border-color:var(--acc);color:var(--acc);font-weight:700}
+.hint{display:none}
+/* 휴대폰 세로: 모형과 버튼이 한 화면에 */
+@media (orientation:portrait) and (max-width:600px){
+main{padding:8px 10px 24px}
+h1{font-size:1rem}
+main>p:first-of-type{display:none}
+.views{margin-top:6px;gap:6px;flex-wrap:nowrap;overflow-x:auto}
+.views button{padding:8px 9px;font-size:.8rem;white-space:nowrap;flex:none}
+.stage{display:flex;flex-direction:column;margin:6px 0;height:60vh}
+#c{flex:1 1 0;min-height:0;height:auto}
+.inset{position:static;width:auto;display:flex;align-items:center;gap:8px;padding:4px 8px;text-align:left}
+.inset canvas{width:54px;height:54px;flex:none}
+.hint{display:block;position:absolute;left:0;top:2px;font-size:.7rem;color:var(--sub);pointer-events:none}
+#info{font-size:.82rem;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main>.row:not(.views){display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+main>.row:not(.views) button{padding:11px 0;font-size:.82rem;white-space:nowrap}
+input[type=range]{margin:12px 0 4px}
+}
+/* 휴대폰 가로: 왼쪽 모형, 오른쪽 조작부 */
+@media (orientation:landscape) and (max-height:520px){
+main{max-width:none;padding:6px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,34%);grid-template-rows:repeat(6,auto) 1fr;column-gap:10px;align-content:start}
+main>*{grid-column:2;min-width:0}
+h1{font-size:.9rem}
+main>p:first-of-type{display:none}
+main>p:last-of-type{font-size:.72rem;margin-top:8px}
+main>.stage{grid-column:1;grid-row:1/span 7;align-self:start;position:sticky;top:6px;margin:0;height:calc(100vh - 12px);height:calc(100dvh - 12px);min-height:220px}
+#c{height:100%}
+.views{margin-top:5px;gap:4px}
+.views span{min-width:0}
+.views button{padding:6px 8px;font-size:.76rem}
+.inset{width:82px;padding:4px;font-size:.62rem}
+.inset canvas{width:72px;height:72px}
+.hint{display:block;position:absolute;left:0;top:2px;font-size:.68rem;color:var(--sub);pointer-events:none}
+#info{font-size:.76rem;margin:6px 0}
+main>.row:not(.views){display:grid;grid-template-columns:1fr 1fr;gap:5px}
+main>.row:not(.views) button{padding:8px 0;font-size:.8rem}
+input[type=range]{margin:8px 0 0}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>3D 입체 메모지 · 부탄 파로 탁상 사원</h1>
+<p>종이를 뜯으면 절벽에 붙은 '호랑이 둥지' 사원이 드러납니다. 한 장은 한 색이고, 절벽은 받침틀이라 끝까지 남습니다. 화면을 좌우로 끌면 돌려 볼 수 있어요.</p>
+<div class="row views" role="group" aria-label="장 수">
+<span>장 수</span>
+<button data-n="240" aria-pressed="false">240장</button>
+<button data-n="480" aria-pressed="true">480장</button>
+</div>
+<div class="row views" role="group" aria-label="보기">
+<button data-v="all" aria-pressed="true">전체</button>
+<button data-v="hall" aria-pressed="false">사원 확대</button>
+<button data-v="pole" aria-pressed="false">바위 받침 확대</button>
+</div>
+<div class="stage">
+<span class="hint">↔ 끌어서 돌리기</span>
+<canvas id="c" aria-label="탁상 사원 입체 메모 블록"></canvas>
+<div class="inset"><canvas id="m" width="228" height="228"></canvas><span id="ml"></span></div>
+</div>
+<div id="info" aria-live="polite"></div>
+<div class="row">
+<button class="main" id="tear">한 장 뜯기</button>
+<button id="ten">10장 뜯기</button>
+<button id="auto">자동 뜯기</button>
+<button id="reset">처음부터</button>
+</div>
+<input type="range" id="r" min="0" aria-label="뜯은 장 수">
+<p><b>원리:</b> 종이마다 그 높이의 평면도대로 칼선이 나 있습니다. 전각의 층 높이를 서로 맞춰, 같은 높이에는 같은 색 부재(흰 벽·붉은 띠·나무 처마·금빛 지붕)가 오도록 했습니다. 실제 배치와 비례는 메모 블록에 맞게 단순화했습니다.</p>
+</main>
+<script>
+const HEIGHT=126,HALF=60,PITCH=.36;
+const BASE=50,S0=17; /* 전각 바닥 높이, 한 층 높이 */
+const ROCK="#8a7762",WHITE="#efeade",RED="#8e2c27",OCHRE="#c4832e",GOLD="#dcae2f";
+function colorAt(h){
+  if(h<BASE)return[ROCK,"바위 받침"];
+  const k=Math.floor((h-BASE)/S0),u=(h-BASE)%S0;
+  if(k>3)return[GOLD,"금빛 꼭대기 장식"];
+  const f=(k+1)+"층 ";
+  return u<9?[WHITE,f+"흰 벽과 창"]:u<11.5?[RED,f+"붉은 띠"]:u<13?[OCHRE,f+"나무 처마"]:[GOLD,f+"금빛 지붕"];
+}
+const clamp=v=>Math.max(-59.5,Math.min(59.5,v));
+const box=(x0,x1,y0,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];
+const lerp=(a,b,t)=>a+(b-a)*t,half=v=>Math.round(v*2)/2;
+const disc=(x,y,r,n=10)=>Array.from({length:n},(_,i)=>{const a=i/n*Math.PI*2;return[x+Math.cos(a)*r,y+Math.sin(a)*r]});
+const rnd=(i,j)=>{const v=Math.sin(i*127.1+j*311.7)*43758.5453;return v-Math.floor(v)};
+/* 전각: [x0,x1,y0,y1] 바닥, n 층수. 뒤쪽(절벽 쪽)일수록 높게 */
+const TEMPLES=[
+  {r:[25,57,-57,-36],n:4},  /* 모서리의 본전 */
+  {r:[-8,18,-58,-44],n:3},
+  {r:[41,58,-27,-3],n:2},
+  {r:[11,31,-32,-18],n:1},
+  {r:[-30,-15,-58,-48],n:1}
+];
+/* 바위 받침의 윤곽: 두 절벽에 붙어 있고, 위로 갈수록 넓어짐 */
+const LEDGE=[[-36,-60],[-34,-47],[-22,-43],[-11,-40],[4,-40],[7,-15],[20,-13],[34,-14],[37,0],[50,3],[60,6],[60,-60]];
+function ledge(h){
+  const j=Math.floor(h/3),f=.14+.86*Math.pow(Math.min(1,h/(BASE-4)),.85);
+  const out=[];
+  for(let i=0;i<LEDGE.length;i++){
+    const a=LEDGE[i],b=LEDGE[(i+1)%LEDGE.length],wall=a[1]==-60&&b[1]==-60||a[0]==60&&b[0]==60||i>=LEDGE.length-2;
+    const m=wall?1:3;
+    for(let q=0;q<m;q++){
+      let x=lerp(a[0],b[0],q/m),y=lerp(a[1],b[1],q/m);
+      if(y>-59.9&&x<59.9){const d=(rnd(i*7+q,j)-.5)*(h<BASE-3?5:1.2);x+=d;y-=d*.6}
+      const g=y<=-59.9&&x>=59.9?1:f;
+      out.push([clamp(60+(x-60)*g),clamp(-60+(y+60)*g)]);
+    }
+  }
+  return out;
+}
+/* 앞면·왼쪽 면에 창 홈이 있는 벽체 */
+function walls(x0,x1,y0,y1,win){
+  const p=[[x0,y0],[x1,y0],[x1,y1]];
+  if(!win)return[...p,[x0,y1]];
+  for(let x=x1-2;x>x0+3.5;x-=4.2)p.push([x,y1],[x,y1-1.2],[x-2,y1-1.2],[x-2,y1]);
+  p.push([x0,y1]);
+  for(let y=y1-2;y>y0+3.5;y-=4.2)p.push([x0,y],[x0+1.2,y],[x0+1.2,y-2],[x0,y-2]);
+  return p;
+}
+/* 톱니 모양 가장자리(앞·왼쪽): 서까래 끝과 기와골 */
+function teeth(a,b,c,d,dep){
+  const p=[[a,c],[b,c],[b,d]];
+  for(let x=b-1;x>a+1.5;x-=2)p.push([x,d],[x-.4,d-dep],[x-1.2,d]);
+  p.push([a,d]);
+  for(let y=d-1;y>c+1.5;y-=2)p.push([a,y],[a+dep,y-.4],[a,y-1.2]);
+  return p;
+}
+function piecesAt(h){
+  const out=[],add=p=>out.push(p);
+  if(h<BASE){add(ledge(h));return out}
+  const k=Math.floor((h-BASE)/S0),u=(h-BASE)%S0;
+  for(const T of TEMPLES){
+    if(k>=T.n)continue;
+    const top=k==T.n-1;
+    let[x0,x1,y0,y1]=T.r;
+    const sh=k*.8+(u<9?u*.07:.63); /* 위로 갈수록 안으로 기운 벽 */
+    x0+=sh;x1-=sh*.4;y0+=sh*.4;y1-=sh;
+    const mx=(x0+x1)/2,wide=x1-x0;
+    if(u<9){
+      const win=u>2.6&&u<7.4&&!(u>4.6&&u<5.3);
+      add(walls(x0,x1,y0,y1,win));
+      /* 앞으로 튀어나온 장식 창(랍셀) */
+      if(u>1.6&&u<8.2){const w=Math.min(wide*.22,5),out_=u<2.4||u>7.4?2.2:1.5;
+        if(u>3&&u<6.8&&!(u>4.6&&u<5.3))for(let i=0;i<3;i++){const a=mx-w+i*w*.72;add(box(a,a+w*.5,y1+.1,y1+out_))}
+        else add(box(mx-w-.5,mx+w+.5,y1+.1,y1+out_))}
+      if(k==0&&u<1.2)add(box(x0-.8,x1,y0,y1+.8));
+    }else if(u<11.5){
+      add(walls(x0-.3,x1,y0,y1+.3,false));
+      if(u>9.7&&u<10.8){ /* 띠의 둥근 장식 */
+        for(let x=x0+2;x<x1-1;x+=3.4)add(disc(x,y1+.4,.85,8));
+        for(let y=y0+2;y<y1-1;y+=3.4)add(disc(x0-.4,y,.85,8))}
+    }else if(u<13){
+      const e=u<12.2?.8:1.7;
+      add(teeth(clamp(x0-e),clamp(x1+e),y0,clamp(y1+e),.9));
+    }else if(!top){
+      add(box(x0+1.2,x1-1.2,y0+1.2,y1-1.2));
+    }else{
+      const t=u-13,cx=(x0+x1)/2,cy=(y0+y1)/2,w=(x1-x0)/2,d=(y1-y0)/2;
+      const rect=(ax,ay)=>[clamp(half(cx-ax)),clamp(half(cx+ax)),clamp(half(cy-ay)),clamp(half(cy+ay))];
+      if(t<2.2){const g=t<1?4.5:4.5-Math.floor((t-1)*4+1)*1.15;
+        const r=rect(w+g,d+g);add(teeth(...r,.8));
+        if(t>.5&&t<1.6){const o=t<1?.8:1.8;for(const[sx,sy]of[[-1,1],[1,1],[-1,-1]])add(box(...[cx+sx*(w+4+o),cx+sy*0+sx*(w+4+o)].map((v,i)=>clamp(v+(i?1:-1))),...[cy+sy*(d+4+o),cy+sy*(d+4+o)].map((v,i)=>clamp(v+(i?1:-1)))))}}
+      else if(t<2.9)add(box(...rect(w*.34,d*.34)));
+      else{const s=1-(t-2.9)*.35;add(box(...rect(w*.55*s,d*.55*s)));if(t>3.6)add(disc(cx,cy,1.6))}
+    }
+  }
+  /* 본전 꼭대기의 금빛 첨탑(세르톡) */
+  if(k>3&&h<BASE+4*S0+7){const r=h-BASE-4*S0,T=TEMPLES[0].r;
+    add(disc((T[0]+T[1])/2+.8,(T[2]+T[3])/2-.6,r<1.4?2.4:r<2.4?1:r<4?1.9:r<5.5?.8:.5))}
+  return out;
+}
+let N=480,dh=HEIGHT/N,L=[];
+function build(n){N=n;dh=HEIGHT/n;L=Array.from({length:n},(_,i)=>{const h=(i+.5)*dh,[c,part]=colorAt(h),ps=piecesAt(h);
+  return{ps,c,part,key:c+ps.map(p=>p.map(v=>v[0].toFixed(1)+","+v[1].toFixed(1)).join()).join(";")}})}
+build(N);
+const SQ=box(-HALF,HALF,-HALF,HALF);
+const cv=document.getElementById("c"),g=cv.getContext("2d"),mg=document.getElementById("m").getContext("2d");
+const range=document.getElementById("r"),info=document.getElementById("info"),autoBtn=document.getElementById("auto"),ml=document.getElementById("ml");
+range.max=N;
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+let torn=0,yaw=-Math.PI/4,flying=[],timer=null,W,H,S,view="all",cam=null,queued=false;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)}
+function target(){return view=="hall"?{x:24,y:-28,z:BASE+36,k:Math.min(W/122,H/112)}:
+  view=="pole"?{x:24,y:-28,z:28,k:Math.min(W/128,H/104)}:{x:0,y:0,z:80,k:Math.min(W/186,(H-12)/250)}}
+const pr=(x,y,z)=>{const c=Math.cos(yaw),s=Math.sin(yaw);x-=cam.x;y-=cam.y;
+  return[W/2+(x*c-y*s)*S,H/2+((x*s+y*c)*Math.sin(PITCH)-(z-cam.z)*Math.cos(PITCH))*S]};
+function path(pts){pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.closePath()}
+function shade(hex,k){const n=parseInt(hex.slice(1),16);return"rgb("+[n>>16,n>>8&255,n&255].map(v=>Math.min(255,v*k)|0)+")"}
+function poly(pts,fill,stroke,w=.5){g.beginPath();path(pts);g.fillStyle=fill;g.fill();if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke()}}
+/* 같은 높이의 조각들을 한꺼번에: 옆면은 먼 것부터, 윗면은 마지막에 */
+function slab(ps,z0,z1,color,lines=[]){
+  const c=Math.cos(yaw),s=Math.sin(yaw),faces=[];
+  for(const p of ps)for(let i=0;i<p.length;i++){
+    const a=p[i],b=p[(i+1)%p.length];
+    let nx=b[1]-a[1],ny=a[0]-b[0];const l=Math.hypot(nx,ny);if(!l)continue;nx/=l;ny/=l;
+    const rx=nx*c-ny*s,ry=nx*s+ny*c;if(ry<=0)continue;
+    const m=Math.ceil(l/(ps.length>1?3:200));
+    for(let j=0;j<m;j++){
+      const u=[lerp(a[0],b[0],j/m),lerp(a[1],b[1],j/m)],v=[lerp(a[0],b[0],(j+1)/m),lerp(a[1],b[1],(j+1)/m)];
+      faces.push({a:u,b:v,d:(u[0]+v[0])*s+(u[1]+v[1])*c,k:.66+.3*ry-.12*rx});
+    }
+  }
+  faces.sort((u,v)=>u.d-v.d);
+  for(const f of faces){
+    const col=shade(color,f.k);
+    poly([pr(...f.a,z0),pr(...f.b,z0),pr(...f.b,z1),pr(...f.a,z1)],col,col);
+    if(lines.length){g.beginPath();for(const z of lines){g.moveTo(...pr(...f.a,z));g.lineTo(...pr(...f.b,z))}
+      g.strokeStyle="rgba(0,0,0,.13)";g.lineWidth=.6;g.stroke()}
+  }
+  for(const p of ps)poly(p.map(q=>pr(...q,z1)),shade(color,1.04),shade(color,.74),.6);
+}
+/* 절벽 받침틀 (종이가 아니므로 그대로 남음) */
+const COLS=11,ROWS=12;
+function cliff(front){
+  const c=Math.cos(yaw),sn=Math.sin(yaw);
+  for(const side of[0,1]){
+    const isFront=side==0?-c>0:sn>0; /* 이 벽의 바깥면이 보이는가 */
+    if(isFront!=front)continue;
+    /* t=0: 모서리, t=1: 열린 끝 */
+    const at=(t,z,out=0)=>side==0?pr(lerp(HALF+out,-HALF,t),-HALF-out,z):pr(HALF+out,lerp(-HALF-out,HALF,t),z);
+    const topZ=i=>HEIGHT+30-34*Math.pow(i/COLS,1.3)+(rnd(i,side+7)-.5)*13;
+    const off=front?7:0; /* 뒤에서 볼 때는 바깥면을 그림 */
+    const vert=(i,j)=>{const edge=i==0||i==COLS;
+      const t=(i+(edge||j==ROWS?0:(rnd(i+side*20,j)-.5)*.7))/COLS;
+      const z=j==0?-6:j==ROWS?topZ(i):topZ(i)*j/ROWS+(rnd(j,i+side*31)-.5)*7;
+      return at(t,z,off)};
+    /* 바탕을 먼저 칠해 틈으로 비치지 않게 함 */
+    const base=[at(0,-6,off)];for(let i=0;i<=COLS;i++)base.push(at(i/COLS,topZ(i),off));base.push(at(1,-6,off));
+    poly(base,front?"#7d6e5b":"#a8977f",front?"#7d6e5b":"#a8977f",1.5);
+    for(let i=0;i<COLS;i++)for(let j=0;j<ROWS;j++){
+      const a=vert(i,j),b=vert(i+1,j),d=vert(i+1,j+1),e=vert(i,j+1);
+      [[a,b,d],[a,d,e]].forEach((tri,q)=>{
+        const v=.86+rnd(i*3+q+(front?11:0),j*5+side)*.24-(side?.1:0)+(j%3==0?-.05:0);
+        const col=shade(front?"#88775f":"#a8977f",v);poly(tri,col,col,.8)});
+    }
+    for(let i=0;i<COLS;i++)poly([at(i/COLS,topZ(i)),at((i+1)/COLS,topZ(i+1)),at((i+1)/COLS,topZ(i+1),7),at(i/COLS,topZ(i),7)],shade("#b7a78e",.95+rnd(i,9)*.12),"#8b7c68");
+    if(side==0?-sn>0:c>0)poly([at(1,-6),at(1,topZ(COLS)),at(1,topZ(COLS),7),at(1,-6,7)],shade("#8a7b67",side?.9:1),"#6f6353");
+  }
+}
+/* 마지막 장 아래 바닥: 바위 무늬 */
+function rockFloor(){
+  const n=10,v=(i,j)=>{const inx=i>0&&i<n,iny=j>0&&j<n;
+    return pr(-HALF+i*2*HALF/n+(inx?(rnd(i,j+41)-.5)*9:0),-HALF+j*2*HALF/n+(iny?(rnd(j+53,i)-.5)*9:0),0)};
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+    const a=v(i,j),b=v(i+1,j),d=v(i+1,j+1),e=v(i,j+1);
+    [[a,b,d],[a,d,e]].forEach((tri,q)=>{const col=shade("#a08f77",.82+rnd(i*5+q,j*3+17)*.3);poly(tri,col,col,.8)});
+  }
+}
+const lum=h=>{const n=parseInt(h.slice(1),16);return(n>>16)*.3+(n>>8&255)*.59+(n&255)*.11};
+const cut=c=>lum(c)>150?"#6d2415":"#fff";
+function draw(){
+  queued=false;
+  const t=target();
+  if(!cam||still)cam={...t};else for(const q in t)cam[q]+=(t[q]-cam[q])*.22;
+  S=cam.k;
+  g.clearRect(0,0,W,H);
+  const k=N-torn;
+  const step=Math.max(1,Math.ceil(3.2/(dh*Math.cos(PITCH)*S)));
+  const sheets=(a,b)=>{const out=[];for(let j=Math.ceil((a+1)/step)*step;j<b;j+=step)out.push(j*dh);return out};
+  slab([box(-HALF,HALF+7,-HALF-7,HALF)],-6,0,"#77685a");
+  if(k==0)rockFloor();
+  cliff(false);
+  for(let z=0,e;z<k;z=e){for(e=z+1;e<k&&L[e].c==L[z].c;e++);slab([SQ],z*dh,e*dh,L[z].c,sheets(z,e))}
+  if(k>0){g.setLineDash([4,3]);for(const p of L[k-1].ps){g.beginPath();path(p.map(q=>pr(...q,k*dh)));g.strokeStyle=cut(L[k-1].c);g.lineWidth=1.1;g.stroke()}g.setLineDash([])}
+  /* 뜯은 종이는 모형보다 먼저 그려서 건축물 뒤로 지나가게 함 */
+  const now=performance.now();
+  flying=flying.filter(f=>now-f.t<600);
+  for(const f of flying){
+    if(now<f.t)continue;
+    const u=(now-f.t)/600,q=1-.75*u,[ox,oy]=pr(0,0,(f.z+1)*dh);
+    g.save();g.globalAlpha=1-u*u;g.translate(ox-(1-(1-u)*(1-u))*W*.4,oy+u*u*H*.12);g.rotate(-u*.5);g.scale(q,q);g.translate(-ox,-oy);
+    g.beginPath();path(SQ.map(v=>pr(...v,(f.z+1)*dh)));for(const p of L[f.z].ps)path(p.map(v=>pr(...v,(f.z+1)*dh)));
+    g.fillStyle=L[f.z].c;g.fill("evenodd");g.strokeStyle="#4f4a42";g.lineWidth=1/q;g.stroke();g.restore();
+  }
+  for(let z=k,e;z<N;z=e){const o=L[z];for(e=z+1;e<N&&L[e].key==o.key;e++);
+    slab(o.ps,z*dh,e*dh,o.c,sheets(z,e))}
+  cliff(true);
+  if(flying.length||Object.keys(t).some(q=>Math.abs(t[q]-cam[q])>(q=="k"?.01:.2)))redraw();
+}
+function redraw(){if(!queued){queued=true;requestAnimationFrame(draw)}}
+function mini(){
+  const k=N-torn;mg.clearRect(0,0,228,228);
+  if(!k){ml.textContent="모두 뜯었어요";return}
+  const o=L[k-1],m=1.8;mg.fillStyle=o.c;mg.fillRect(6,6,216,216);
+  mg.strokeStyle=cut(o.c);mg.lineWidth=1.6;
+  for(const p of o.ps){mg.beginPath();p.forEach((q,i)=>mg[i?"lineTo":"moveTo"](114+q[0]*m,114+q[1]*m));mg.closePath();mg.stroke()}
+  mg.fillStyle="#8a7b67";mg.fillRect(0,0,228,8);mg.fillRect(220,0,8,228);
+  ml.innerHTML="다음 장의 평면도<br>(위·오른쪽이 절벽)";
+}
+function set(n,animate,gap=45){
+  n=Math.max(0,Math.min(N,n));
+  if(animate&&!still){const now=performance.now();for(let i=torn+1;i<=n;i++)flying.push({z:N-i,t:now+(i-torn-1)*gap})}
+  torn=n;range.value=n;
+  if(n==N)info.textContent=`뜯은 장 ${n} / ${N} · 완성! 탁상 사원이 모두 드러났어요`;
+  else{const o=L[N-n-1];info.innerHTML=`뜯은 장 ${n} / ${N} · 맨 위 종이 <span class="sw" style="background:${o.c}"></span><b>${o.part}</b>`}
+  mini();redraw();
+}
+function stop(){clearInterval(timer);timer=null;autoBtn.textContent="자동 뜯기"}
+document.getElementById("tear").onclick=()=>{stop();set(torn+1,true)};
+document.getElementById("ten").onclick=()=>{stop();set(torn+10,true)};
+document.getElementById("reset").onclick=()=>{stop();flying=[];set(0)};
+autoBtn.onclick=()=>{if(timer)return stop();if(torn==N)set(0);autoBtn.textContent="멈춤";
+  timer=setInterval(()=>{set(torn+2,true,25);if(torn==N)stop()},50)};
+range.oninput=()=>{stop();set(+range.value)};
+const nb=[...document.querySelectorAll("[data-n]")];
+nb.forEach(b=>b.onclick=()=>{stop();flying=[];const ratio=torn/N;build(+b.dataset.n);range.max=N;
+  nb.forEach(x=>x.setAttribute("aria-pressed",x==b));set(Math.round(ratio*N))});
+const vb=[...document.querySelectorAll("[data-v]")];
+vb.forEach(b=>b.onclick=()=>{view=b.dataset.v;vb.forEach(x=>x.setAttribute("aria-pressed",x==b));redraw()});
+let px=null;
+cv.onpointerdown=e=>{px=e.clientX;cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(px===null)return;yaw-=(e.clientX-px)*.01;px=e.clientX;redraw()};
+cv.onpointerup=cv.onpointercancel=()=>px=null;
+/* 화면 방향·크기에 맞춰 다시 배치 */
+const stage=document.querySelector(".stage"),portrait=matchMedia("(orientation:portrait) and (max-width:600px)");
+function fitStage(){
+  if(!portrait.matches){stage.style.height="";return}
+  const r=stage.getBoundingClientRect(),below=range.getBoundingClientRect().bottom-r.bottom;
+  stage.style.height=Math.max(290,innerHeight-(r.top+scrollY)-below-10)+"px";
+}
+new ResizeObserver(()=>{size();redraw()}).observe(cv);
+addEventListener("resize",()=>{fitStage();size();redraw()});
+size();set(0);fitStage();
+</script>
+</body>
+</html>
