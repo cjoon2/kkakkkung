@@ -1,0 +1,3551 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>3D 자라나는 나무 페이퍼 아트북</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --header-h: 72px;
+      --footer-h: 96px;
+      --bg-panel: rgba(15, 13, 10, 0.78);
+      --bg-panel-strong: rgba(15, 13, 10, 0.94);
+      --border-soft: rgba(128, 120, 108, 0.45);
+      --border-accent: rgba(190, 224, 162, 0.65);
+      --text-main: #f5f2eb;
+      --text-muted: #aba498;
+      --text-accent: #cfe9b5;
+      --accent-bg: rgba(173, 214, 142, 0.19);
+    }
+
+    body[data-theme="sakura_tree"] {
+      --border-accent: rgba(244, 185, 206, 0.68);
+      --text-accent: #f9cddc;
+      --accent-bg: rgba(240, 168, 194, 0.20);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Noto Sans KR', 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #181410;
+      color: var(--text-main);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      touch-action: none;
+      cursor: grab;
+      z-index: 1;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* 알림 / 오류 토스트 */
+    #toast-box {
+      pointer-events: none;
+      position: fixed;
+      top: calc(var(--header-h) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: none;
+      max-width: min(92vw, 480px);
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--border-accent);
+      background: rgba(18, 16, 13, 0.92);
+      color: #f8f5ee;
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    #toast-box.show {
+      display: block;
+    }
+
+    /* 공통 버튼 스타일 */
+    .pill-btn {
+      appearance: none;
+      border: 1px solid rgba(94, 88, 79, 0.72);
+      background: rgba(30, 27, 23, 0.88);
+      color: #ece8df;
+      border-radius: 11px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+    }
+
+    .pill-btn:hover:not(:disabled) {
+      border-color: var(--border-accent);
+      color: #ffffff;
+      background: rgba(45, 41, 36, 0.95);
+    }
+
+    .pill-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .pill-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .pill-btn.active {
+      background: var(--accent-bg);
+      border-color: var(--border-accent);
+      color: var(--text-accent);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.08);
+    }
+
+    .pill-btn.accent {
+      background: var(--accent-bg);
+      border-color: var(--border-accent);
+      color: var(--text-accent);
+      font-weight: 600;
+    }
+
+    .pill-btn.accent:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #d6d2c8;
+      border-radius: 11px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: #ffffff;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-bg);
+      border-color: var(--border-accent);
+      color: var(--text-accent);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.08);
+    }
+
+    /* 커스텀 슬라이더 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(168, 162, 150, 0.34);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--text-accent);
+      border: 2px solid #1c1917;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--text-accent);
+      border: 2px solid #1c1917;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 상단 헤더 */
+    #app-header {
+      pointer-events: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
+    }
+
+    .glass-card {
+      pointer-events: auto;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-panel);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    #header-title-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 14px;
+      border-radius: 16px;
+      min-width: 0;
+    }
+
+    #header-icon {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: var(--accent-bg);
+      border: 1px solid var(--border-accent);
+      color: var(--text-accent);
+    }
+
+    .title-wrap {
+      min-width: 0;
+    }
+
+    #header-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      color: #f6f4ee;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #header-subtitle {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .title-short,
+    .label-short {
+      display: none;
+    }
+
+    #header-right-group {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #theme-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 15px;
+    }
+
+    #status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 15px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    #pageCounter {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-accent);
+    }
+
+    #stageBadge {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-bg);
+      border: 1px solid var(--border-accent);
+      color: var(--text-accent);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    #caption-divider {
+      width: 1px;
+      height: 12px;
+      background: rgba(128, 120, 108, 0.55);
+    }
+
+    #layerCaption {
+      max-width: 190px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 11px;
+      color: #dcd8cf;
+    }
+
+    /* 하단 컨트롤 독 */
+    #app-footer {
+      pointer-events: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      padding: 6px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    #footer-dock {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 15px;
+      border-radius: 18px;
+    }
+
+    #primary-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    #pageSlider {
+      flex: 1;
+      min-width: 48px;
+    }
+
+    #btnToggleControls,
+    #popover-header {
+      display: none;
+    }
+
+    #secondary-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      border-top: 1px solid rgba(74, 70, 62, 0.65);
+      padding-top: 8px;
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .controls-label {
+      margin-right: 2px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .controls-sliders {
+      display: flex;
+      flex: 1 1 250px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px 14px;
+    }
+
+    .slider-item {
+      display: flex;
+      flex: 1 1 125px;
+      min-width: 120px;
+      max-width: 190px;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slider-item label {
+      font-size: 11px;
+      color: #dcd8cf;
+      white-space: nowrap;
+    }
+
+    .slider-item input {
+      flex: 1;
+      min-width: 56px;
+    }
+
+    /* 모바일 세로 · 낮은 가로 공통: 기능 팝오버 분리 */
+    @media (max-width: 767px), (orientation: landscape) and (max-height: 540px) {
+      #btnToggleControls {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #footer-dock {
+        max-width: 100%;
+        padding: 6px 10px;
+        border-radius: 15px;
+      }
+
+      #primary-controls {
+        gap: 6px;
+      }
+
+      #secondary-controls {
+        display: none;
+      }
+
+      #footer-dock.controls-open #secondary-controls {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        position: fixed;
+        right: max(10px, env(safe-area-inset-right));
+        bottom: calc(var(--footer-h) + 8px);
+        width: min(330px, calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+        max-height: calc(100dvh - var(--header-h) - var(--footer-h) - 18px);
+        overflow-y: auto;
+        border: 1px solid rgba(128, 120, 108, 0.65);
+        border-radius: 16px;
+        padding: 12px;
+        background: var(--bg-panel-strong);
+        box-shadow: 0 20px 46px rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        z-index: 35;
+      }
+
+      #popover-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(74, 70, 62, 0.6);
+        padding-bottom: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-accent);
+      }
+
+      .controls-sliders {
+        flex: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+
+      .slider-item {
+        max-width: none;
+        min-width: 0;
+      }
+    }
+
+    /* 모바일 세로 */
+    @media (max-width: 767px) and (orientation: portrait) {
+      #app-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px;
+        padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+      }
+
+      #header-title-card {
+        grid-column: 1;
+        grid-row: 1;
+        gap: 8px;
+        padding: 5px 10px;
+        border-radius: 12px;
+      }
+
+      #header-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+      }
+
+      #header-title {
+        font-size: 13px;
+      }
+
+      .title-full,
+      .label-full,
+      #header-subtitle,
+      #caption-divider,
+      #layerCaption {
+        display: none;
+      }
+
+      .title-short,
+      .label-short {
+        display: inline;
+      }
+
+      #header-right-group {
+        display: contents;
+      }
+
+      #status-badge {
+        grid-column: 2;
+        grid-row: 1;
+        gap: 6px;
+        padding: 5px 9px;
+        border-radius: 12px;
+        font-size: 11px;
+      }
+
+      #theme-tabs {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        padding: 3px;
+        border-radius: 12px;
+        width: 100%;
+      }
+
+      #theme-tabs .tab-btn {
+        flex: 1;
+        text-align: center;
+        padding: 5px 8px;
+        font-size: 12px;
+        border-radius: 9px;
+      }
+
+      #app-footer {
+        padding: 4px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      }
+
+      #primary-controls .pill-btn {
+        padding: 5px 8px;
+        font-size: 11px;
+        border-radius: 9px;
+      }
+    }
+
+    /* 모바일 가로 (높이 540px 이하) */
+    @media (orientation: landscape) and (max-height: 540px) {
+      #app-header {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 2px max(10px, env(safe-area-inset-left));
+      }
+
+      #header-title-card {
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 11px;
+        flex-shrink: 1;
+      }
+
+      #header-icon {
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+      }
+
+      #header-title {
+        font-size: 12px;
+      }
+
+      .title-full,
+      #header-subtitle,
+      #caption-divider,
+      #layerCaption {
+        display: none;
+      }
+
+      .title-short {
+        display: inline;
+      }
+
+      #header-right-group {
+        flex-wrap: nowrap;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      #theme-tabs {
+        padding: 2px;
+        border-radius: 11px;
+      }
+
+      #theme-tabs .tab-btn {
+        padding: 4px 9px;
+        font-size: 11px;
+        border-radius: 8px;
+      }
+
+      #status-badge {
+        gap: 6px;
+        padding: 4px 9px;
+        border-radius: 11px;
+        font-size: 11px;
+      }
+
+      #app-footer {
+        padding: 2px max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      }
+
+      #footer-dock {
+        max-width: min(740px, 100%);
+        padding: 5px 10px;
+        border-radius: 13px;
+      }
+
+      #primary-controls .pill-btn {
+        padding: 4px 9px;
+        font-size: 11px;
+        border-radius: 8px;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 540px) and (max-width: 600px) {
+      #header-title,
+      #stageBadge {
+        display: none;
+      }
+
+      #header-title-card {
+        padding: 4px 6px;
+      }
+    }
+  </style>
+</head>
+<body data-theme="forest_tree">
+
+  <!-- Three.js 3D 캔버스 영역 -->
+  <div id="canvas-container"></div>
+
+  <!-- 알림 / 오류 안내 -->
+  <div id="toast-box" role="status" aria-live="polite"></div>
+
+  <!-- 상단 헤더 HUD -->
+  <header id="app-header">
+    <div id="header-title-card" class="glass-card">
+      <div id="header-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22v-8"/>
+          <path d="M9 22h6"/>
+          <path d="M12 14a6 6 0 0 0 5-9.3 4.5 4.5 0 0 0-7-2.2 4.5 4.5 0 0 0-7 2.2A6 6 0 0 0 12 14Z"/>
+        </svg>
+      </div>
+      <div class="title-wrap">
+        <h1 id="header-title">
+          <span class="title-full">3D 자라나는 나무 페이퍼 아트북</span>
+          <span class="title-short">3D 나무 아트북</span>
+        </h1>
+        <p id="header-subtitle">32레이어 · 씨앗에서 웅장한 나무까지 · 드래그 회전 · 오른쪽 클릭 넘김</p>
+      </div>
+    </div>
+
+    <div id="header-right-group">
+      <div id="theme-tabs" class="glass-card" role="tablist" aria-label="나무 테마 선택">
+        <button type="button" data-theme="forest_tree" class="tab-btn active">생명의 사계절 나무</button>
+        <button type="button" data-theme="sakura_tree" class="tab-btn">달빛 벚나무</button>
+      </div>
+
+      <div id="status-badge" class="glass-card">
+        <span id="pageCounter">0 / 32장</span>
+        <span id="stageBadge">표지</span>
+        <span id="caption-divider"></span>
+        <span id="layerCaption">책장을 넘겨 나무를 키워보세요</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 하단 컨트롤 독 -->
+  <footer id="app-footer">
+    <div id="footer-dock" class="glass-card">
+      <div id="primary-controls">
+        <button type="button" id="btnReset" class="pill-btn" title="처음으로 (0장)">
+          <span class="label-full">처음부터</span><span class="label-short">처음</span>
+        </button>
+        <button type="button" id="btnPrev" class="pill-btn">이전</button>
+        <input id="pageSlider" type="range" min="0" max="32" step="1" value="0" aria-label="성장 단계 슬라이더" />
+        <button type="button" id="btnNext" class="pill-btn accent">다음</button>
+        <button type="button" id="btnAuto" class="pill-btn">
+          <span class="label-full">자동 넘김</span><span class="label-short">자동</span>
+        </button>
+        <button type="button" id="btnToggleControls" class="pill-btn" aria-expanded="false" aria-controls="secondary-controls">기능</button>
+      </div>
+
+      <div id="secondary-controls">
+        <div id="popover-header">
+          <span>보기 및 조명 기능</span>
+          <button type="button" id="btnCloseControls" class="pill-btn" style="padding:3px 9px;font-size:11px;">닫기</button>
+        </div>
+
+        <div class="controls-group">
+          <button type="button" id="btnColorStyle" class="pill-btn">풍부한 컬러</button>
+          <button type="button" id="btnMood" class="pill-btn">순백 갤러리</button>
+          <button type="button" id="btnSound" class="pill-btn active">종이 소리</button>
+        </div>
+
+        <div class="controls-group">
+          <span class="controls-label">시점</span>
+          <button type="button" data-cam="iso" class="pill-btn active" style="padding:5px 9px;font-size:11px;">기본</button>
+          <button type="button" data-cam="side" class="pill-btn" style="padding:5px 9px;font-size:11px;">측면</button>
+          <button type="button" data-cam="top" class="pill-btn" style="padding:5px 9px;font-size:11px;">위에서 보기</button>
+          <button type="button" data-cam="spread" class="pill-btn" style="padding:5px 9px;font-size:11px;">전체 펼침</button>
+        </div>
+
+        <div class="controls-sliders">
+          <div class="slider-item">
+            <label for="lightSlider">조명 각도</label>
+            <input id="lightSlider" type="range" min="-80" max="80" step="1" value="36" />
+          </div>
+          <div class="slider-item">
+            <label for="spacingSlider">종이 간격</label>
+            <input id="spacingSlider" type="range" min="0.010" max="0.050" step="0.001" value="0.022" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Three.js r128 (CORS 허용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =======================================================================
+      // 1. CONSTANTS & CONFIGURATION
+      // =======================================================================
+      const NUM_PAGES = 32;
+      const PAGE_W = 2.65;
+      const PAGE_H = 3.45;
+      const SEG_X = 20;
+      const SEG_Z = 4;
+      const TEX_W = 512;
+      const TEX_H = 666;
+      const GROUND_Y = 446;         // 지면 기준선 (상단: 하늘/수관, 하단: 흙/뿌리 층)
+      const CENTER_X = TEX_W * 0.5;
+      const FLIP_DURATION = 1.25;   // 차분하고 여유로운 책장 넘김 시간(초)
+      const AUTO_INTERVAL = 850;    // 자동 넘김 간격(ms)
+
+      const COLOR_STYLES = [
+        { id: "rich", label: "풍부한 컬러" },
+        { id: "pastel", label: "파스텔 톤" },
+        { id: "white", label: "순백 페이퍼" }
+      ];
+
+      const THEME_META = {
+        forest_tree: {
+          title: "생명의 사계절 나무",
+          eyebrow: "BOTANICAL 01 · TREE OF LIFE",
+          subtitle: "씨앗에서 웅장한 숲까지 · 32 레이어",
+          richBgTop: "#f3f7ed",
+          richBgBot: "#e0e9d5",
+          richInk: "#214632",
+          richAccent: "#8c703c",
+          pastelBgTop: "#f8faf4",
+          pastelBgBot: "#ebf1e5",
+          pastelInk: "#3f634f",
+          pastelAccent: "#99a98d",
+          coverColor: 0x263827,
+          spineColor: 0x1b281c
+        },
+        sakura_tree: {
+          title: "달빛 벚나무",
+          eyebrow: "BOTANICAL 02 · MOONLIT SAKURA",
+          subtitle: "겨울 눈에서 만개한 달빛 아래 · 32 레이어",
+          richBgTop: "#f9eff2",
+          richBgBot: "#e8d7e0",
+          richInk: "#3b2342",
+          richAccent: "#b85c7e",
+          pastelBgTop: "#fcf6f8",
+          pastelBgBot: "#f1e6ec",
+          pastelInk: "#5c3f61",
+          pastelAccent: "#c992a8",
+          coverColor: 0x2f2035,
+          spineColor: 0x201526
+        }
+      };
+
+      const MOODS = [
+        {
+          id: "gallery",
+          label: "순백 갤러리",
+          bgHex: 0x1e1915,
+          deskColor: 0x5c4330,
+          hemiSky: 0xfffdf8,
+          hemiGround: 0x5e4a38,
+          hemiInt: 0.72,
+          keyColor: 0xfffaf0,
+          keyInt: 1.06,
+          rimColor: 0xcce3f6,
+          rimInt: 0.34,
+          backColor: 0xffe4b5,
+          backInt: 0.12
+        },
+        {
+          id: "lamp",
+          label: "따뜻한 램프",
+          bgHex: 0x16100c,
+          deskColor: 0x452f1e,
+          hemiSky: 0xffd7a3,
+          hemiGround: 0x2a1c12,
+          hemiInt: 0.50,
+          keyColor: 0xffc67c,
+          keyInt: 1.25,
+          rimColor: 0x8eaad1,
+          rimInt: 0.24,
+          backColor: 0xffa94d,
+          backInt: 0.20
+        },
+        {
+          id: "backlight",
+          label: "은은한 백라이트",
+          bgHex: 0x0c1018,
+          deskColor: 0x232732,
+          hemiSky: 0xc2dfff,
+          hemiGround: 0x1c202b,
+          hemiInt: 0.42,
+          keyColor: 0xffe9cc,
+          keyInt: 0.78,
+          rimColor: 0x92d6ff,
+          rimInt: 0.58,
+          backColor: 0x9de6ff,
+          backInt: 0.88
+        }
+      ];
+
+      // 32장 성장 단계 배지 + 상세 캡션
+      const LAYER_INFO = {
+        forest_tree: [
+          ["씨앗", "아침 햇살 대지와 황금빛 씨앗"],
+          ["발아", "온기를 머금은 씨앗과 첫 틈"],
+          ["발아", "땅속으로 내리는 첫 어린 뿌리"],
+          ["발아", "곁뿌리와 흙을 깨는 새싹 고리"],
+          ["새싹", "흙을 뚫고 올라온 첫 두 떡잎"],
+          ["새싹", "네 장의 연두 잎과 여린 줄기"],
+          ["새싹", "곧게 뻗는 줄기와 첫 곁눈"],
+          ["새싹", "양옆으로 갈라진 어린 첫 가지"],
+          ["가지", "왼편으로 뻗은 주가지와 첫 잎새"],
+          ["가지", "오른편으로 뻗은 주가지와 새순"],
+          ["가지", "굵어지는 줄기와 Y자 중심 가지"],
+          ["가지", "펼쳐진 잔가지 끝마다 돋는 잎눈"],
+          ["잎돋음", "뿌리를 감싼 초록 언덕과 좌측 잎새"],
+          ["잎돋음", "우측 가지 잎새와 고사리·버섯"],
+          ["잎돋음", "단단한 밑동과 줄기 속살 틈"],
+          ["수관", "왼편 큰 가지를 채우는 잎사귀 층"],
+          ["수관", "오른편 가지의 잎새와 작은 산새"],
+          ["수관", "상단 좌우 가지를 감싸는 에메랄드 잎"],
+          ["수관", "햇살 스미는 장엄한 정상 수관"],
+          ["개화", "가지 끝마다 피어나는 첫 꽃봉오리"],
+          ["만개", "가장자리를 밝히는 화사한 꽃구름"],
+          ["낙화", "꽃 위를 덮은 초록 잎과 지는 꽃잎"],
+          ["결실", "초록 잎 사이 붉게 익은 사과 열매"],
+          ["결실", "황금 단풍빛 잎새와 늦여름 열매"],
+          ["조화", "열매와 풀꽃이 쌓인 초록 언덕"],
+          ["빛", "수관 위로 스미는 햇살 아치"],
+          ["결", "나이테를 닮은 비대칭 바람길"],
+          ["프레임", "둥근 식물원 아치 북 페이지"],
+          ["프레임", "물결치는 숲의 능선 북 페이지"],
+          ["프레임", "팔각 달문 정원 포털 페이지"],
+          ["프레임", "잎맥 스캘럽 테두리 페이지"],
+          ["완성", "생명의 사계절 나무 인장 표지"]
+        ],
+        sakura_tree: [
+          ["씨앗", "달빛 머금은 밤하늘과 꽃눈 씨앗"],
+          ["발아", "겨울 흙 속에서 깨어나는 씨앗"],
+          ["발아", "달빛 틈으로 뻗는 첫 잔뿌리"],
+          ["발아", "갈라지는 곁뿌리와 붉은 새싹 고리"],
+          ["새싹", "밤이슬을 맞고 선 첫 두 잎 싹"],
+          ["새싹", "여린 줄기에 돋은 네 장의 잎"],
+          ["새싹", "곧게 자라며 트기 시작하는 가지 눈"],
+          ["새싹", "휘어지는 어린 등걸과 첫 곁가지"],
+          ["가지", "왼편으로 춤추듯 뻗은 첫 가지"],
+          ["가지", "오른편으로 올린 가지와 분홍 잎눈"],
+          ["가지", "우아하게 굽은 고목 줄기와 속살"],
+          ["가지", "펼쳐진 잔가지에 맺히는 꽃눈"],
+          ["잎돋음", "뿌리를 덮은 꽃 언덕과 좌측 꽃잎"],
+          ["잎돋음", "우측 가지 잎새와 따스한 석등 불빛"],
+          ["잎돋음", "대지 위 단단한 밑동과 바위 이끼"],
+          ["수관", "왼편 가지를 채우는 엽벚꽃 잎새"],
+          ["수관", "오른편 가지 잎새와 작은 동박새"],
+          ["수관", "보름달 곁으로 오르는 상단 가지 잎"],
+          ["수관", "달빛을 머금은 풍성한 정상 수관"],
+          ["개화", "가지 끝마다 피어나는 첫 벚꽃"],
+          ["만개", "보름달을 에두르는 진분홍 만개"],
+          ["낙화", "꽃을 덮은 엽벚꽃 잎과 꽃잎 비"],
+          ["결실", "초록 잎 사이 붉게 익은 쌍둥이 버찌"],
+          ["결실", "석등 불빛이 물든 저녁 단풍 잎새"],
+          ["조화", "꽃잎과 풀빛이 깔린 밤의 언덕"],
+          ["빛", "달빛이 감도는 높은 꽃가지 아치"],
+          ["결", "바람 길을 닮은 비대칭 곡선 창"],
+          ["프레임", "둥근 한옥 아치 창 북 페이지"],
+          ["프레임", "겹겹이 피어난 꽃잎 파도 페이지"],
+          ["프레임", "팔각 월문(달문) 포털 페이지"],
+          ["프레임", "벚꽃 스캘럽 테두리 페이지"],
+          ["완성", "달빛 벚나무 인장 액자 표지"]
+        ]
+      };
+
+      // =======================================================================
+      // 2. COLOR PALETTES (32 STEPS — SKY/FOLIAGE, BARK & SOIL STRATA)
+      // =======================================================================
+      function lerpColor(hexA, hexB, t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        const rA = (hexA >> 16) & 255;
+        const gA = (hexA >> 8) & 255;
+        const bA = hexA & 255;
+        const rB = (hexB >> 16) & 255;
+        const gB = (hexB >> 8) & 255;
+        const bB = hexB & 255;
+        const r = Math.round(rA + (rB - rA) * clamped);
+        const g = Math.round(gA + (gB - gA) * clamped);
+        const b = Math.round(bA + (bB - bA) * clamped);
+        return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+      }
+
+      function sampleStops(stops, t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        for (let i = 0; i < stops.length - 1; i++) {
+          const [p0, c0] = stops[i];
+          const [p1, c1] = stops[i + 1];
+          if (clamped >= p0 && clamped <= p1) {
+            return lerpColor(c0, c1, (clamped - p0) / Math.max(0.0001, p1 - p0));
+          }
+        }
+        return "#" + stops[stops.length - 1][1].toString(16).padStart(6, "0");
+      }
+
+      function getLayerColors(theme, styleId, idx) {
+        const t = idx / (NUM_PAGES - 1);
+
+        if (styleId === "white") {
+          return {
+            top: lerpColor(0xfcfaf4, 0xebe4d8, t * 0.72),
+            mid: lerpColor(0xf6f2e9, 0xe4ddd0, t * 0.75),
+            soil: lerpColor(0xeee8dc, 0xd8cfc0, t * 0.80),
+            bark: "#e6dfd2",
+            accent: "#b7a994"
+          };
+        }
+
+        if (theme === "forest_tree") {
+          if (styleId === "pastel") {
+            if (idx === 21) return { top: "#6db88c", mid: "#4f9975", soil: "#4c7a66", bark: "#7d5940", accent: "#dbf2de" };
+            const topStops = [
+              [0.00, 0xfffce4], [0.16, 0xe0f5c4], [0.38, 0xa8dfa8],
+              [0.58, 0x73bf96], [0.66, 0xffe4d6], [0.76, 0xcbe0aa],
+              [0.88, 0x629688], [1.00, 0x3f6965]
+            ];
+            const soilStops = [
+              [0.00, 0xf0d6ad], [0.32, 0xcda77d], [0.38, 0x9fc98e],
+              [0.72, 0x72a579], [1.00, 0x45695b]
+            ];
+            return {
+              top: sampleStops(topStops, t),
+              mid: sampleStops(topStops, Math.min(1, t + 0.06)),
+              soil: sampleStops(soilStops, t),
+              bark: lerpColor(0xba8f64, 0x73523b, t),
+              accent: idx >= 27 ? "#dfd7b5" : "#eaf2db"
+            };
+          }
+
+          // rich forest tree (아침 햇살 → 봄 연두 → 에메랄드 수관 → 꽃 크림/코랄 → 꽃을 덮는 여름 초록 잎 → 홍옥 사과)
+          if (idx === 19) return { top: "#5ca672", mid: "#3b875e", soil: "#2d6e4c", bark: "#5c3b24", accent: "#fff3c4" };
+          if (idx === 20) return { top: "#429468", mid: "#287254", soil: "#1d5943", bark: "#52331f", accent: "#ffe3d0" };
+          if (idx === 21) return { top: "#359661", mid: "#22734d", soil: "#1b543c", bark: "#4d311f", accent: "#c7f0c2" };
+          if (idx === 22) return { top: "#217050", mid: "#185440", soil: "#144033", bark: "#472c1c", accent: "#ffcf9e" };
+          if (idx === 23) return { top: "#d68c32", mid: "#7c6b32", soil: "#2e5438", bark: "#472c1c", accent: "#ffe199" };
+
+          const topStops = [
+            [0.00, 0xfff8cf], // 01 눈부신 아침 햇살
+            [0.10, 0xebf299], // 04 발아 금연두
+            [0.24, 0x9ce06c], // 08 선명한 새싹 연두
+            [0.38, 0x52bd6e], // 13 잎돋음 초록
+            [0.54, 0x249663], // 18 에메랄드 수관
+            [0.78, 0x1a594c], // 25 깊은 전경 초록
+            [0.88, 0x144342], // 28 딥 파인 틸
+            [1.00, 0x0d282b]  // 32 인장 프레임
+          ];
+          const midStops = [
+            [0.00, 0xc9ebba],
+            [0.16, 0xaae075],
+            [0.36, 0x4fb565],
+            [0.56, 0x1c7a56],
+            [0.78, 0x134a43],
+            [1.00, 0x0a1e24]
+          ];
+          // 12장 이후(t >= 0.375)부터는 지하 흙이 싱그러운 초록 잔디/이끼 언덕으로 전환!
+          const soilStops = [
+            [0.00, 0xe8bd76], // 황토
+            [0.22, 0xb87842], // 테라코타 흙
+            [0.35, 0x82502f], // 촉촉한 흙 (마지막 뿌리 층)
+            [0.39, 0x46944b], // 13장: 뿌리를 감싼 초록 언덕!
+            [0.58, 0x297542], // 짙은 이끼 숲 언덕
+            [0.78, 0x1b5239], // 전경 풀밭
+            [1.00, 0x0d2b24]  // 프레임 하단
+          ];
+          return {
+            top: sampleStops(topStops, t),
+            mid: sampleStops(midStops, t),
+            soil: sampleStops(soilStops, t),
+            bark: lerpColor(0x9e6334, 0x422614, t),
+            accent: idx >= 27 ? "#d9b664" : "#d9f5a8"
+          };
+        }
+
+        // sakura_tree
+        if (styleId === "pastel") {
+          if (idx === 21) return { top: "#6cb39c", mid: "#4f9486", soil: "#4c6d75", bark: "#63434f", accent: "#d4f0e4" };
+          if (idx === 22) return { top: "#5ba38c", mid: "#408276", soil: "#3d666b", bark: "#63434f", accent: "#f7b5c4" };
+          const topStops = [
+            [0.00, 0xd8e4fb], [0.18, 0xfce0ec], [0.42, 0xf6b8d1],
+            [0.64, 0xe89ec0], [0.76, 0x8ab5a8], [0.88, 0x7c6fa0], [1.00, 0x4d436e]
+          ];
+          const soilStops = [
+            [0.00, 0xe6cdd6], [0.34, 0xb896a8], [0.39, 0x6b948c],
+            [0.75, 0x5c5b7c], [1.00, 0x3b3152]
+          ];
+          return {
+            top: sampleStops(topStops, t),
+            mid: sampleStops(topStops, Math.min(1, t + 0.06)),
+            soil: sampleStops(soilStops, t),
+            bark: lerpColor(0x996b79, 0x4d3342, t),
+            accent: "#fbe0ea"
+          };
+        }
+
+        // rich sakura tree (별빛 인디고 → 꽃눈 아이보리 → 비비드 벚꽃/마젠타 → 엽벚꽃 에메랄드+루비 버찌 → 로열 플럼)
+        if (idx === 0) {
+          return {
+            top: "#16204a",
+            mid: "#584480",
+            soil: "#3d2c4a",
+            bark: "#4a3240",
+            accent: "#f7dce6"
+          };
+        }
+        if (idx === 19) return { top: "#ff8ab5", mid: "#db588c", soil: "#355e59", bark: "#422732", accent: "#fff0f5" };
+        if (idx === 20) return { top: "#ff6b9e", mid: "#c73d76", soil: "#2d4c54", bark: "#381f2b", accent: "#ffe3ee" };
+        if (idx === 21) return { top: "#33947b", mid: "#1f6e5f", soil: "#2a3c56", bark: "#361e2b", accent: "#aee8d2" };
+        if (idx === 22) return { top: "#1f6d5d", mid: "#144d48", soil: "#193a3d", bark: "#331c26", accent: "#ffb3c6" };
+        if (idx === 23) return { top: "#8e4a6d", mid: "#4f2c52", soil: "#2a2042", bark: "#2b1623", accent: "#ffd3b6" };
+
+        const topStops = [
+          [0.04, 0xffeef4], // 발아 진주빛 꽃눈
+          [0.18, 0xffc4da], // 여린 벚꽃
+          [0.34, 0xf28db8], // 생생한 분홍
+          [0.48, 0x4ca18e], // 16장~: 엽벚꽃 싱그러운 비취 잎새!
+          [0.58, 0x28786e], // 19장: 달빛 수관 청록
+          [0.78, 0x4a295c], // 저녁 트와일라잇 플럼
+          [0.90, 0x291c45], // 깊은 보라 밤
+          [1.00, 0x13112b]  // 달밤 인장 프레임
+        ];
+        const midStops = [
+          [0.04, 0xf5d6e2],
+          [0.24, 0xe89ab9],
+          [0.44, 0x398074],
+          [0.62, 0x24565c],
+          [0.80, 0x351e45],
+          [1.00, 0x0f0e22]
+        ];
+        // 12장 이후(t >= 0.375): 지하 뿌리가 달빛 이끼/꽃잎 언덕으로 전환!
+        const soilStops = [
+          [0.04, 0xd4aebc],
+          [0.24, 0x996b82],
+          [0.35, 0x5d3d57], // 마지막 뿌리 층
+          [0.39, 0x365c59], // 13장: 이끼 덮인 밤 언덕!
+          [0.62, 0x28364e], // 푸른 달밤 언덕
+          [0.82, 0x1f1938], // 전경 언덕
+          [1.00, 0x100c1f]  // 프레임 하단
+        ];
+        return {
+          top: sampleStops(topStops, t),
+          mid: sampleStops(midStops, t),
+          soil: sampleStops(soilStops, t),
+          bark: lerpColor(0x704250, 0x241421, t),
+          accent: idx >= 27 ? "#e8b4cc" : "#ffdbe9"
+        };
+      }
+
+      // =======================================================================
+      // 3. APP STATE
+      // =======================================================================
+      const state = {
+        theme: "forest_tree",
+        colorStyleIndex: 0,
+        targetPage: 0,
+        currentPreset: "iso",
+        layerSpacing: 0.022,
+        rightSpacing: 0.0040,
+        lightAngle: 36,
+        moodIndex: 0,
+        soundEnabled: true,
+        autoPlayTimer: null,
+        camTheta: 0.10,
+        camPhi: 0.42,
+        camRadius: 7.4,
+        targetCamTheta: 0.10,
+        targetCamPhi: 0.42,
+        targetCamRadius: 7.4,
+        lookAt: null,
+        targetLookAt: null,
+        isDragging: false,
+        dragDist: 0,
+        lastX: 0,
+        lastY: 0,
+        pinchDist: 0
+      };
+
+      // =======================================================================
+      // 4. SHARED HELPERS, DETERMINISTIC PRNG & PAPER TEXTURE
+      // =======================================================================
+      let toastTimer = null;
+      function showToast(msg, durationMs) {
+        const el = document.getElementById("toast-box");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        if (durationMs !== 0) {
+          toastTimer = setTimeout(() => el.classList.remove("show"), durationMs || 3200);
+        }
+      }
+
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      const alphaCanvas = document.createElement("canvas");
+      alphaCanvas.width = TEX_W;
+      alphaCanvas.height = TEX_H;
+      const alphaCtx = alphaCanvas.getContext("2d");
+
+      const workCanvas = document.createElement("canvas");
+      workCanvas.width = TEX_W;
+      workCanvas.height = TEX_H;
+      const workCtx = workCanvas.getContext("2d");
+
+      // 세로 골 코튼 페이퍼 질감 캔버스
+      const paperGrainCanvas = document.createElement("canvas");
+      paperGrainCanvas.width = TEX_W;
+      paperGrainCanvas.height = TEX_H;
+      (function generatePaperGrain() {
+        const ctx = paperGrainCanvas.getContext("2d");
+        ctx.fillStyle = "#808080";
+        ctx.fillRect(0, 0, TEX_W, TEX_H);
+
+        for (let x = 0; x < TEX_W; x += 4) {
+          ctx.fillStyle = x % 8 === 0 ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.12)";
+          ctx.fillRect(x, 0, 2, TEX_H);
+        }
+        const rand = mulberry32(2026);
+        for (let i = 0; i < 4200; i++) {
+          const x = rand() * TEX_W;
+          const y = rand() * TEX_H;
+          ctx.fillStyle = rand() > 0.5 ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)";
+          ctx.fillRect(x, y, 1 + rand() * 3, 1);
+        }
+      })();
+
+      function drawCircle(ctx, cx, cy, r) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawDiamond(ctx, cx, cy, rx, ry) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - ry);
+        ctx.lineTo(cx + rx, cy);
+        ctx.lineTo(cx, cy + ry);
+        ctx.lineTo(cx - rx, cy);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawFourPointStar(ctx, cx, cy, r) {
+        const inner = r * 0.28;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4 - Math.PI / 2;
+          const rad = i % 2 === 0 ? r : inner;
+          const px = cx + Math.cos(a) * rad;
+          const py = cy + Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawRoundRectPath(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function fillRoundedRectHole(ctx, x, y, w, h, r) {
+        drawRoundRectPath(ctx, x, y, w, h, r);
+        ctx.fill();
+      }
+
+      function addOuterPageRim(ctx, rimW) {
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, TEX_W, rimW);
+        ctx.fillRect(0, TEX_H - rimW, TEX_W, rimW);
+        ctx.fillRect(0, 0, rimW, TEX_H);
+        ctx.fillRect(TEX_W - rimW, 0, rimW, TEX_H);
+        ctx.restore();
+      }
+
+      // =======================================================================
+      // 5. BOTANICAL PAPER-CUT DRAWING HELPERS
+      // =======================================================================
+      // 굵기가 자연스럽게 가늘어지는 유기적 3차 베지어 가지/뿌리 곡선
+      function drawTaperedBranch(ctx, x0, y0, x1, y1, x2, y2, x3, y3, wStart, wEnd, steps) {
+        const n = steps || 18;
+        const left = [];
+        const right = [];
+        const pt = (t) => {
+          const u = 1 - t;
+          return [
+            u * u * u * x0 + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x3,
+            u * u * u * y0 + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y3
+          ];
+        };
+        const tan = (t) => {
+          const u = 1 - t;
+          return [
+            3 * u * u * (x1 - x0) + 6 * u * t * (x2 - x1) + 3 * t * t * (x3 - x2),
+            3 * u * u * (y1 - y0) + 6 * u * t * (y2 - y1) + 3 * t * t * (y3 - y2)
+          ];
+        };
+
+        for (let i = 0; i <= n; i++) {
+          const t = i / n;
+          const [px, py] = pt(t);
+          const [tx, ty] = tan(t);
+          const len = Math.hypot(tx, ty) || 1;
+          const nx = -ty / len;
+          const ny = tx / len;
+          const half = (wStart + (wEnd - wStart) * Math.pow(t, 0.85)) * 0.5;
+          left.push([px + nx * half, py + ny * half]);
+          right.push([px - nx * half, py - ny * half]);
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(left[0][0], left[0][1]);
+        for (let i = 1; i <= n; i++) ctx.lineTo(left[i][0], left[i][1]);
+        for (let i = n; i >= 0; i--) ctx.lineTo(right[i][0], right[i][1]);
+        ctx.closePath();
+        ctx.fill();
+        drawCircle(ctx, x0, y0, wStart * 0.48);
+        drawCircle(ctx, x3, y3, Math.max(1.2, wEnd * 0.48));
+      }
+
+      // 풍성한 잎 구름 (오크/활엽수용 스캘럽 덩어리)
+      function drawLeafCloud(ctx, cx, cy, rx, ry, lobes, seed, wobble) {
+        const rand = mulberry32(seed);
+        const w = wobble || 0.16;
+        const pts = [];
+        for (let i = 0; i < lobes; i++) {
+          const a = (i / lobes) * Math.PI * 2;
+          const rScale = 0.84 + rand() * 0.24;
+          pts.push([cx + Math.cos(a) * rx * rScale, cy + Math.sin(a) * ry * rScale]);
+        }
+        ctx.beginPath();
+        ctx.moveTo(pts[0][0], pts[0][1]);
+        for (let i = 0; i < lobes; i++) {
+          const p0 = pts[i];
+          const p1 = pts[(i + 1) % lobes];
+          const mx = (p0[0] + p1[0]) * 0.5;
+          const my = (p0[1] + p1[1]) * 0.5;
+          const dx = mx - cx;
+          const dy = my - cy;
+          const bulge = 1 + w + rand() * 0.14;
+          ctx.quadraticCurveTo(cx + dx * bulge, cy + dy * bulge, p1[0], p1[1]);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // 뾰족한 단일 잎사귀
+      function drawLeafBlade(ctx, x, y, len, wid, angle) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.quadraticCurveTo(len * 0.45, -wid, len, 0);
+        ctx.quadraticCurveTo(len * 0.45, wid, 0, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 5잎 벚꽃/들꽃 (가운데 작은 구멍을 뚫어 뒷장 빛이 반짝이게)
+      function drawBlossom(ctx, x, y, r, punchCenter) {
+        ctx.save();
+        ctx.translate(x, y);
+        for (let i = 0; i < 5; i++) {
+          const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+          ctx.save();
+          ctx.rotate(a);
+          ctx.beginPath();
+          ctx.ellipse(0, -r * 0.55, r * 0.36, r * 0.52, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        if (punchCenter) {
+          ctx.globalCompositeOperation = "destination-out";
+          drawCircle(ctx, 0, 0, r * 0.24);
+        }
+        ctx.restore();
+      }
+
+      // 수관 내부에 햇살 구멍(Dappled light)을 뚫어 뒷장 빛을 투과
+      function punchCanopyDapples(ctx, cx, cy, rx, ry, count, seed, minR, maxR) {
+        const rand = mulberry32(seed);
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        for (let i = 0; i < count; i++) {
+          const a = rand() * Math.PI * 2;
+          const dist = 0.20 + rand() * 0.62;
+          const px = cx + Math.cos(a) * rx * dist;
+          const py = cy + Math.sin(a) * ry * dist;
+          const lr = minR + rand() * (maxR - minR);
+          drawLeafBlade(ctx, px - lr * 0.5, py, lr * 1.4, lr * 0.56, rand() * Math.PI);
+        }
+        ctx.restore();
+      }
+
+      function drawBird(ctx, cx, cy, s) {
+        ctx.save();
+        ctx.lineWidth = Math.max(2, s * 0.26);
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#000";
+        ctx.beginPath();
+        ctx.moveTo(cx - s, cy + s * 0.2);
+        ctx.quadraticCurveTo(cx - s * 0.45, cy - s * 0.5, cx, cy);
+        ctx.quadraticCurveTo(cx + s * 0.45, cy - s * 0.5, cx + s, cy + s * 0.2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPerchedBird(ctx, x, y, s, dir) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(dir || 1, 1);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s * 0.55, s * 0.36, -0.25, 0, Math.PI * 2);
+        ctx.fill();
+        drawCircle(ctx, s * 0.42, -s * 0.26, s * 0.26);
+        ctx.beginPath();
+        ctx.moveTo(s * 0.64, -s * 0.30);
+        ctx.lineTo(s * 0.90, -s * 0.22);
+        ctx.lineTo(s * 0.64, -s * 0.14);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.42, s * 0.08);
+        ctx.lineTo(-s * 0.98, s * 0.34);
+        ctx.lineTo(-s * 0.78, s * 0.02);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 흙 층과 지하 뿌리 동심원 창을 함께 조각하는 헬퍼
+      function carveSkyAndSoilWindow(ctx, skyBottomY, soilHoleRx, soilHoleRy, soilWaveAmp, seed) {
+        const rand = mulberry32(seed);
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "#000";
+
+        // 1) 상단 하늘 창 (좌/우 얇은 책 여백 보호, 아래는 부드러운 언덕선)
+        ctx.beginPath();
+        ctx.moveTo(18, 18);
+        ctx.lineTo(TEX_W - 18, 18);
+        ctx.lineTo(TEX_W - 18, skyBottomY);
+        const segs = 10;
+        for (let k = segs; k >= 0; k--) {
+          const x = 18 + (TEX_W - 36) * (k / segs);
+          const arch = Math.sin((k / segs) * Math.PI) * -soilWaveAmp;
+          const jitter = (rand() - 0.5) * 8;
+          ctx.lineTo(x, skyBottomY + arch + jitter);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // 2) 하단 흙 속 뿌리 동심원 창 (성장하면서 좌·우·아래로 확장됨)
+        if (soilHoleRx > 0 && soilHoleRy > 0) {
+          ctx.beginPath();
+          ctx.ellipse(CENTER_X, GROUND_Y + 62, soilHoleRx, soilHoleRy, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 중반 이후(12장~): 지하 뿌리 창을 닫고 위쪽 하늘·수관 창만 여는 헬퍼 (뿌리 완전 숨김!)
+      function carveSkyOnlyWindow(ctx, groundTopY, waveAmp, seed) {
+        const rand = mulberry32(seed);
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.moveTo(16, 16);
+        ctx.lineTo(TEX_W - 16, 16);
+        ctx.lineTo(TEX_W - 16, groundTopY);
+        const segs = 12;
+        for (let k = segs; k >= 0; k--) {
+          const x = 16 + (TEX_W - 32) * (k / segs);
+          const arch = Math.sin((k / segs) * Math.PI) * -waveAmp;
+          const jitter = (rand() - 0.5) * 6;
+          ctx.lineTo(x, groundTopY + arch + jitter);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 가지 끝을 따라 방사형으로 돋아나는 잎사귀 다발
+      function drawTwigLeafSprig(ctx, cx, cy, baseAngle, scale, count) {
+        const n = count || 5;
+        for (let k = 0; k < n; k++) {
+          const spread = n === 1 ? 0 : (k / (n - 1) - 0.5) * 1.9;
+          const len = (24 + (k % 2 === 0 ? 7 : 0)) * scale;
+          const wid = 9.5 * scale;
+          drawLeafBlade(ctx, cx, cy, len, wid, baseAngle + spread);
+        }
+      }
+
+      // 탱글한 숲의 사과 (잎 & 꼭지 포함)
+      function drawApple(ctx, cx, cy, r) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.65);
+        ctx.bezierCurveTo(r * 0.72, -r * 1.18, r * 1.24, -r * 0.25, r * 0.86, r * 0.62);
+        ctx.bezierCurveTo(r * 0.55, r * 1.15, r * 0.14, r * 0.96, 0, r * 0.80);
+        ctx.bezierCurveTo(-r * 0.14, r * 0.96, -r * 0.55, r * 1.15, -r * 0.86, r * 0.62);
+        ctx.bezierCurveTo(-r * 1.24, -r * 0.25, -r * 0.72, -r * 1.18, 0, -r * 0.65);
+        ctx.closePath();
+        ctx.fill();
+        // 꼭지 & 작은 잎
+        ctx.fillRect(-1.8, -r * 1.16, 3.6, r * 0.58);
+        drawLeafBlade(ctx, 1, -r * 0.92, r * 0.85, r * 0.34, -0.58);
+        ctx.restore();
+      }
+
+      // 쌍둥이 버찌 좌표 계산 (마스크와 루비색 채색이 정확히 일치하도록 공유)
+      function getTwinCherryCenters(sx, sy, r) {
+        return [
+          [sx - r * 1.12, sy + r * 2.18],
+          [sx + r * 1.06, sy + r * 2.02]
+        ];
+      }
+
+      function drawTwinCherries(ctx, sx, sy, r) {
+        const [[x1, y1], [x2, y2]] = getTwinCherryCenters(sx, sy, r);
+        ctx.save();
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = Math.max(2.6, r * 0.26);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(sx - r * 0.82, sy + r * 1.0, x1, y1 - r * 0.4);
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(sx + r * 0.78, sy + r * 0.95, x2, y2 - r * 0.4);
+        ctx.stroke();
+        drawLeafBlade(ctx, sx, sy + 2, r * 1.45, r * 0.52, -0.45);
+        drawCircle(ctx, x1, y1, r);
+        drawCircle(ctx, x2, y2, r * 0.96);
+        ctx.restore();
+      }
+
+      // 개화 · 낙화 · 결실 공유 좌표 데이터 (마스크 조각 + 멀티톤 채색 완벽 정합)
+      const FOREST_BLOSSOMS_19 = [
+        [92, 266, 15], [138, 224, 14], [176, 184, 13],
+        [420, 262, 15], [372, 218, 14], [336, 180, 13],
+        [216, 128, 14], [296, 124, 14]
+      ];
+      const FOREST_BLOSSOMS_20 = [
+        [64, 198, 20], [110, 142, 18], [164, 102, 17],
+        [256, 86, 18], [348, 98, 17], [404, 142, 19],
+        [446, 202, 19], [86, 326, 16], [426, 318, 16]
+      ];
+      const SAKURA_BLOSSOMS_19 = [
+        [88, 272, 18], [142, 228, 16], [192, 182, 15],
+        [426, 268, 17], [398, 220, 15], [220, 126, 16], [164, 146, 15]
+      ];
+      const SAKURA_BLOSSOMS_20 = [
+        [56, 194, 22], [108, 138, 21], [172, 92, 20],
+        [248, 80, 20], [438, 198, 21], [432, 108, 18],
+        [76, 326, 18], [434, 320, 17]
+      ];
+      const FALLING_PETALS = [
+        [156, 314, 0.55], [188, 344, 1.15], [142, 376, -0.35], [194, 398, 0.72], [156, 422, 1.40],
+        [354, 312, 2.05], [322, 344, 0.85], [368, 376, -0.65], [316, 398, 2.35], [352, 422, 0.42]
+      ];
+      const FOREST_FRUITS = [
+        [82, 238, 17], [134, 182, 15], [182, 140, 14], [106, 322, 15],
+        [428, 228, 17], [376, 178, 15], [326, 134, 14], [408, 316, 15],
+        [236, 98, 15], [278, 92, 14]
+      ];
+      const FOREST_FALLEN_APPLES = [
+        [118, 456, 13], [388, 452, 12]
+      ];
+      const SAKURA_FRUITS = [
+        [86, 220, 11], [136, 172, 10], [102, 312, 10],
+        [424, 214, 11], [384, 260, 10], [412, 318, 10],
+        [202, 98, 10], [250, 88, 10]
+      ];
+      const FOREST_GOLD_FRUITS = [
+        [64, 164, 11], [448, 168, 11], [68, 286, 10], [444, 284, 10]
+      ];
+
+      // =======================================================================
+      // 6. 32-LAYER GROWTH ARCHITECTURES (FOREST TREE & SAKURA TREE)
+      // =======================================================================
+      // 외곽 북 페이지 프레임 (27..31장: 5장의 묵직하고 단정한 책 페이지 테두리)
+      const FRAME_MARGINS = [
+        { mx: 46, myT: 38, myB: 44 },  // 28장
+        { mx: 39, myT: 32, myB: 38 },  // 29장
+        { mx: 32, myT: 26, myB: 32 },  // 30장
+        { mx: 26, myT: 21, myB: 26 },  // 31장
+        { mx: 20, myT: 16, myB: 20 }   // 32장
+      ];
+
+      function carveOuterArtbookFrame(ctx, theme, i) {
+        const idx = i - 27;
+        const m = FRAME_MARGINS[idx];
+        const x = m.mx;
+        const y = m.myT;
+        const w = TEX_W - m.mx * 2;
+        const h = TEX_H - m.myT - m.myB;
+        const cx = TEX_W * 0.5;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "#000";
+
+        if (idx === 0) {
+          // 28장: 둥근 온실 / 한옥 아치 창 북 페이지
+          ctx.beginPath();
+          ctx.moveTo(x, y + h);
+          ctx.lineTo(x, y + w * 0.44);
+          ctx.quadraticCurveTo(x, y, cx, y);
+          ctx.quadraticCurveTo(x + w, y, x + w, y + w * 0.44);
+          ctx.lineTo(x + w, y + h);
+          ctx.closePath();
+          ctx.fill();
+          // 하단 좌우 절제된 투각 슬릿
+          fillRoundedRectHole(ctx, 20, TEX_H - 30, 86, 8, 4);
+          fillRoundedRectHole(ctx, TEX_W - 106, TEX_H - 30, 86, 8, 4);
+        } else if (idx === 1) {
+          // 29장: 물결치는 능선 / 꽃잎 파도 페이지
+          ctx.beginPath();
+          ctx.moveTo(x + 28, y);
+          ctx.lineTo(x + w, y);
+          ctx.lineTo(x + w, y + h - 30);
+          ctx.quadraticCurveTo(x + w * 0.72, y + h + 4, x + w * 0.42, y + h);
+          ctx.lineTo(x, y + h);
+          ctx.lineTo(x, y + 32);
+          ctx.quadraticCurveTo(x + 4, y, x + 28, y);
+          ctx.closePath();
+          ctx.fill();
+          if (theme === "forest_tree") {
+            drawLeafBlade(ctx, 18, 52, 22, 9, 0.7);
+            drawLeafBlade(ctx, TEX_W - 18, TEX_H - 52, 22, 9, -2.4);
+          } else {
+            drawCircle(ctx, 26, 26, 8);
+            drawCircle(ctx, TEX_W - 26, TEX_H - 28, 8);
+          }
+        } else if (idx === 2) {
+          // 30장: 팔각 달문 정원 포털 페이지
+          const cut = 52;
+          ctx.beginPath();
+          ctx.moveTo(x + cut, y);
+          ctx.lineTo(x + w - cut, y);
+          ctx.lineTo(x + w, y + cut);
+          ctx.lineTo(x + w, y + h - cut);
+          ctx.lineTo(x + w - cut, y + h);
+          ctx.lineTo(x + cut, y + h);
+          ctx.lineTo(x, y + h - cut);
+          ctx.lineTo(x, y + cut);
+          ctx.closePath();
+          ctx.fill();
+          // 네 모서리 다이아몬드/꽃 포인트
+          if (theme === "forest_tree") {
+            [[22, 22], [TEX_W - 22, 22], [22, TEX_H - 22], [TEX_W - 22, TEX_H - 22]].forEach(([px, py]) => {
+              drawDiamond(ctx, px, py, 8, 8);
+            });
+          } else {
+            [[24, 24], [TEX_W - 24, 24], [24, TEX_H - 24], [TEX_W - 24, TEX_H - 24]].forEach(([px, py]) => {
+              drawBlossom(ctx, px, py, 10, false);
+            });
+          }
+        } else if (idx === 3) {
+          // 31장: 잎맥 / 벚꽃 스캘럽 테두리 페이지
+          fillRoundedRectHole(ctx, x, y, w, h, 30);
+          for (let k = 0; k < 11; k++) {
+            const py = y + 32 + (h - 64) * (k / 10);
+            drawCircle(ctx, x, py, 8.5);
+            drawCircle(ctx, x + w, py, 8.5);
+          }
+          for (let k = 0; k < 8; k++) {
+            const px = x + 30 + (w - 60) * (k / 7);
+            drawCircle(ctx, px, y, 7.5);
+            drawCircle(ctx, px, y + h, 7.5);
+          }
+        } else {
+          // 32장: 시그니처 최종 인장 표지 (두툼하고 단정한 최종 북 프레임)
+          fillRoundedRectHole(ctx, x, y, w, h, 22);
+          [
+            [x, y], [x + w, y],
+            [x, y + h], [x + w, y + h]
+          ].forEach(([cxp, cyp]) => drawCircle(ctx, cxp, cyp, 15));
+        }
+
+        ctx.restore();
+        addOuterPageRim(ctx, 16);
+      }
+
+      // 주제별 공통 성장 코어 실루엣 (씨앗 -> 뿌리 ->  bare 가지 -> 가지부터 잎 돋음 -> 뿌리 숨김 -> 개화 -> 낙화 -> 결실)
+      function drawThemeLayerMask(ctx, theme, i) {
+        ctx.clearRect(0, 0, TEX_W, TEX_H);
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, TEX_W, TEX_H);
+
+        // 01장: 완전한 배경지 (하늘/햇살/달빛 + 깊은 흙 지층)
+        if (i === 0) return;
+
+        // 28..32장: 단정한 외곽 북 페이지 프레임 5장
+        if (i >= 27) {
+          carveOuterArtbookFrame(ctx, theme, i);
+          return;
+        }
+
+        const isSakura = theme === "sakura_tree";
+        const seedBase = isSakura ? 7000 + i * 97 : 1000 + i * 97;
+
+        // 1) 성장 단계별 창 조각 (0..11: 뿌리 동심원 창 / 12..23: 뿌리를 완전히 감추는 언덕 위 하늘 창!)
+        if (i <= 11) {
+          const rxTable = [0, 56, 74, 96, 112, 128, 140, 152, 164, 174, 184, 192];
+          const ryTable = [0, 42, 56, 70, 82, 92, 100, 108, 114, 120, 126, 132];
+          const wave = i <= 6 ? 12 : 18;
+          const skyY = Math.min(460, GROUND_Y + (i <= 5 ? 6 : Math.min(18, (i - 5) * 1.4)));
+          carveSkyAndSoilWindow(ctx, skyY, rxTable[i], ryTable[i], wave, seedBase);
+        } else if (i <= 23) {
+          // 중반(13장 / i=12)부터는 지하 뿌리 구멍 없이 풍성한 초록/달빛 언덕으로 뿌리를 덮음!
+          const skyY = GROUND_Y + (i <= 15 ? 8 : Math.min(26, 8 + (i - 15) * 2.2));
+          carveSkyOnlyWindow(ctx, skyY, 20, seedBase);
+        } else {
+          // 24..26장: 넓은 프레임 창 (아래층 언덕이 계속 이어져 뿌리는 보이지 않음)
+          const mx = [62, 57, 52][i - 24];
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-out";
+          fillRoundedRectHole(ctx, mx, 42 + (26 - i) * 3, TEX_W - mx * 2, TEX_H - 96 - (26 - i) * 4, 72 - (i - 24) * 8);
+          ctx.restore();
+        }
+
+        // 2) 해당 장의 '새로운 성장 요소'를 덧쌓기 (source-over)
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#000";
+
+        // ───────────────────────────── [발아기: 1..3] ─────────────────────────────
+        if (i === 1) {
+          drawTaperedBranch(ctx, 18, 496, 120, 488, 190, 492, CENTER_X, 494, 16, 10, 12);
+          ctx.save();
+          ctx.translate(CENTER_X, 484);
+          ctx.rotate(-0.18);
+          ctx.beginPath();
+          ctx.moveTo(0, -24);
+          ctx.bezierCurveTo(22, -16, 20, 18, 0, 26);
+          ctx.bezierCurveTo(-20, 18, -22, -16, 0, -24);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+          ctx.beginPath();
+          ctx.moveTo(14, GROUND_Y + 6);
+          ctx.quadraticCurveTo(160, GROUND_Y - 38, CENTER_X, GROUND_Y - 12);
+          ctx.quadraticCurveTo(360, GROUND_Y - 34, TEX_W - 14, GROUND_Y + 8);
+          ctx.lineTo(TEX_W - 14, GROUND_Y + 26);
+          ctx.lineTo(14, GROUND_Y + 26);
+          ctx.closePath();
+          ctx.fill();
+        } else if (i === 2) {
+          drawTaperedBranch(ctx, CENTER_X, 482, CENTER_X - 8, 514, CENTER_X + 12, 536, CENTER_X - 4, 558, 13, 4, 14);
+          ctx.beginPath();
+          ctx.ellipse(CENTER_X, 476, 19, 25, -0.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-out";
+          drawTaperedBranch(ctx, CENTER_X - 4, 456, CENTER_X + 2, 472, CENTER_X - 3, 482, CENTER_X + 2, 492, 5, 2, 8);
+          ctx.restore();
+        } else if (i === 3) {
+          drawTaperedBranch(ctx, CENTER_X, 468, CENTER_X - 18, 504, CENTER_X - 44, 530, CENTER_X - 72, 556, 12, 3, 14);
+          drawTaperedBranch(ctx, CENTER_X, 472, CENTER_X + 16, 512, CENTER_X + 46, 532, CENTER_X + 78, 548, 12, 3, 14);
+          drawTaperedBranch(ctx, CENTER_X, 474, CENTER_X - 6, 524, CENTER_X + 8, 556, CENTER_X + 12, 576, 14, 3, 14);
+          drawTaperedBranch(ctx, CENTER_X, 470, CENTER_X - 18, 434, CENTER_X + 22, 416, CENTER_X + 14, 444, 12, 7, 14);
+        }
+
+        // ───────────────────────────── [새싹기: 4..7 — 잎 구름 없이 줄기와 첫 가지!] ─────────────────────────────
+        else if (i === 4) {
+          drawTaperedBranch(ctx, CENTER_X, 480, CENTER_X - 24, 514, CENTER_X - 68, 540, CENTER_X - 102, 566, 13, 3, 14);
+          drawTaperedBranch(ctx, CENTER_X, 480, CENTER_X + 22, 516, CENTER_X + 66, 544, CENTER_X + 98, 570, 13, 3, 14);
+          drawTaperedBranch(ctx, CENTER_X, 478, CENTER_X - 6, 442, CENTER_X + 4, 408, CENTER_X, 378, 13, 6, 14);
+          drawLeafBlade(ctx, CENTER_X, 384, 46, 17, -2.55);
+          drawLeafBlade(ctx, CENTER_X, 384, 46, 17, -0.58);
+        } else if (i === 5) {
+          drawTaperedBranch(ctx, CENTER_X, 474, CENTER_X - 10, 420, CENTER_X + 14, 380, CENTER_X - 2, 342, 16, 6, 16);
+          drawLeafBlade(ctx, CENTER_X + 2, 386, 52, 18, -2.62);
+          drawLeafBlade(ctx, CENTER_X + 2, 382, 52, 18, -0.45);
+          drawLeafBlade(ctx, CENTER_X - 2, 348, 44, 15, -2.18);
+          drawLeafBlade(ctx, CENTER_X - 2, 348, 44, 15, -0.96);
+          drawTaperedBranch(ctx, CENTER_X, 472, CENTER_X - 42, 510, CENTER_X - 92, 546, CENTER_X - 124, 582, 14, 3, 14);
+          drawTaperedBranch(ctx, CENTER_X, 472, CENTER_X + 42, 512, CENTER_X + 90, 544, CENTER_X + 126, 578, 14, 3, 14);
+        } else if (i === 6) {
+          // 곧게 뻗는 줄기와 첫 곁눈 (아직 풍성한 잎 구름 없이 가지 구조부터!)
+          drawTaperedBranch(ctx, CENTER_X, 476, CENTER_X - 16, 412, CENTER_X + 16, 356, CENTER_X + 4, 312, 19, 7, 16);
+          drawTaperedBranch(ctx, CENTER_X, 366, CENTER_X - 28, 346, CENTER_X - 52, 336, CENTER_X - 78, 322, 9, 3, 10);
+          drawTaperedBranch(ctx, CENTER_X + 4, 352, CENTER_X + 34, 336, CENTER_X + 60, 322, CENTER_X + 84, 308, 9, 3, 10);
+          drawLeafBlade(ctx, CENTER_X - 74, 324, 24, 8, -2.6);
+          drawLeafBlade(ctx, CENTER_X + 80, 310, 24, 8, -0.5);
+          drawLeafBlade(ctx, CENTER_X + 4, 316, 22, 7.5, -1.55);
+          drawTaperedBranch(ctx, CENTER_X, 472, CENTER_X - 36, 518, CENTER_X - 96, 560, CENTER_X - 142, 594, 15, 3, 14);
+          drawTaperedBranch(ctx, CENTER_X, 472, CENTER_X + 36, 516, CENTER_X + 100, 558, CENTER_X + 144, 592, 15, 3, 14);
+          drawTaperedBranch(ctx, CENTER_X, 480, CENTER_X + 12, 540, CENTER_X - 16, 578, CENTER_X - 8, 608, 12, 3, 12);
+        } else if (i === 7) {
+          // 양옆으로 갈라진 어린 첫 가지 (가지 끝에만 아주 작은 첫 잎눈 2~3장!)
+          const curveX = isSakura ? -26 : 10;
+          drawTaperedBranch(ctx, CENTER_X, 472, CENTER_X + curveX, 408, CENTER_X - curveX * 0.6, 336, CENTER_X + curveX * 0.2, 276, 23, 8, 18);
+          drawTaperedBranch(ctx, CENTER_X + curveX * 0.2, 356, CENTER_X - 58, 326, CENTER_X - 90, 308, CENTER_X - 122, 282, 11, 3, 12);
+          drawTaperedBranch(ctx, CENTER_X + curveX * 0.1, 338, CENTER_X + 54, 316, CENTER_X + 88, 294, CENTER_X + 120, 266, 11, 3, 12);
+          drawTwigLeafSprig(ctx, CENTER_X - 120, 282, -2.5, 0.72, 3);
+          drawTwigLeafSprig(ctx, CENTER_X + 118, 266, -0.6, 0.72, 3);
+          drawTwigLeafSprig(ctx, CENTER_X + curveX * 0.2, 276, -1.57, 0.70, 3);
+          drawLeafBlade(ctx, 134, GROUND_Y + 4, 34, 9, -2.05);
+          drawLeafBlade(ctx, 378, GROUND_Y + 4, 36, 9, -1.08);
+          drawTaperedBranch(ctx, CENTER_X, 466, CENTER_X - 52, 514, CENTER_X - 116, 558, CENTER_X - 160, 598, 16, 3, 14);
+          drawTaperedBranch(ctx, CENTER_X, 466, CENTER_X + 52, 516, CENTER_X + 118, 556, CENTER_X + 162, 596, 16, 3, 14);
+        }
+
+        // ───────────────────────────── [가지기: 8..11 — 뼈대를 먼저 뻗고 가지 끝마다 작은 잎눈!] ─────────────────────────────
+        else if (i === 8) {
+          const sway = isSakura ? -42 : -18;
+          drawTaperedBranch(ctx, CENTER_X, 468, CENTER_X + sway, 392, CENTER_X + 18, 316, CENTER_X - 10, 248, 29, 9, 18);
+          drawTaperedBranch(ctx, CENTER_X - 8, 338, CENTER_X - 74, 310, CENTER_X - 122, 290, CENTER_X - 158, 262, 16, 4, 14);
+          drawTaperedBranch(ctx, CENTER_X - 58, 314, CENTER_X - 78, 276, CENTER_X - 96, 250, CENTER_X - 120, 230, 9.5, 3, 10);
+          drawTaperedBranch(ctx, CENTER_X - 96, 298, CENTER_X - 120, 316, CENTER_X - 140, 324, CENTER_X - 158, 326, 7, 2.5, 8);
+          // 잎이 가지 끝에서 막 돋아나는 모습
+          drawTwigLeafSprig(ctx, CENTER_X - 156, 262, -2.6, 0.85, 5);
+          drawTwigLeafSprig(ctx, CENTER_X - 118, 230, -2.0, 0.78, 4);
+          drawTwigLeafSprig(ctx, CENTER_X - 156, 326, 2.8, 0.68, 3);
+          drawTwigLeafSprig(ctx, CENTER_X - 10, 248, -1.6, 0.78, 4);
+          // 뿌리
+          drawTaperedBranch(ctx, CENTER_X - 8, 460, CENTER_X - 64, 510, CENTER_X - 128, 560, CENTER_X - 178, 608, 19, 4, 14);
+          drawTaperedBranch(ctx, CENTER_X + 8, 462, CENTER_X + 60, 512, CENTER_X + 120, 558, CENTER_X + 166, 604, 18, 4, 14);
+        } else if (i === 9) {
+          const sway = isSakura ? 34 : 16;
+          drawTaperedBranch(ctx, CENTER_X, 468, CENTER_X - 12, 396, CENTER_X + sway, 318, CENTER_X + 16, 242, 31, 9, 18);
+          drawTaperedBranch(ctx, CENTER_X + 10, 328, CENTER_X + 74, 298, CENTER_X + 124, 276, CENTER_X + 162, 244, 17, 4, 14);
+          drawTaperedBranch(ctx, CENTER_X + 64, 302, CENTER_X + 88, 260, CENTER_X + 110, 232, CENTER_X + 134, 212, 9.5, 3, 10);
+          drawTaperedBranch(ctx, CENTER_X + 102, 286, CENTER_X + 126, 302, CENTER_X + 144, 310, CENTER_X + 160, 314, 7, 2.5, 8);
+          drawTwigLeafSprig(ctx, CENTER_X + 160, 244, -0.5, 0.88, 5);
+          drawTwigLeafSprig(ctx, CENTER_X + 132, 212, -1.0, 0.82, 4);
+          drawTwigLeafSprig(ctx, CENTER_X + 158, 314, 0.35, 0.68, 3);
+          drawTwigLeafSprig(ctx, CENTER_X + 16, 242, -1.45, 0.80, 4);
+          // 뿌리
+          drawTaperedBranch(ctx, CENTER_X - 10, 462, CENTER_X - 72, 516, CENTER_X - 140, 566, CENTER_X - 186, 610, 20, 4, 14);
+          drawTaperedBranch(ctx, CENTER_X + 10, 462, CENTER_X + 72, 516, CENTER_X + 138, 566, CENTER_X + 188, 608, 20, 4, 14);
+        } else if (i === 10) {
+          // 굵어지는 중심 줄기와 Y자 큰 가지 + 속살 틈 (뒷장의 밝은 줄기가 살짝 비침)
+          drawTaperedBranch(ctx, CENTER_X, 472, CENTER_X + (isSakura ? -30 : -10), 388, CENTER_X + (isSakura ? 34 : 18), 308, CENTER_X - 4, 224, 42, 14, 18);
+          drawTaperedBranch(ctx, CENTER_X - 8, 316, CENTER_X - 66, 280, CENTER_X - 114, 242, CENTER_X - 142, 204, 17, 5, 14);
+          drawTaperedBranch(ctx, CENTER_X + 10, 304, CENTER_X + 72, 270, CENTER_X + 118, 232, CENTER_X + 144, 196, 17, 5, 14);
+          drawTwigLeafSprig(ctx, CENTER_X - 138, 204, -2.3, 0.92, 5);
+          drawTwigLeafSprig(ctx, CENTER_X + 140, 196, -0.8, 0.92, 5);
+          drawTwigLeafSprig(ctx, CENTER_X - 4, 224, -1.57, 0.95, 5);
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-out";
+          drawTaperedBranch(ctx, CENTER_X, 434, CENTER_X + (isSakura ? -12 : -4), 382, CENTER_X + (isSakura ? 14 : 6), 336, CENTER_X, 294, 12, 4, 14);
+          ctx.restore();
+          drawTaperedBranch(ctx, CENTER_X - 14, 456, CENTER_X - 58, 502, CENTER_X - 110, 542, CENTER_X - 178, 588, 22, 4, 14);
+          drawTaperedBranch(ctx, CENTER_X + 14, 456, CENTER_X + 58, 502, CENTER_X + 112, 542, CENTER_X + 180, 586, 22, 4, 14);
+        } else if (i === 11) {
+          // 마지막 뿌리 레이어: 하늘로 열린 잔가지 끝마다 본격적으로 돋아나는 잎새!
+          drawTaperedBranch(ctx, CENTER_X, 472, CENTER_X - 14, 392, CENTER_X + 12, 326, CENTER_X - 6, 276, 48, 25, 18);
+          drawTaperedBranch(ctx, CENTER_X - 6, 286, CENTER_X - 46, 244, CENTER_X - 92, 206, CENTER_X - 134, 166, 24, 6, 16);
+          drawTaperedBranch(ctx, CENTER_X - 2, 284, CENTER_X + 46, 242, CENTER_X + 94, 204, CENTER_X + 136, 164, 24, 6, 16);
+          drawTaperedBranch(ctx, CENTER_X - 60, 232, CENTER_X - 88, 194, CENTER_X - 102, 164, CENTER_X - 106, 134, 12, 4, 10);
+          drawTaperedBranch(ctx, CENTER_X + 60, 230, CENTER_X + 86, 192, CENTER_X + 100, 162, CENTER_X + 108, 136, 12, 4, 10);
+          // 잎 구름 대신 가지 끝을 감싸는 조밀한 잎 다발들!
+          drawTwigLeafSprig(ctx, CENTER_X - 132, 168, -2.5, 1.05, 6);
+          drawTwigLeafSprig(ctx, CENTER_X - 106, 136, -1.8, 0.96, 5);
+          drawTwigLeafSprig(ctx, CENTER_X + 134, 166, -0.65, 1.05, 6);
+          drawTwigLeafSprig(ctx, CENTER_X + 106, 138, -1.25, 0.96, 5);
+          drawTaperedBranch(ctx, CENTER_X - 16, 454, CENTER_X - 66, 496, CENTER_X - 146, 534, CENTER_X - 204, 578, 24, 4, 14);
+          drawTaperedBranch(ctx, CENTER_X + 16, 454, CENTER_X + 66, 496, CENTER_X + 148, 534, CENTER_X + 206, 576, 24, 4, 14);
+        }
+
+        // ───────────────────────────── [잎돋음·수관: 12..18 — 뿌리 숨김 + 가지 위부터 잎이 풍성히 축적!] ─────────────────────────────
+        else if (i === 12) {
+          // 13장부터 언덕이 지하 뿌리를 감쌈 + 왼편 가지부터 잎이 두툼하게 쌓임!
+          drawTaperedBranch(ctx, CENTER_X, 456, CENTER_X - 22, 392, CENTER_X - 60, 334, CENTER_X - 138, 286, 34, 9, 16);
+          drawLeafCloud(ctx, CENTER_X - 136, 280, 62, 38, 12, seedBase + 31, isSakura ? 0.24 : 0.18);
+          drawTwigLeafSprig(ctx, CENTER_X - 102, 248, -2.0, 1.08, 6);
+          drawTwigLeafSprig(ctx, CENTER_X - 172, 288, 2.7, 0.95, 5);
+          punchCanopyDapples(ctx, CENTER_X - 132, 276, 44, 26, 4, seedBase + 33, 5, 10);
+          // 언덕 위 버섯 / 징검돌
+          if (!isSakura) {
+            ctx.fillRect(98, GROUND_Y - 12, 10, 26);
+            ctx.beginPath(); ctx.arc(103, GROUND_Y - 10, 20, Math.PI, 0); ctx.fill();
+            ctx.fillRect(132, GROUND_Y - 6, 7, 18);
+            ctx.beginPath(); ctx.arc(135, GROUND_Y - 4, 13, Math.PI, 0); ctx.fill();
+          } else {
+            ctx.beginPath(); ctx.ellipse(116, GROUND_Y + 4, 30, 11, -0.05, 0, Math.PI * 2); ctx.fill();
+          }
+        } else if (i === 13) {
+          // 오른편 가지에 잎새가 풍성하게 쌓임 + 고사리 / 따스한 석등
+          drawTaperedBranch(ctx, CENTER_X, 456, CENTER_X + 24, 394, CENTER_X + 64, 334, CENTER_X + 142, 278, 34, 9, 16);
+          drawLeafCloud(ctx, CENTER_X + 140, 272, 64, 40, 12, seedBase + 41, isSakura ? 0.24 : 0.18);
+          drawTwigLeafSprig(ctx, CENTER_X + 106, 238, -1.1, 1.08, 6);
+          drawTwigLeafSprig(ctx, CENTER_X + 178, 278, 0.4, 0.95, 5);
+          punchCanopyDapples(ctx, CENTER_X + 136, 268, 46, 28, 4, seedBase + 43, 5, 10);
+          if (!isSakura) {
+            for (let k = 0; k < 4; k++) {
+              drawLeafBlade(ctx, 392 + k * 14, GROUND_Y + 8, 38 - k * 4, 10, -1.65 + k * 0.28);
+            }
+          } else {
+            ctx.fillRect(388, GROUND_Y - 48, 26, 58);
+            ctx.beginPath();
+            ctx.moveTo(372, GROUND_Y - 44); ctx.lineTo(401, GROUND_Y - 64); ctx.lineTo(430, GROUND_Y - 44);
+            ctx.closePath(); ctx.fill();
+            ctx.save();
+            ctx.globalCompositeOperation = "destination-out";
+            fillRoundedRectHole(ctx, 395, GROUND_Y - 40, 12, 16, 4);
+            ctx.restore();
+          }
+        } else if (i === 14) {
+          // 언덕 위에 우뚝 선 단단한 밑동, 크게 뻗은 주가지 & 중앙 빈 공간을 채우는 풍성한 수관 잎새!
+          drawTaperedBranch(ctx, CENTER_X, 462, CENTER_X + (isSakura ? -26 : -10), 392, CENTER_X + (isSakura ? 22 : 10), 326, CENTER_X + (isSakura ? -6 : 0), 258, 70, 44, 18);
+          // 지면과 맞닿는 부드러운 밑동 플레어
+          ctx.beginPath();
+          ctx.moveTo(CENTER_X - 82, GROUND_Y + 12);
+          ctx.quadraticCurveTo(CENTER_X - 42, GROUND_Y - 12, CENTER_X - 28, GROUND_Y - 64);
+          ctx.lineTo(CENTER_X + 28, GROUND_Y - 64);
+          ctx.quadraticCurveTo(CENTER_X + 42, GROUND_Y - 12, CENTER_X + 82, GROUND_Y + 12);
+          ctx.closePath();
+          ctx.fill();
+
+          // 중심 줄기에서 위·좌·우로 시원하게 뻗어 자란 큰 주가지와 잔가지
+          const forkX = CENTER_X + (isSakura ? -6 : 0);
+          drawTaperedBranch(ctx, forkX - 8, 270, forkX - 42, 232, forkX - 82, 200, forkX - 108, 172, 30, 9, 14);
+          drawTaperedBranch(ctx, forkX - 44, 224, forkX - 54, 184, forkX - 60, 158, forkX - 64, 134, 14, 5, 10);
+          drawTaperedBranch(ctx, forkX, 266, forkX + (isSakura ? -10 : 4), 218, forkX + (isSakura ? -26 : -6), 178, forkX + (isSakura ? -26 : 0), 144, 28, 8, 14);
+
+          if (!isSakura) {
+            drawTaperedBranch(ctx, forkX + 8, 270, forkX + 44, 232, forkX + 82, 200, forkX + 108, 170, 30, 9, 14);
+            drawTaperedBranch(ctx, forkX + 46, 222, forkX + 56, 184, forkX + 60, 156, forkX + 62, 132, 14, 5, 10);
+            drawTaperedBranch(ctx, forkX + 4, 204, forkX + 28, 188, forkX + 46, 176, forkX + 62, 166, 12, 4, 10);
+
+            // 가운데 빈 공간을 가득 채우는 입체 수관 잎 구름 (은은한 햇살 구멍 포함)
+            drawLeafCloud(ctx, CENTER_X, 198, 78, 52, 14, seedBase + 111, 0.20);
+            drawLeafCloud(ctx, CENTER_X - 74, 168, 58, 42, 12, seedBase + 112, 0.19);
+            drawLeafCloud(ctx, CENTER_X + 74, 166, 58, 42, 12, seedBase + 113, 0.19);
+            drawLeafCloud(ctx, CENTER_X, 142, 66, 42, 12, seedBase + 114, 0.19);
+            punchCanopyDapples(ctx, CENTER_X, 184, 58, 36, 5, seedBase + 115, 4, 8);
+            punchCanopyDapples(ctx, CENTER_X - 66, 168, 34, 24, 3, seedBase + 116, 4, 7);
+            punchCanopyDapples(ctx, CENTER_X + 66, 166, 34, 24, 3, seedBase + 117, 4, 7);
+          } else {
+            // 달빛 벚나무: 보름달(342, 148, r=46) 아래·왼편으로 우아하게 휘어지는 가지와 중앙 잎새
+            drawTaperedBranch(ctx, forkX + 8, 270, forkX + 40, 248, forkX + 66, 232, forkX + 86, 214, 24, 7, 14);
+            drawTaperedBranch(ctx, forkX + 4, 232, forkX + 16, 200, forkX + 22, 178, forkX + 24, 160, 16, 5, 10);
+
+            drawLeafCloud(ctx, 228, 198, 70, 46, 14, seedBase + 111, 0.24);
+            drawLeafCloud(ctx, 160, 168, 56, 40, 12, seedBase + 112, 0.24);
+            drawLeafCloud(ctx, 224, 146, 52, 38, 11, seedBase + 113, 0.24);
+            drawLeafCloud(ctx, 328, 232, 54, 30, 11, seedBase + 114, 0.24);
+            punchCanopyDapples(ctx, 222, 184, 48, 30, 5, seedBase + 115, 4, 8);
+            punchCanopyDapples(ctx, 160, 168, 32, 22, 3, seedBase + 116, 4, 7);
+          }
+
+          // 작은 옹이 구멍 & 나무껍질 곡선 결 (줄기를 둘로 가르지 않고 입체감만 부여)
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.beginPath();
+          ctx.ellipse(CENTER_X + (isSakura ? -4 : 2), 374, 9.5, 15, isSakura ? 0.14 : -0.05, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = "#000";
+          ctx.lineCap = "round";
+          ctx.lineWidth = 4.2;
+          ctx.beginPath();
+          ctx.moveTo(CENTER_X - 20, 434);
+          ctx.quadraticCurveTo(CENTER_X - 15, 392, CENTER_X - 10, 344);
+          ctx.moveTo(CENTER_X + 20, 424);
+          ctx.quadraticCurveTo(CENTER_X + 16, 376, CENTER_X + 12, 314);
+          ctx.stroke();
+          ctx.restore();
+        } else if (i === 15) {
+          // 왼편 큰 가지를 풍성히 채우는 잎사귀 층 (중앙 수관과 자연스럽게 연결)
+          drawTaperedBranch(ctx, 18, 294, 78, 272, 146, 244, 224, 206, 24, 11, 16);
+          drawLeafCloud(ctx, 132, 218, 84, 52, 13, seedBase + 51, isSakura ? 0.24 : 0.18);
+          drawLeafCloud(ctx, 64, 266, 56, 44, 10, seedBase + 52, isSakura ? 0.24 : 0.18);
+          drawTwigLeafSprig(ctx, 198, 202, -0.45, 1.15, 6);
+          punchCanopyDapples(ctx, 122, 220, 58, 36, 6, seedBase + 53, 6, 12);
+          for (let k = 0; k < 3; k++) {
+            const vx = 52 + k * 28;
+            drawTaperedBranch(ctx, vx, 262, vx + 6, 314, vx - 4, 356, vx + 2, 386 - k * 14, 6, 2, 12);
+            drawLeafBlade(ctx, vx, 320, 18, 7, 1.0);
+            drawLeafBlade(ctx, vx, 350 - k * 8, 16, 6, 2.2);
+          }
+        } else if (i === 16) {
+          // 오른편 큰 가지의 잎새 + 찾아온 작은 새 (중앙 수관과 자연스럽게 연결)
+          drawTaperedBranch(ctx, TEX_W - 18, 292, TEX_W - 80, 268, TEX_W - 148, 244, TEX_W - (isSakura ? 196 : 220), isSakura ? 228 : 214, 24, 11, 16);
+          drawLeafCloud(ctx, TEX_W - (isSakura ? 122 : 130), isSakura ? 232 : 222, isSakura ? 78 : 86, isSakura ? 46 : 50, 13, seedBase + 61, isSakura ? 0.24 : 0.18);
+          drawLeafCloud(ctx, TEX_W - 62, 266, 56, 42, 10, seedBase + 62, isSakura ? 0.24 : 0.18);
+          drawTwigLeafSprig(ctx, TEX_W - (isSakura ? 186 : 204), isSakura ? 226 : 214, -2.55, 1.12, 5);
+          punchCanopyDapples(ctx, TEX_W - 122, isSakura ? 230 : 220, 56, 32, 6, seedBase + 63, 6, 12);
+          drawPerchedBird(ctx, TEX_W - 178, isSakura ? 224 : 214, 20, -1);
+        } else if (i === 17) {
+          // 상단 좌우 가지를 감싸는 에메랄드 / 청록 수관 잎새 (달빛 벚나무는 보름달 보호!)
+          drawTaperedBranch(ctx, 18, 198, 76, 178, 138, 162, 224, 152, 22, 10, 14);
+          drawLeafCloud(ctx, 148, 152, 88, 56, 14, seedBase + 71, isSakura ? 0.24 : 0.18);
+          drawLeafCloud(ctx, 84, 196, 62, 46, 11, seedBase + 72, isSakura ? 0.24 : 0.18);
+          punchCanopyDapples(ctx, 142, 152, 62, 38, 7, seedBase + 73, 7, 13);
+          if (!isSakura) {
+            drawTaperedBranch(ctx, TEX_W - 18, 194, TEX_W - 76, 174, TEX_W - 134, 158, TEX_W - 224, 148, 22, 10, 14);
+            drawLeafCloud(ctx, TEX_W - 148, 148, 88, 56, 14, seedBase + 81, 0.19);
+            drawLeafCloud(ctx, TEX_W - 82, 194, 62, 46, 11, seedBase + 82, 0.19);
+            punchCanopyDapples(ctx, TEX_W - 142, 148, 62, 38, 7, seedBase + 83, 7, 13);
+          } else {
+            drawLeafCloud(ctx, 218, 176, 52, 36, 11, seedBase + 80, 0.24);
+            drawLeafCloud(ctx, TEX_W - 82, 210, 62, 38, 11, seedBase + 81, 0.24);
+            drawLeafCloud(ctx, TEX_W - 72, 106, 54, 38, 11, seedBase + 82, 0.24);
+          }
+        } else if (i === 18) {
+          // 햇살/달빛을 품은 장엄한 정상 수관!
+          drawLeafCloud(ctx, CENTER_X - (isSakura ? 34 : 0), 104, isSakura ? 128 : 146, isSakura ? 62 : 70, 18, seedBase + 91, isSakura ? 0.24 : 0.18);
+          drawLeafCloud(ctx, CENTER_X - 96, 128, 76, 48, 12, seedBase + 92, isSakura ? 0.24 : 0.18);
+          if (!isSakura) {
+            drawLeafCloud(ctx, CENTER_X + 96, 124, 72, 46, 12, seedBase + 93, 0.18);
+          } else {
+            drawLeafCloud(ctx, TEX_W - 72, 98, 54, 38, 11, seedBase + 93, 0.24);
+          }
+          drawTaperedBranch(ctx, 18, 84, 66, 96, 110, 96, 150, 100, 16, 10, 12);
+          drawTaperedBranch(ctx, TEX_W - 18, 82, TEX_W - 68, 94, TEX_W - 116, 96, TEX_W - 160, 100, 16, 10, 12);
+          punchCanopyDapples(ctx, CENTER_X - (isSakura ? 30 : 0), 106, 104, 42, 12, seedBase + 94, 6, 12);
+        }
+
+        // ───────────────────────────── [개화 · 만개 · 낙화 · 결실: 19..23] ─────────────────────────────
+        else if (i === 19) {
+          // 꽃이 피어나는 순간: 가지 끝을 따라 돋는 첫 꽃봉오리 & 꽃송이!
+          const list = isSakura ? SAKURA_BLOSSOMS_19 : FOREST_BLOSSOMS_19;
+          list.forEach(([px, py, pr]) => {
+            if (px < CENTER_X) {
+              drawTaperedBranch(ctx, 16, py + 14, px * 0.48, py + 12, px * 0.80, py + 4, px, py, 6, 2.6, 10);
+              drawLeafBlade(ctx, px - pr * 0.8, py + 4, pr * 1.15, pr * 0.46, 2.45);
+            } else {
+              drawTaperedBranch(ctx, TEX_W - 16, py + 14, TEX_W - (TEX_W - px) * 0.48, py + 12, px + (TEX_W - px) * 0.2, py + 4, px, py, 6, 2.6, 10);
+              drawLeafBlade(ctx, px + pr * 0.8, py + 4, pr * 1.15, pr * 0.46, 0.70);
+            }
+            drawBlossom(ctx, px, py, pr, true);
+          });
+        } else if (i === 20) {
+          // 만개한 꽃구름 (풍성한 5잎 꽃송이들이 가지 가장자리를 수놓음!)
+          const list = isSakura ? SAKURA_BLOSSOMS_20 : FOREST_BLOSSOMS_20;
+          list.forEach(([px, py, pr]) => {
+            if (py < 130) {
+              drawTaperedBranch(ctx, px, 16, px + (px < CENTER_X ? 8 : -8), py * 0.52, px, py * 0.8, px, py, 5.5, 2.5, 8);
+            } else if (px < CENTER_X) {
+              drawTaperedBranch(ctx, 16, py + 10, px * 0.48, py + 8, px * 0.82, py + 2, px, py, 6, 2.6, 10);
+            } else {
+              drawTaperedBranch(ctx, TEX_W - 16, py + 10, TEX_W - (TEX_W - px) * 0.48, py + 8, px + (TEX_W - px) * 0.2, py + 2, px, py, 6, 2.6, 10);
+            }
+            drawBlossom(ctx, px, py, pr, true);
+          });
+        } else if (i === 21) {
+          // 낙화: 꽃 위를 싱그러운 초록 나뭇잎이 덮어 꽃이 진 모습을 표현하고, 아래로 꽃잎이 흩날림!
+          if (!isSakura) {
+            // 상단·좌·우 외곽에서 연결되어 앞장(20~21장)의 모든 꽃송이를 덮는 여름 잎 구름
+            drawTaperedBranch(ctx, 16, 178, 58, 178, 118, 182, 178, 186, 18, 9, 10);
+            drawTaperedBranch(ctx, 16, 256, 52, 254, 84, 250, 118, 248, 16, 8, 10);
+            drawTaperedBranch(ctx, 16, 326, 46, 326, 68, 326, 88, 326, 14, 7, 8);
+            drawTaperedBranch(ctx, 164, 16, 164, 52, 164, 82, 164, 108, 16, 9, 8);
+            drawTaperedBranch(ctx, CENTER_X, 16, CENTER_X, 50, CENTER_X, 78, CENTER_X, 102, 22, 10, 8);
+            drawTaperedBranch(ctx, 348, 16, 348, 52, 348, 82, 348, 108, 16, 9, 8);
+            drawTaperedBranch(ctx, TEX_W - 16, 178, TEX_W - 58, 178, TEX_W - 118, 180, TEX_W - 178, 184, 18, 9, 10);
+            drawTaperedBranch(ctx, TEX_W - 16, 254, TEX_W - 52, 252, TEX_W - 84, 248, TEX_W - 118, 246, 16, 8, 10);
+            drawTaperedBranch(ctx, TEX_W - 16, 318, TEX_W - 46, 318, TEX_W - 68, 318, TEX_W - 88, 318, 14, 7, 8);
+
+            drawLeafCloud(ctx, 100, 174, 84, 66, 13, seedBase + 201, 0.22);
+            drawLeafCloud(ctx, 114, 248, 64, 44, 11, seedBase + 202, 0.22);
+            drawLeafCloud(ctx, 174, 186, 44, 34, 9, seedBase + 203, 0.20);
+            drawLeafCloud(ctx, 86, 326, 48, 34, 9, seedBase + 204, 0.20);
+            drawLeafCloud(ctx, 164, 108, 62, 46, 11, seedBase + 205, 0.22);
+            drawLeafCloud(ctx, CENTER_X, 102, 98, 58, 15, seedBase + 206, 0.22);
+            drawLeafCloud(ctx, 348, 108, 62, 46, 11, seedBase + 207, 0.22);
+            drawLeafCloud(ctx, 412, 174, 84, 66, 13, seedBase + 208, 0.22);
+            drawLeafCloud(ctx, 398, 246, 64, 44, 11, seedBase + 209, 0.22);
+            drawLeafCloud(ctx, 338, 184, 44, 34, 9, seedBase + 210, 0.20);
+            drawLeafCloud(ctx, 426, 318, 48, 34, 9, seedBase + 211, 0.20);
+
+            // 잎사귀 가장자리에 자연스러운 잔잎과 미세 햇살 구멍
+            drawTwigLeafSprig(ctx, 206, 188, -0.25, 0.92, 4);
+            drawTwigLeafSprig(ctx, 306, 186, -2.85, 0.92, 4);
+            punchCanopyDapples(ctx, 100, 176, 40, 32, 3, seedBase + 212, 4, 7);
+            punchCanopyDapples(ctx, 412, 176, 40, 32, 3, seedBase + 213, 4, 7);
+            punchCanopyDapples(ctx, CENTER_X, 98, 52, 26, 4, seedBase + 214, 4, 7);
+          } else {
+            // 달빛 벚나무: 보름달(342, 148, r=46)은 환히 비워두고 모든 분홍 벚꽃 위를 비취 잎새로 덮음!
+            drawTaperedBranch(ctx, 16, 178, 58, 178, 118, 182, 190, 186, 18, 9, 10);
+            drawTaperedBranch(ctx, 16, 254, 52, 252, 86, 250, 120, 250, 16, 8, 10);
+            drawTaperedBranch(ctx, 16, 326, 44, 326, 62, 326, 80, 326, 14, 7, 8);
+            drawTaperedBranch(ctx, 172, 16, 172, 52, 172, 82, 172, 108, 18, 9, 8);
+            drawTaperedBranch(ctx, 234, 16, 234, 48, 234, 76, 234, 102, 16, 8, 8);
+            drawTaperedBranch(ctx, 436, 16, 436, 52, 436, 82, 436, 110, 16, 8, 8);
+            drawTaperedBranch(ctx, TEX_W - 16, 110, TEX_W - 44, 110, TEX_W - 60, 110, 436, 110, 14, 8, 8);
+            drawTaperedBranch(ctx, TEX_W - 16, 214, TEX_W - 44, 214, TEX_W - 64, 214, 426, 214, 16, 8, 8);
+            drawTaperedBranch(ctx, TEX_W - 16, 268, TEX_W - 44, 268, TEX_W - 62, 268, 428, 268, 14, 8, 8);
+            drawTaperedBranch(ctx, TEX_W - 16, 320, TEX_W - 44, 320, TEX_W - 60, 320, 434, 320, 14, 7, 8);
+
+            drawLeafCloud(ctx, 94, 174, 82, 64, 13, seedBase + 201, 0.24);
+            drawLeafCloud(ctx, 172, 108, 72, 52, 12, seedBase + 202, 0.24);
+            drawLeafCloud(ctx, 234, 102, 58, 50, 11, seedBase + 203, 0.24);
+            drawLeafCloud(ctx, 118, 250, 66, 46, 11, seedBase + 204, 0.24);
+            drawLeafCloud(ctx, 188, 186, 48, 34, 9, seedBase + 205, 0.22);
+            drawLeafCloud(ctx, 78, 326, 48, 36, 9, seedBase + 206, 0.22);
+            drawLeafCloud(ctx, 436, 110, 52, 42, 10, seedBase + 207, 0.24);
+            drawLeafCloud(ctx, 426, 214, 60, 46, 11, seedBase + 208, 0.24);
+            drawLeafCloud(ctx, 428, 268, 48, 36, 9, seedBase + 209, 0.22);
+            drawLeafCloud(ctx, 434, 320, 48, 36, 9, seedBase + 210, 0.22);
+
+            drawTwigLeafSprig(ctx, 224, 188, -0.3, 0.90, 4);
+            drawTwigLeafSprig(ctx, 374, 216, -2.8, 0.88, 4);
+            punchCanopyDapples(ctx, 102, 176, 38, 30, 3, seedBase + 212, 4, 7);
+            punchCanopyDapples(ctx, 428, 216, 28, 24, 3, seedBase + 213, 4, 7);
+          }
+
+          // 아래쪽 빈 바람길을 따라 흩날려 떨어지는 꽃잎
+          FALLING_PETALS.forEach(([px, py, ang]) => {
+            const edgeX = px < CENTER_X ? 16 : TEX_W - 16;
+            drawTaperedBranch(ctx, edgeX, py - 14, (edgeX + px) * 0.5, py + 8, px + (px < CENTER_X ? -18 : 18), py - 4, px, py, 2.4, 1.3, 8);
+            drawLeafBlade(ctx, px, py, 19, 7.8, ang);
+          });
+          // 언덕 위로 흩어져 쌓인 꽃잎
+          for (let x = 36; x <= TEX_W - 36; x += 28) {
+            drawLeafBlade(ctx, x, GROUND_Y + 8 + ((x * 7) % 14), 17, 6.5, (x % 56 === 0 ? 0.28 : -0.32));
+          }
+        } else if (i === 22) {
+          // 열매가 맺는 계절! (사과 / 쌍둥이 버찌 + 싱싱한 잎)
+          if (!isSakura) {
+            FOREST_FRUITS.forEach(([fx, fy, fr]) => {
+              if (fy < 115) {
+                drawTaperedBranch(ctx, fx, 16, fx, fy * 0.5, fx, fy - fr, fx, fy - fr * 0.9, 5, 2.4, 8);
+              } else if (fx < CENTER_X) {
+                drawTaperedBranch(ctx, 16, fy - 18, fx * 0.45, fy - 22, fx - 12, fy - fr * 1.1, fx, fy - fr * 0.9, 5.5, 2.6, 10);
+              } else {
+                drawTaperedBranch(ctx, TEX_W - 16, fy - 18, TEX_W - (TEX_W - fx) * 0.45, fy - 22, fx + 12, fy - fr * 1.1, fx, fy - fr * 0.9, 5.5, 2.6, 10);
+              }
+              drawApple(ctx, fx, fy, fr);
+            });
+            // 언덕 위에 떨어진 잘 익은 사과 2알
+            FOREST_FALLEN_APPLES.forEach(([fx, fy, fr]) => drawApple(ctx, fx, fy, fr));
+          } else {
+            SAKURA_FRUITS.forEach(([sx, sy, sr]) => {
+              if (sy < 115) {
+                drawTaperedBranch(ctx, sx, 16, sx, sy * 0.5, sx, sy, sx, sy, 5, 2.4, 8);
+              } else if (sx < CENTER_X) {
+                drawTaperedBranch(ctx, 16, sy - 10, sx * 0.5, sy - 14, sx - 10, sy - 4, sx, sy, 5.5, 2.5, 10);
+              } else {
+                drawTaperedBranch(ctx, TEX_W - 16, sy - 10, TEX_W - (TEX_W - sx) * 0.5, sy - 14, sx + 10, sy - 4, sx, sy, 5.5, 2.5, 10);
+              }
+              drawTwinCherries(ctx, sx, sy, sr);
+            });
+          }
+        } else if (i === 23) {
+          // 황금 단풍빛 / 저녁 잎새 & 늦여름 열매 장식
+          if (!isSakura) {
+            drawLeafCloud(ctx, 56, 174, 62, 52, 11, seedBase + 101, 0.2);
+            drawLeafCloud(ctx, TEX_W - 56, 172, 62, 52, 11, seedBase + 102, 0.2);
+            drawLeafCloud(ctx, 64, 294, 52, 42, 10, seedBase + 103, 0.2);
+            drawLeafCloud(ctx, TEX_W - 64, 292, 52, 42, 10, seedBase + 104, 0.2);
+            punchCanopyDapples(ctx, 60, 174, 38, 30, 4, seedBase + 105, 6, 10);
+            punchCanopyDapples(ctx, TEX_W - 60, 172, 38, 30, 4, seedBase + 106, 6, 10);
+            FOREST_GOLD_FRUITS.forEach(([fx, fy, fr]) => drawApple(ctx, fx, fy, fr));
+          } else {
+            drawLeafCloud(ctx, 58, 168, 60, 50, 11, seedBase + 101, 0.24);
+            drawLeafCloud(ctx, TEX_W - 56, 244, 58, 48, 11, seedBase + 102, 0.24);
+            drawLeafCloud(ctx, TEX_W - 54, 96, 48, 38, 10, seedBase + 103, 0.24);
+            drawLeafCloud(ctx, 62, 296, 52, 42, 10, seedBase + 104, 0.24);
+            drawLeafCloud(ctx, TEX_W - 62, 326, 52, 40, 10, seedBase + 105, 0.24);
+          }
+        }
+
+        // ───────────────────────────── [조화 · 빛 · 결 프레임: 24..26] ─────────────────────────────
+        else if (i === 24) {
+          // 열매·꽃잎이 쌓인 전경 언덕 (하단 전체를 든든하게 마감)
+          ctx.beginPath();
+          ctx.moveTo(14, TEX_H - 14);
+          ctx.lineTo(14, 514);
+          ctx.quadraticCurveTo(130, 474, CENTER_X, 502);
+          ctx.quadraticCurveTo(382, 474, TEX_W - 14, 514);
+          ctx.lineTo(TEX_W - 14, TEX_H - 14);
+          ctx.closePath();
+          ctx.fill();
+          for (let x = 28; x <= 148; x += 22) drawLeafBlade(ctx, x, 504, 28, 7, -1.6 + (x % 44 === 0 ? 0.25 : -0.2));
+          for (let x = 364; x <= 484; x += 22) drawLeafBlade(ctx, x, 504, 28, 7, -1.5 + (x % 44 === 0 ? -0.25 : 0.2));
+        } else if (i === 25) {
+          ctx.beginPath();
+          ctx.moveTo(14, 14);
+          ctx.lineTo(TEX_W - 14, 14);
+          ctx.lineTo(TEX_W - 14, 124);
+          ctx.quadraticCurveTo(CENTER_X, 40, 14, 124);
+          ctx.closePath();
+          ctx.fill();
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-out";
+          [[76, 48, 8], [134, 34, 6], [CENTER_X, 26, 7], [TEX_W - 134, 34, 6], [TEX_W - 76, 48, 8]].forEach(([sx, sy, sr]) => {
+            drawCircle(ctx, sx, sy, sr);
+          });
+          ctx.restore();
+        } else if (i === 26) {
+          ctx.save();
+          ctx.globalCompositeOperation = "destination-out";
+          ctx.lineWidth = 6;
+          ctx.lineCap = "round";
+          ctx.strokeStyle = "#000";
+          ctx.beginPath();
+          ctx.moveTo(24, 168);
+          ctx.quadraticCurveTo(54, 108, 42, 58);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(TEX_W - 24, 498);
+          ctx.quadraticCurveTo(TEX_W - 54, 558, TEX_W - 42, 608);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.restore();
+        addOuterPageRim(ctx, 16);
+      }
+
+      // =======================================================================
+      // 7. TEXTURE BUILDERS (TITLE PAGE & 32 LAYERS)
+      // =======================================================================
+      function createConfiguredTexture(canvas) {
+        const tex = new THREE.CanvasTexture(canvas);
+        if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function buildTitlePageTexture(theme, styleId) {
+        const meta = THEME_META[theme] || THEME_META.forest_tree;
+        const c = document.createElement("canvas");
+        c.width = TEX_W;
+        c.height = TEX_H;
+        const ctx = c.getContext("2d");
+
+        let bgTop = meta.richBgTop;
+        let bgBot = meta.richBgBot;
+        let ink = meta.richInk;
+        let accent = meta.richAccent;
+
+        if (styleId === "pastel") {
+          bgTop = meta.pastelBgTop;
+          bgBot = meta.pastelBgBot;
+          ink = meta.pastelInk;
+          accent = meta.pastelAccent;
+        } else if (styleId === "white") {
+          bgTop = "#fcfaf5";
+          bgBot = "#efeae0";
+          ink = "#2d2721";
+          accent = "#8c7a66";
+        }
+
+        const grad = ctx.createLinearGradient(0, 0, 0, TEX_H);
+        grad.addColorStop(0, bgTop);
+        grad.addColorStop(1, bgBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, TEX_W, TEX_H);
+
+        ctx.save();
+        ctx.globalAlpha = 0.16;
+        ctx.globalCompositeOperation = "overlay";
+        ctx.drawImage(paperGrainCanvas, 0, 0);
+        ctx.restore();
+
+        // 이중 테두리 & 모서리 다이아몬드
+        ctx.save();
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.42;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(28, 28, TEX_W - 56, TEX_H - 56);
+        ctx.globalAlpha = 0.24;
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(38, 38, TEX_W - 76, TEX_H - 76);
+        ctx.globalAlpha = 0.50;
+        ctx.fillStyle = accent;
+        [[38, 38], [TEX_W - 38, 38], [38, TEX_H - 38], [TEX_W - 38, TEX_H - 38]].forEach(([cx, cy]) => {
+          drawDiamond(ctx, cx, cy, 5, 5);
+        });
+        ctx.restore();
+
+        // 중앙 미니멀 나무/씨앗 워터마크
+        ctx.save();
+        ctx.translate(TEX_W * 0.5, TEX_H * 0.40);
+        ctx.strokeStyle = ink;
+        ctx.fillStyle = ink;
+        ctx.globalAlpha = 0.12;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -10, 74, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 섬세한 상징 실루엣
+        ctx.globalAlpha = 0.13;
+        drawTaperedBranch(ctx, 0, 56, -4, 24, 6, -4, 0, -24, 14, 5, 12);
+        if (theme === "forest_tree") {
+          drawLeafCloud(ctx, 0, -22, 48, 34, 12, 501, 0.2);
+          drawTaperedBranch(ctx, 0, 54, -22, 68, -36, 76, -46, 80, 6, 2, 8);
+          drawTaperedBranch(ctx, 0, 54, 22, 68, 36, 76, 46, 80, 6, 2, 8);
+        } else {
+          drawBlossom(ctx, -20, -26, 20, true);
+          drawBlossom(ctx, 22, -16, 18, true);
+          drawBlossom(ctx, 0, -48, 16, true);
+        }
+        ctx.restore();
+
+        // 하단 주제 타이틀
+        ctx.save();
+        const divY = TEX_H * 0.685;
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(TEX_W * 0.24, divY);
+        ctx.lineTo(TEX_W * 0.46, divY);
+        ctx.moveTo(TEX_W * 0.54, divY);
+        ctx.lineTo(TEX_W * 0.76, divY);
+        ctx.stroke();
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = 0.80;
+        drawDiamond(ctx, TEX_W * 0.5, divY, 5.5, 5.5);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = 0.92;
+        ctx.font = "600 13px 'Inter', sans-serif";
+        ctx.fillText(meta.eyebrow, TEX_W * 0.5, TEX_H * 0.742);
+
+        ctx.fillStyle = ink;
+        ctx.globalAlpha = 0.96;
+        ctx.font = "700 38px 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+        ctx.fillText(meta.title, TEX_W * 0.5, TEX_H * 0.812);
+
+        ctx.fillStyle = ink;
+        ctx.globalAlpha = 0.66;
+        ctx.font = "500 15px 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+        ctx.fillText(meta.subtitle, TEX_W * 0.5, TEX_H * 0.875);
+        ctx.restore();
+
+        return createConfiguredTexture(c);
+      }
+
+      function buildLayerTexture(theme, styleId, layerIdx) {
+        const pal = getLayerColors(theme, styleId, layerIdx);
+        const isSakura = theme === "sakura_tree";
+
+        // 1) 알파 마스크 생성
+        drawThemeLayerMask(alphaCtx, theme, layerIdx);
+
+        // 2) 페이지 전용 컬러 + 지층/언덕 + 줄기 나무결 채색
+        const c = document.createElement("canvas");
+        c.width = TEX_W;
+        c.height = TEX_H;
+        const ctx = c.getContext("2d");
+
+        const grad = ctx.createLinearGradient(0, 0, 0, TEX_H);
+        grad.addColorStop(0.0, pal.top);
+        grad.addColorStop(0.56, pal.mid);
+        grad.addColorStop(0.68, pal.soil);
+        grad.addColorStop(1.0, pal.soil);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, TEX_W, TEX_H);
+
+        // 줄기/주가지 레이어(4..14)의 중앙 목재 톤 블렌딩
+        if (styleId !== "white" && layerIdx >= 4 && layerIdx <= 14) {
+          ctx.save();
+          if (layerIdx === 14) {
+            const barkGrad = ctx.createRadialGradient(CENTER_X, 370, 20, CENTER_X, 368, 132);
+            barkGrad.addColorStop(0, pal.bark);
+            barkGrad.addColorStop(0.58, pal.bark);
+            barkGrad.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.globalAlpha = 0.90;
+            ctx.fillStyle = barkGrad;
+            ctx.fillRect(96, 236, TEX_W - 192, 240);
+          } else {
+            const barkAlpha = layerIdx >= 10 ? 0.90 : (layerIdx >= 7 ? 0.72 : 0.48);
+            const barkGrad = ctx.createRadialGradient(CENTER_X, 372, 16, CENTER_X, 384, 112);
+            barkGrad.addColorStop(0, pal.bark);
+            barkGrad.addColorStop(0.62, pal.bark);
+            barkGrad.addColorStop(1, "rgba(0,0,0,0)");
+            ctx.globalAlpha = barkAlpha;
+            ctx.fillStyle = barkGrad;
+            ctx.fillRect(100, 250, TEX_W - 200, 230);
+          }
+          ctx.restore();
+        }
+
+        // 세로 골 코튼 종이 질감 오버레이
+        ctx.save();
+        ctx.globalAlpha = styleId === "white" ? 0.22 : 0.16;
+        ctx.globalCompositeOperation = "overlay";
+        ctx.drawImage(paperGrainCanvas, 0, 0);
+        ctx.restore();
+
+        // 3) 레이어별 멀티톤 포인트 채색 (풍부한 컬러 / 파스텔 톤 모드에서 생동감 극대화)
+        if (layerIdx === 0) {
+          if (!isSakura) {
+            const sunX = CENTER_X;
+            const sunY = 128;
+            ctx.save();
+            for (let k = -4; k <= 4; k++) {
+              ctx.fillStyle = styleId === "white" ? "rgba(255,255,255,0.20)" : "rgba(255,247,196,0.28)";
+              ctx.beginPath();
+              ctx.moveTo(sunX - 10 + k * 8, sunY);
+              ctx.lineTo(sunX + 10 + k * 8, sunY);
+              ctx.lineTo(sunX + k * 78 + 38, GROUND_Y + 12);
+              ctx.lineTo(sunX + k * 78 - 38, GROUND_Y + 12);
+              ctx.closePath();
+              ctx.fill();
+            }
+            const halo = ctx.createRadialGradient(sunX, sunY, 16, sunX, sunY, 195);
+            halo.addColorStop(0, styleId === "white" ? "rgba(255,255,255,0.72)" : "rgba(255,250,214,0.96)");
+            halo.addColorStop(0.5, styleId === "white" ? "rgba(255,255,255,0.22)" : "rgba(255,238,162,0.34)");
+            halo.addColorStop(1, "rgba(255,240,185,0)");
+            ctx.fillStyle = halo;
+            ctx.fillRect(0, 0, TEX_W, GROUND_Y + 24);
+            ctx.fillStyle = styleId === "white" ? "#ffffff" : "#fffce8";
+            drawCircle(ctx, sunX, sunY, 44);
+            ctx.restore();
+
+            const seedGlow = ctx.createRadialGradient(CENTER_X, 492, 6, CENTER_X, 492, 76);
+            seedGlow.addColorStop(0, "rgba(255,236,162,0.85)");
+            seedGlow.addColorStop(1, "rgba(255,240,185,0)");
+            ctx.fillStyle = seedGlow;
+            ctx.fillRect(CENTER_X - 80, 412, 160, 160);
+          } else {
+            const mx = 342;
+            const my = 148;
+            const halo = ctx.createRadialGradient(mx, my, 18, mx, my, 185);
+            halo.addColorStop(0, styleId === "white" ? "rgba(255,255,255,0.7)" : "rgba(255,248,220,0.96)");
+            halo.addColorStop(0.5, styleId === "white" ? "rgba(255,255,255,0.22)" : "rgba(252,208,228,0.34)");
+            halo.addColorStop(1, "rgba(248,214,228,0)");
+            ctx.fillStyle = halo;
+            ctx.fillRect(0, 0, TEX_W, TEX_H * 0.7);
+            ctx.fillStyle = styleId === "white" ? "#ffffff" : "#fffbf0";
+            drawCircle(ctx, mx, my, 46);
+
+            ctx.fillStyle = styleId === "white" ? "rgba(180,170,152,0.4)" : "rgba(255,242,235,0.90)";
+            [[92, 92, 6], [134, 146, 4], [214, 78, 5], [434, 86, 5], [412, 212, 3.5]].forEach(([sx, sy, sr]) => {
+              drawFourPointStar(ctx, sx, sy, sr);
+            });
+
+            const seedGlow = ctx.createRadialGradient(CENTER_X, 492, 6, CENTER_X, 492, 72);
+            seedGlow.addColorStop(0, "rgba(255,212,232,0.78)");
+            seedGlow.addColorStop(1, "rgba(255,220,235,0)");
+            ctx.fillStyle = seedGlow;
+            ctx.fillRect(CENTER_X - 80, 412, 160, 160);
+          }
+
+          // 1번 레이어 하단 여백 주제 타이틀 각인
+          const meta = THEME_META[theme];
+          const ink = styleId === "white"
+            ? "rgba(56, 48, 40, 0.70)"
+            : (isSakura ? "rgba(252, 232, 240, 0.88)" : "rgba(62, 39, 20, 0.88)");
+          ctx.save();
+          ctx.strokeStyle = ink;
+          ctx.globalAlpha = 0.36;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(TEX_W * 0.28, TEX_H * 0.818);
+          ctx.lineTo(TEX_W * 0.72, TEX_H * 0.818);
+          ctx.stroke();
+
+          ctx.fillStyle = ink;
+          ctx.globalAlpha = 0.92;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = "600 11px 'Inter', sans-serif";
+          ctx.fillText(meta.eyebrow, TEX_W * 0.5, TEX_H * 0.844);
+          ctx.font = "700 28px 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+          ctx.fillText(meta.title, TEX_W * 0.5, TEX_H * 0.886);
+          ctx.restore();
+        }
+
+        // 수관 상단 햇살 하이라이트 (15..18장)
+        if (styleId !== "white" && layerIdx >= 15 && layerIdx <= 18) {
+          const canopyWash = ctx.createRadialGradient(CENTER_X, 96, 20, CENTER_X, 140, 260);
+          if (!isSakura) {
+            canopyWash.addColorStop(0, "rgba(186, 242, 134, 0.38)");
+            canopyWash.addColorStop(1, "rgba(186, 242, 134, 0)");
+          } else {
+            canopyWash.addColorStop(0, "rgba(130, 236, 204, 0.30)");
+            canopyWash.addColorStop(1, "rgba(130, 236, 204, 0)");
+          }
+          ctx.fillStyle = canopyWash;
+          ctx.fillRect(0, 0, TEX_W, 340);
+        }
+
+        // 개화·만개 레이어(19..20): 각 꽃송이마다 생동감 있는 멀티톤 꽃잎 컬러 채색!
+        if (styleId !== "white" && (layerIdx === 19 || layerIdx === 20)) {
+          const list = isSakura
+            ? (layerIdx === 19 ? SAKURA_BLOSSOMS_19 : SAKURA_BLOSSOMS_20)
+            : (layerIdx === 19 ? FOREST_BLOSSOMS_19 : FOREST_BLOSSOMS_20);
+          const isPastel = styleId === "pastel";
+          list.forEach(([px, py, pr]) => {
+            const g = ctx.createRadialGradient(px, py, pr * 0.12, px, py, pr * 1.18);
+            if (!isSakura) {
+              g.addColorStop(0.0, isPastel ? "#fff9e6" : "#fff1a8");
+              g.addColorStop(0.45, isPastel ? "#ffe8dc" : "#fff8eb");
+              g.addColorStop(0.85, isPastel ? "#ffd4c2" : "#ffcab5");
+              g.addColorStop(1.0, "rgba(255,202,181,0)");
+            } else {
+              g.addColorStop(0.0, isPastel ? "#fff5f9" : "#fff0f6");
+              g.addColorStop(0.45, isPastel ? "#ffd4e6" : "#ff96bf");
+              g.addColorStop(0.88, isPastel ? "#f2a7c8" : "#f05092");
+              g.addColorStop(1.0, "rgba(240,80,146,0)");
+            }
+            ctx.fillStyle = g;
+            drawCircle(ctx, px, py, pr * 1.18);
+          });
+        }
+
+        // 낙화 레이어(21): 위쪽 초록 잎은 선명하게 살리고, 지는 꽃잎과 언덕 꽃잎 띠만 은은하게 채색!
+        if (styleId !== "white" && layerIdx === 21) {
+          const isPastel = styleId === "pastel";
+          FALLING_PETALS.forEach(([px, py, ang]) => {
+            const cx = px + Math.cos(ang) * 9.5;
+            const cy = py + Math.sin(ang) * 9.5;
+            const g = ctx.createRadialGradient(cx, cy, 1.5, cx, cy, 14.5);
+            g.addColorStop(0.0, isSakura ? "#fff2f7" : "#fffbe6");
+            g.addColorStop(0.62, isSakura ? (isPastel ? "#f7b2ce" : "#ff96bf") : (isPastel ? "#ffe0cc" : "#ffd0b0"));
+            g.addColorStop(1.0, "rgba(255,200,200,0)");
+            ctx.fillStyle = g;
+            drawCircle(ctx, cx, cy, 14.5);
+          });
+          // 언덕 위로 흩어져 쌓인 꽃잎 띠
+          const petalBand = ctx.createLinearGradient(0, GROUND_Y - 2, 0, GROUND_Y + 32);
+          petalBand.addColorStop(0, isSakura ? "rgba(255, 194, 220, 0.80)" : "rgba(255, 224, 196, 0.72)");
+          petalBand.addColorStop(1, "rgba(255, 198, 222, 0)");
+          ctx.fillStyle = petalBand;
+          ctx.fillRect(24, GROUND_Y - 2, TEX_W - 48, 34);
+        }
+
+        // 결실 레이어(22): 빨간 사과 / 루비빛 쌍둥이 버찌 포인트 채색!
+        if (styleId !== "white" && layerIdx === 22) {
+          if (!isSakura) {
+            const paintApple = (fx, fy, fr) => {
+              const g = ctx.createRadialGradient(fx - fr * 0.28, fy - fr * 0.28, fr * 0.10, fx, fy, fr * 1.12);
+              g.addColorStop(0.0, "#ff997a");
+              g.addColorStop(0.32, "#e8342e");
+              g.addColorStop(0.84, "#a61c22");
+              g.addColorStop(1.0, "rgba(166,28,34,0)");
+              ctx.fillStyle = g;
+              drawCircle(ctx, fx, fy, fr * 1.12);
+            };
+            FOREST_FRUITS.forEach(([fx, fy, fr]) => paintApple(fx, fy, fr));
+            FOREST_FALLEN_APPLES.forEach(([fx, fy, fr]) => paintApple(fx, fy, fr));
+          } else {
+            SAKURA_FRUITS.forEach(([sx, sy, sr]) => {
+              getTwinCherryCenters(sx, sy, sr).forEach(([cx, cy]) => {
+                const g = ctx.createRadialGradient(cx - sr * 0.26, cy - sr * 0.26, sr * 0.10, cx, cy, sr * 1.14);
+                g.addColorStop(0.0, "#ff94b2");
+                g.addColorStop(0.32, "#e01e4d");
+                g.addColorStop(0.84, "#8a0e2f");
+                g.addColorStop(1.0, "rgba(138,14,47,0)");
+                ctx.fillStyle = g;
+                drawCircle(ctx, cx, cy, sr * 1.14);
+              });
+            });
+          }
+        }
+
+        // 황금 단풍 / 늦여름 황금빛 열매 (23번)
+        if (styleId !== "white" && layerIdx === 23) {
+          if (!isSakura) {
+            FOREST_GOLD_FRUITS.forEach(([fx, fy, fr]) => {
+              const g = ctx.createRadialGradient(fx - fr * 0.2, fy - fr * 0.2, 2, fx, fy, fr * 1.16);
+              g.addColorStop(0.0, "#fff0a6");
+              g.addColorStop(0.55, "#f5a524");
+              g.addColorStop(1.0, "rgba(245,165,36,0)");
+              ctx.fillStyle = g;
+              drawCircle(ctx, fx, fy, fr * 1.16);
+            });
+          } else {
+            const warm = ctx.createRadialGradient(401, GROUND_Y - 30, 8, 401, GROUND_Y - 30, 140);
+            warm.addColorStop(0, "rgba(255, 214, 140, 0.36)");
+            warm.addColorStop(1, "rgba(255, 214, 140, 0)");
+            ctx.fillStyle = warm;
+            ctx.fillRect(240, 260, 272, 340);
+          }
+        }
+
+        // 시그니처 최종 표지(31번) 미세 금박/은박 프레임 선
+        if (layerIdx === 31) {
+          ctx.save();
+          ctx.strokeStyle = styleId === "white" ? "rgba(140,124,104,0.45)" : pal.accent;
+          ctx.globalAlpha = 0.62;
+          ctx.lineWidth = 2.2;
+          drawRoundRectPath(ctx, 13, 13, TEX_W - 26, TEX_H - 26, 16);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 석등 불빛 강조 (달빛 벚나무 14번)
+        if (isSakura && layerIdx === 13 && styleId !== "white") {
+          const lamp = ctx.createRadialGradient(401, GROUND_Y - 32, 4, 401, GROUND_Y - 32, 54);
+          lamp.addColorStop(0, "rgba(255,232,150,0.92)");
+          lamp.addColorStop(1, "rgba(255,230,158,0)");
+          ctx.fillStyle = lamp;
+          ctx.fillRect(344, GROUND_Y - 90, 114, 114);
+        }
+
+        // 4) 알파 마스크 적용 (destination-in)
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-in";
+        ctx.drawImage(alphaCanvas, 0, 0);
+        ctx.restore();
+
+        // 5) 절단면 종이 두께감 하이라이트
+        workCtx.clearRect(0, 0, TEX_W, TEX_H);
+        workCtx.drawImage(alphaCanvas, 0, 0);
+        workCtx.globalCompositeOperation = "source-in";
+        workCtx.fillStyle = styleId === "white" ? "#fffef9" : pal.accent;
+        workCtx.fillRect(0, 0, TEX_W, TEX_H);
+        workCtx.globalCompositeOperation = "source-over";
+
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.globalCompositeOperation = "source-atop";
+        ctx.drawImage(workCanvas, 1.5, 1.5);
+        ctx.restore();
+
+        return createConfiguredTexture(c);
+      }
+
+      // =======================================================================
+      // 8. THREE.JS SCENE, BOOK & PAGE MESHES
+      // =======================================================================
+      let scene, camera, renderer, raycaster;
+      let hemiLight, keyLight, rimLight, backLight;
+      let deskMesh, bookGroup, leftCoverMesh, rightCoverMesh, spineMesh, leftTitlePageMesh, rightHitbox, leftHitbox;
+      let headerEl, footerEl, footerDockEl, btnToggleControlsEl, btnCloseControlsEl;
+      let layoutRafId = null;
+      const safeMetrics = { top: 72, bottom: 96, safeH: 600, viewW: 1280, viewH: 768 };
+      const pages = [];
+
+      function createDeskTexture() {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#c9b39c";
+        ctx.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y += 3) {
+          const wave = Math.sin(y * 0.06) * 8;
+          ctx.fillStyle = y % 6 === 0 ? "rgba(62,40,22,0.14)" : "rgba(255,238,215,0.09)";
+          ctx.fillRect(0, y, 512, 2);
+          ctx.fillStyle = "rgba(42,26,14,0.06)";
+          ctx.fillRect((y * 7 + wave + 512) % 512, y, 90, 1);
+        }
+        const tex = createConfiguredTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        return tex;
+      }
+
+      function createPageGeometry() {
+        const geo = new THREE.PlaneGeometry(PAGE_W, PAGE_H, SEG_X, SEG_Z);
+        const pos = geo.attributes.position;
+        const uv = geo.attributes.uv;
+        const restX = new Float32Array(pos.count);
+        const restZ = new Float32Array(pos.count);
+
+        for (let k = 0; k < pos.count; k++) {
+          const lx = pos.getX(k) + PAGE_W * 0.5;
+          const lz = -pos.getY(k);
+          restX[k] = lx;
+          restZ[k] = lz;
+          pos.setXYZ(k, lx, 0, lz);
+          // 왼쪽 페이지에 펼쳐졌을 때 정방향(좌→우, 위→아래)
+          uv.setXY(k, 1.0 - lx / PAGE_W, 0.5 - lz / PAGE_H);
+        }
+        pos.needsUpdate = true;
+        uv.needsUpdate = true;
+        geo.computeVertexNormals();
+        return { geo, restX, restZ };
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function updatePageGeometry(pObj, idx) {
+        const { geo, restX, restZ, progress } = pObj;
+        const pos = geo.attributes.position;
+        const norm = geo.attributes.normal;
+
+        const rightY = 0.012 + (NUM_PAGES - 1 - idx) * state.rightSpacing;
+        const leftY = 0.018 + idx * state.layerSpacing;
+        const baseY = rightY + (leftY - rightY) * progress;
+
+        if (progress <= 0.0001) {
+          for (let k = 0; k < pos.count; k++) {
+            pos.setXYZ(k, restX[k], rightY, restZ[k]);
+            norm.setXYZ(k, 0, 1, 0);
+          }
+          pos.needsUpdate = true;
+          norm.needsUpdate = true;
+          pObj.dirty = false;
+          return;
+        }
+
+        if (progress >= 0.9999) {
+          for (let k = 0; k < pos.count; k++) {
+            pos.setXYZ(k, -restX[k], leftY, restZ[k]);
+            norm.setXYZ(k, 0, -1, 0);
+          }
+          pos.needsUpdate = true;
+          norm.needsUpdate = true;
+          pObj.dirty = false;
+          return;
+        }
+
+        const eased = easeInOutCubic(progress);
+        const theta = eased * Math.PI;
+        const arch = Math.sin(progress * Math.PI);
+        const liftY = arch * 0.24;
+
+        for (let k = 0; k < pos.count; k++) {
+          const lx = restX[k];
+          const lz = restZ[k];
+          const s = lx / PAGE_W;
+          const lagAngle = theta - arch * 0.28 * Math.sin(s * Math.PI * 0.9);
+          const wx = lx * Math.cos(lagAngle);
+          const wy = baseY + lx * Math.sin(lagAngle) + liftY * s;
+          pos.setXYZ(k, wx, wy, lz);
+        }
+        pos.needsUpdate = true;
+        geo.computeVertexNormals();
+        pObj.dirty = true;
+      }
+
+      function markAllPagesDirty() {
+        for (let i = 0; i < pages.length; i++) {
+          pages[i].dirty = true;
+          updatePageGeometry(pages[i], i);
+        }
+        updateHitboxes();
+      }
+
+      function updateHitboxes() {
+        if (leftHitbox) leftHitbox.position.y = Math.max(0.06, 0.018 + state.targetPage * state.layerSpacing);
+        if (rightHitbox) rightHitbox.position.y = Math.max(0.06, 0.012 + (NUM_PAGES - state.targetPage) * state.rightSpacing);
+      }
+
+      function createPageMeshes() {
+        for (let i = 0; i < NUM_PAGES; i++) {
+          const { geo, restX, restZ } = createPageGeometry();
+
+          const material = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 0.88,
+            metalness: 0.02,
+            alphaTest: 0.5,
+            transparent: false,
+            side: THREE.DoubleSide
+          });
+
+          const depthMat = new THREE.MeshDepthMaterial({
+            depthPacking: THREE.RGBADepthPacking,
+            alphaTest: 0.5,
+            side: THREE.DoubleSide
+          });
+
+          const mesh = new THREE.Mesh(geo, material);
+          mesh.customDepthMaterial = depthMat;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.frustumCulled = false;
+          bookGroup.add(mesh);
+
+          pages.push({ mesh, geo, restX, restZ, material, depthMat, texture: null, progress: 0, dirty: true });
+        }
+      }
+
+      function buildThemePages(theme, resetToStart) {
+        const styleId = COLOR_STYLES[state.colorStyleIndex].id;
+        document.body.setAttribute("data-theme", theme);
+
+        if (resetToStart) {
+          stopAutoPlay();
+          state.targetPage = 0;
+        }
+
+        const meta = THEME_META[theme] || THEME_META.forest_tree;
+        if (leftCoverMesh) leftCoverMesh.material.color.setHex(meta.coverColor);
+        if (rightCoverMesh) rightCoverMesh.material.color.setHex(meta.coverColor);
+        if (spineMesh) spineMesh.material.color.setHex(meta.spineColor);
+
+        if (leftTitlePageMesh) {
+          const oldTitleTex = leftTitlePageMesh.material.map;
+          const newTitleTex = buildTitlePageTexture(theme, styleId);
+          leftTitlePageMesh.material.map = newTitleTex;
+          leftTitlePageMesh.material.needsUpdate = true;
+          if (oldTitleTex) oldTitleTex.dispose();
+        }
+
+        for (let i = 0; i < NUM_PAGES; i++) {
+          const pObj = pages[i];
+          if (!pObj) continue;
+          const oldTex = pObj.texture;
+          const newTex = buildLayerTexture(theme, styleId, i);
+          pObj.texture = newTex;
+          pObj.material.map = newTex;
+          pObj.material.needsUpdate = true;
+          pObj.depthMat.map = newTex;
+          pObj.depthMat.needsUpdate = true;
+          if (oldTex) oldTex.dispose();
+
+          if (resetToStart) pObj.progress = 0;
+          pObj.dirty = true;
+          updatePageGeometry(pObj, i);
+        }
+
+        updateHitboxes();
+        updateUI();
+      }
+
+      function applyMood(moodIdx) {
+        const m = MOODS[moodIdx] || MOODS[0];
+        if (!scene) return;
+        scene.background = new THREE.Color(m.bgHex);
+        scene.fog = new THREE.FogExp2(m.bgHex, 0.042);
+
+        if (deskMesh) deskMesh.material.color.setHex(m.deskColor);
+        hemiLight.color.setHex(m.hemiSky);
+        hemiLight.groundColor.setHex(m.hemiGround);
+        hemiLight.intensity = m.hemiInt;
+        keyLight.color.setHex(m.keyColor);
+        keyLight.intensity = m.keyInt;
+        rimLight.color.setHex(m.rimColor);
+        rimLight.intensity = m.rimInt;
+        backLight.color.setHex(m.backColor);
+        backLight.intensity = m.backInt;
+
+        const btn = document.getElementById("btnMood");
+        if (btn) btn.textContent = m.label;
+      }
+
+      function updateLightPosition() {
+        if (!keyLight) return;
+        const rad = (state.lightAngle * Math.PI) / 180;
+        const dist = 6.0;
+        keyLight.position.set(-1.1 + Math.sin(rad) * dist, 6.6, Math.cos(rad) * 3.8 + 0.6);
+      }
+
+      function initScene() {
+        headerEl = document.getElementById("app-header");
+        footerEl = document.getElementById("app-footer");
+        footerDockEl = document.getElementById("footer-dock");
+        btnToggleControlsEl = document.getElementById("btnToggleControls");
+        btnCloseControlsEl = document.getElementById("btnCloseControls");
+
+        state.lookAt = new THREE.Vector3(-PAGE_W * 0.5, 0.24, 0.04);
+        state.targetLookAt = new THREE.Vector3(-PAGE_W * 0.5, 0.24, 0.04);
+
+        const container = document.getElementById("canvas-container");
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(38, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 60);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "default" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.10;
+        container.appendChild(renderer.domElement);
+
+        renderer.domElement.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
+          showToast("그래픽 컨텍스트가 일시 중단되었습니다. 페이지를 새로고침해 주세요.", 0);
+        });
+
+        raycaster = new THREE.Raycaster();
+
+        // 조명 구성 (왼쪽 32겹 나무 디오라마에 그림자 해상도 집중)
+        hemiLight = new THREE.HemisphereLight(0xfffdf8, 0x5e4a38, 0.72);
+        scene.add(hemiLight);
+
+        keyLight = new THREE.DirectionalLight(0xfffaf0, 1.06);
+        keyLight.castShadow = true;
+        keyLight.target.position.set(-1.1, 0.2, 0);
+        scene.add(keyLight.target);
+        keyLight.shadow.mapSize.width = 2048;
+        keyLight.shadow.mapSize.height = 2048;
+        keyLight.shadow.camera.near = 1.0;
+        keyLight.shadow.camera.far = 20.0;
+        const d = 4.2;
+        keyLight.shadow.camera.left = -d;
+        keyLight.shadow.camera.right = d;
+        keyLight.shadow.camera.top = d;
+        keyLight.shadow.camera.bottom = -d;
+        keyLight.shadow.bias = -0.0004;
+        keyLight.shadow.normalBias = 0.011;
+        scene.add(keyLight);
+        updateLightPosition();
+
+        rimLight = new THREE.DirectionalLight(0xcce3f6, 0.34);
+        rimLight.position.set(-4.2, 3.6, -4.5);
+        scene.add(rimLight);
+
+        backLight = new THREE.PointLight(0xffe4b5, 0.12, 8);
+        backLight.position.set(-PAGE_W * 0.5, 0.06, 0);
+        scene.add(backLight);
+
+        // 원목 작업대
+        const deskGeo = new THREE.PlaneGeometry(34, 24);
+        const deskMat = new THREE.MeshStandardMaterial({
+          map: createDeskTexture(),
+          color: 0x5c4330,
+          roughness: 0.9,
+          metalness: 0.02
+        });
+        deskMesh = new THREE.Mesh(deskGeo, deskMat);
+        deskMesh.rotation.x = -Math.PI / 2;
+        deskMesh.position.y = -0.08;
+        deskMesh.receiveShadow = true;
+        scene.add(deskMesh);
+
+        // 하드커버 아트북 본체
+        bookGroup = new THREE.Group();
+        scene.add(bookGroup);
+
+        const boardW = PAGE_W + 0.16;
+        const boardH = PAGE_H + 0.18;
+        const boardThickness = 0.07;
+        const coverMatLeft = new THREE.MeshStandardMaterial({ color: 0x263827, roughness: 0.78, metalness: 0.06 });
+        const coverMatRight = new THREE.MeshStandardMaterial({ color: 0x263827, roughness: 0.78, metalness: 0.06 });
+        const spineMat = new THREE.MeshStandardMaterial({ color: 0x1b281c, roughness: 0.75, metalness: 0.08 });
+
+        leftCoverMesh = new THREE.Mesh(new THREE.BoxGeometry(boardW, boardThickness, boardH), coverMatLeft);
+        leftCoverMesh.position.set(-boardW * 0.5 - 0.02, -boardThickness * 0.5, 0);
+        leftCoverMesh.castShadow = true;
+        leftCoverMesh.receiveShadow = true;
+        bookGroup.add(leftCoverMesh);
+
+        rightCoverMesh = new THREE.Mesh(new THREE.BoxGeometry(boardW, boardThickness, boardH), coverMatRight);
+        rightCoverMesh.position.set(boardW * 0.5 + 0.02, -boardThickness * 0.5, 0);
+        rightCoverMesh.castShadow = true;
+        rightCoverMesh.receiveShadow = true;
+        bookGroup.add(rightCoverMesh);
+
+        spineMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, boardThickness + 0.015, boardH + 0.02), spineMat);
+        spineMesh.position.set(0, -boardThickness * 0.5 + 0.005, 0);
+        spineMesh.receiveShadow = true;
+        bookGroup.add(spineMesh);
+
+        // 책등 금박 띠
+        const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xc9a059, roughness: 0.45, metalness: 0.55 });
+        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.012, boardH + 0.02), ribbonMat);
+        ribbon.position.set(0, 0.002, 0);
+        bookGroup.add(ribbon);
+
+        // '처음부터' 왼쪽 내표지 주제 페이지
+        const titlePageGeo = new THREE.PlaneGeometry(PAGE_W, PAGE_H);
+        const titlePageMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0.02 });
+        leftTitlePageMesh = new THREE.Mesh(titlePageGeo, titlePageMat);
+        leftTitlePageMesh.rotation.x = -Math.PI / 2;
+        leftTitlePageMesh.position.set(-PAGE_W * 0.5, 0.006, 0);
+        leftTitlePageMesh.receiveShadow = true;
+        bookGroup.add(leftTitlePageMesh);
+
+        // 클릭 판정용 투명 히트박스
+        const hitGeo = new THREE.PlaneGeometry(PAGE_W + 0.16, PAGE_H + 0.16);
+        const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+        rightHitbox = new THREE.Mesh(hitGeo, hitMat);
+        rightHitbox.rotation.x = -Math.PI / 2;
+        rightHitbox.position.set(PAGE_W * 0.5, 0.08, 0);
+        bookGroup.add(rightHitbox);
+
+        leftHitbox = new THREE.Mesh(hitGeo, hitMat);
+        leftHitbox.rotation.x = -Math.PI / 2;
+        leftHitbox.position.set(-PAGE_W * 0.5, 0.08, 0);
+        bookGroup.add(leftHitbox);
+
+        createPageMeshes();
+        buildThemePages(state.theme, true);
+        applyMood(state.moodIndex);
+        updateSafeLayout(true);
+      }
+
+      // =======================================================================
+      // 9. RESPONSIVE CAMERA & SAFE LAYOUT (LEFT PAGE CENTERED)
+      // =======================================================================
+      function fitBoxRadius(bounds, look, theta, phi, aspect, safeFrac, pad) {
+        const tanHalfV = Math.tan(((camera ? camera.fov : 38) * Math.PI) / 360);
+        const limY = Math.max(0.05, tanHalfV * safeFrac * pad);
+        const limX = Math.max(0.05, tanHalfV * aspect * pad);
+
+        const sinP = Math.sin(phi);
+        const cosP = Math.cos(phi);
+        const sinT = Math.sin(theta);
+        const cosT = Math.cos(theta);
+
+        const fx = -sinP * sinT, fy = -cosP, fz = -sinP * cosT;
+        const rx = cosT, ry = 0, rz = -sinT;
+        const ux = -cosP * sinT, uy = sinP, uz = -cosP * cosT;
+
+        let reqR = 3.8;
+        const xs = [bounds.minX, bounds.maxX];
+        const ys = [bounds.minY, bounds.maxY];
+        const zs = [bounds.minZ, bounds.maxZ];
+
+        for (let xi = 0; xi < 2; xi++) {
+          for (let yi = 0; yi < 2; yi++) {
+            for (let zi = 0; zi < 2; zi++) {
+              const dx = xs[xi] - look.x;
+              const dy = ys[yi] - look.y;
+              const dz = zs[zi] - look.z;
+              const df = dx * fx + dy * fy + dz * fz;
+              const px = Math.abs(dx * rx + dy * ry + dz * rz);
+              const py = Math.abs(dx * ux + dy * uy + dz * uz);
+              reqR = Math.max(reqR, px / limX - df, py / limY - df);
+            }
+          }
+        }
+        return Math.max(3.8, Math.min(24.0, reqR));
+      }
+
+      function computePresetCamera(preset) {
+        const viewW = Math.max(1, safeMetrics.viewW || window.innerWidth || 1280);
+        const viewH = Math.max(1, safeMetrics.viewH || window.innerHeight || 720);
+        const aspect = viewW / viewH;
+        const safeFrac = Math.max(0.32, Math.min(0.92, safeMetrics.safeH / viewH));
+        const isPortraitNarrow = aspect < 0.85;
+
+        const leftBounds = {
+          minX: -(PAGE_W + 0.18),
+          maxX: 0.04,
+          minY: -0.05,
+          maxY: 0.72,
+          minZ: -(PAGE_H * 0.5 + 0.09),
+          maxZ: PAGE_H * 0.5 + 0.09
+        };
+
+        let theta = isPortraitNarrow ? 0.08 : 0.10;
+        let phi = 0.42;
+        let lookX = -PAGE_W * 0.5;
+        let lookY = 0.24;
+        let lookZ = 0.04;
+        let bounds = leftBounds;
+        let pad = 0.96;
+
+        if (preset === "side") {
+          theta = -0.78;
+          phi = 0.98;
+          lookX = -PAGE_W * 0.5;
+          lookY = 0.30;
+          lookZ = 0.0;
+          pad = 0.94;
+        } else if (preset === "top") {
+          theta = 0.0;
+          phi = 0.08;
+          lookX = -PAGE_W * 0.5;
+          lookY = 0.24;
+          lookZ = 0.0;
+          pad = 0.96;
+        } else if (preset === "spread") {
+          theta = 0.14;
+          phi = 0.66;
+          lookX = 0.0;
+          lookY = 0.22;
+          lookZ = 0.06;
+          bounds = {
+            minX: -(PAGE_W + 0.20),
+            maxX: PAGE_W + 0.20,
+            minY: -0.07,
+            maxY: 0.72,
+            minZ: -(PAGE_H * 0.5 + 0.09),
+            maxZ: PAGE_H * 0.5 + 0.09
+          };
+          pad = 0.93;
+        }
+
+        const radius = fitBoxRadius(bounds, { x: lookX, y: lookY, z: lookZ }, theta, phi, aspect, safeFrac, pad);
+        return { theta, phi, radius, lookX, lookY, lookZ };
+      }
+
+      function applyPresetTargets(preset, immediate) {
+        if (!state.targetLookAt) return;
+        const cam = computePresetCamera(preset);
+        state.targetCamTheta = cam.theta;
+        state.targetCamPhi = cam.phi;
+        state.targetCamRadius = cam.radius;
+        state.targetLookAt.set(cam.lookX, cam.lookY, cam.lookZ);
+        if (immediate) updateCameraImmediate();
+      }
+
+      function updateCameraImmediate() {
+        if (!camera || !state.lookAt) return;
+        state.camTheta = state.targetCamTheta;
+        state.camPhi = state.targetCamPhi;
+        state.camRadius = state.targetCamRadius;
+        state.lookAt.copy(state.targetLookAt);
+        const sinP = Math.sin(state.camPhi);
+        camera.position.set(
+          state.lookAt.x + state.camRadius * sinP * Math.sin(state.camTheta),
+          state.lookAt.y + state.camRadius * Math.cos(state.camPhi),
+          state.lookAt.z + state.camRadius * sinP * Math.cos(state.camTheta)
+        );
+        camera.lookAt(state.lookAt);
+      }
+
+      function updateSafeLayout(immediate) {
+        const viewW = Math.max(1, window.innerWidth || 1280);
+        const viewH = Math.max(1, window.innerHeight || 720);
+        const headerRect = headerEl ? headerEl.getBoundingClientRect() : { height: 72 };
+        const footerRect = footerEl ? footerEl.getBoundingClientRect() : { height: 96 };
+
+        const topPx = Math.max(0, Math.ceil(headerRect.height));
+        const bottomPx = Math.max(0, Math.ceil(footerRect.height));
+
+        document.documentElement.style.setProperty("--header-h", `${topPx}px`);
+        document.documentElement.style.setProperty("--footer-h", `${bottomPx}px`);
+
+        const pad = viewH < 520 ? 8 : 12;
+        const safeTop = Math.min(viewH * 0.40, topPx + pad);
+        const safeBottom = Math.min(viewH * 0.40, bottomPx + pad);
+        const safeH = Math.max(120, viewH - safeTop - safeBottom);
+        const safeCenterY = safeTop + safeH * 0.5;
+        const clampedOffsetY = Math.max(-viewH * 0.24, Math.min(viewH * 0.24, viewH * 0.5 - safeCenterY));
+
+        safeMetrics.top = safeTop;
+        safeMetrics.bottom = safeBottom;
+        safeMetrics.safeH = safeH;
+        safeMetrics.viewW = viewW;
+        safeMetrics.viewH = viewH;
+
+        if (camera && isFinite(clampedOffsetY)) {
+          camera.aspect = viewW / viewH;
+          camera.setViewOffset(viewW, viewH, 0, clampedOffsetY, viewW, viewH);
+          camera.updateProjectionMatrix();
+        }
+        if (renderer) renderer.setSize(viewW, viewH);
+
+        applyPresetTargets(state.currentPreset, Boolean(immediate));
+      }
+
+      function scheduleSafeLayout(immediate) {
+        if (layoutRafId !== null) cancelAnimationFrame(layoutRafId);
+        layoutRafId = requestAnimationFrame(() => {
+          layoutRafId = null;
+          updateSafeLayout(Boolean(immediate));
+        });
+      }
+
+      function setCameraPreset(preset) {
+        state.currentPreset = preset;
+        document.querySelectorAll("[data-cam]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.cam === preset);
+        });
+        applyPresetTargets(preset, false);
+      }
+
+      // =======================================================================
+      // 10. AUDIO & PAGE NAVIGATION
+      // =======================================================================
+      let audioCtx = null;
+      function playPaperSound(forward) {
+        if (!state.soundEnabled) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+
+          const dur = 0.26;
+          const sr = audioCtx.sampleRate;
+          const buffer = audioCtx.createBuffer(1, Math.floor(sr * dur), sr);
+          const data = buffer.getChannelData(0);
+          let prev = 0;
+          for (let i = 0; i < data.length; i++) {
+            const env = Math.sin((i / data.length) * Math.PI);
+            const white = Math.random() * 2 - 1;
+            prev = prev * 0.65 + white * 0.35;
+            data[i] = prev * env * 0.28;
+          }
+
+          const src = audioCtx.createBufferSource();
+          src.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(forward ? 1180 : 940, audioCtx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(forward ? 2350 : 1680, audioCtx.currentTime + dur);
+          filter.Q.value = 1.1;
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.24, audioCtx.currentTime + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          src.start();
+        } catch (_err) {
+          // 오디오 차단 환경에서는 조용히 무시
+        }
+      }
+
+      function setPage(nextIdx, withSound) {
+        const clamped = Math.max(0, Math.min(NUM_PAGES, nextIdx));
+        if (clamped === state.targetPage) return;
+        const forward = clamped > state.targetPage;
+        state.targetPage = clamped;
+        updateHitboxes();
+        updateUI();
+        if (withSound) playPaperSound(forward);
+      }
+
+      function stopAutoPlay() {
+        if (state.autoPlayTimer !== null) {
+          clearInterval(state.autoPlayTimer);
+          state.autoPlayTimer = null;
+        }
+        const btn = document.getElementById("btnAuto");
+        if (btn) btn.classList.remove("active");
+      }
+
+      function toggleAutoPlay() {
+        if (state.autoPlayTimer !== null) {
+          stopAutoPlay();
+          return;
+        }
+        if (state.targetPage >= NUM_PAGES) setPage(0, false);
+        const btn = document.getElementById("btnAuto");
+        if (btn) btn.classList.add("active");
+        state.autoPlayTimer = setInterval(() => {
+          if (state.targetPage < NUM_PAGES) setPage(state.targetPage + 1, true);
+          else stopAutoPlay();
+        }, AUTO_INTERVAL);
+      }
+
+      function updateUI() {
+        const p = state.targetPage;
+        const counterEl = document.getElementById("pageCounter");
+        const stageEl = document.getElementById("stageBadge");
+        const captionEl = document.getElementById("layerCaption");
+        const sliderEl = document.getElementById("pageSlider");
+        const btnPrev = document.getElementById("btnPrev");
+        const btnNext = document.getElementById("btnNext");
+
+        if (counterEl) counterEl.textContent = `${p} / ${NUM_PAGES}장`;
+        if (sliderEl) sliderEl.value = String(p);
+        if (btnPrev) btnPrev.disabled = p <= 0;
+        if (btnNext) btnNext.disabled = p >= NUM_PAGES;
+
+        const infoList = LAYER_INFO[state.theme] || LAYER_INFO.forest_tree;
+        if (p === 0) {
+          if (stageEl) stageEl.textContent = "표지";
+          if (captionEl) captionEl.textContent = `${THEME_META[state.theme].title} · 책장을 넘겨보세요`;
+        } else {
+          const [stage, desc] = infoList[p - 1] || ["", ""];
+          if (stageEl) stageEl.textContent = stage;
+          if (captionEl) captionEl.textContent = `${String(p).padStart(2, "0")} · ${desc}`;
+        }
+      }
+
+      // =======================================================================
+      // 11. INPUT & EVENT BINDING
+      // =======================================================================
+      function handleCanvasTap(clientX, clientY) {
+        if (!renderer || !camera || !raycaster) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const ndc = new THREE.Vector2(
+          ((clientX - rect.left) / rect.width) * 2 - 1,
+          -((clientY - rect.top) / rect.height) * 2 + 1
+        );
+        raycaster.setFromCamera(ndc, camera);
+
+        const hitsRight = rightHitbox ? raycaster.intersectObject(rightHitbox) : [];
+        if (hitsRight.length > 0 && state.targetPage < NUM_PAGES) {
+          stopAutoPlay();
+          setPage(state.targetPage + 1, true);
+          return;
+        }
+        const hitsLeft = leftHitbox ? raycaster.intersectObject(leftHitbox) : [];
+        if (hitsLeft.length > 0 && state.targetPage > 0) {
+          stopAutoPlay();
+          setPage(state.targetPage - 1, true);
+        }
+      }
+
+      function bindEvents() {
+        const container = document.getElementById("canvas-container");
+
+        // 테마 전환 (항상 0 / 32장 처음 화면에서 시작)
+        document.querySelectorAll("[data-theme]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextTheme = btn.dataset.theme;
+            if (!nextTheme || nextTheme === state.theme) return;
+            state.theme = nextTheme;
+            document.querySelectorAll("[data-theme]").forEach((b) => {
+              b.classList.toggle("active", b.dataset.theme === nextTheme);
+            });
+            buildThemePages(nextTheme, true);
+          });
+        });
+
+        // 페이지 이동
+        document.getElementById("btnReset").addEventListener("click", () => {
+          stopAutoPlay();
+          setPage(0, true);
+        });
+        document.getElementById("btnPrev").addEventListener("click", () => {
+          stopAutoPlay();
+          setPage(state.targetPage - 1, true);
+        });
+        document.getElementById("btnNext").addEventListener("click", () => {
+          stopAutoPlay();
+          setPage(state.targetPage + 1, true);
+        });
+        document.getElementById("btnAuto").addEventListener("click", toggleAutoPlay);
+        document.getElementById("pageSlider").addEventListener("input", (e) => {
+          stopAutoPlay();
+          setPage(parseInt(e.target.value, 10) || 0, false);
+        });
+
+        // 색채 스타일 전환
+        document.getElementById("btnColorStyle").addEventListener("click", (e) => {
+          state.colorStyleIndex = (state.colorStyleIndex + 1) % COLOR_STYLES.length;
+          e.currentTarget.textContent = COLOR_STYLES[state.colorStyleIndex].label;
+          buildThemePages(state.theme, false);
+        });
+
+        // 조명 분위기 전환
+        document.getElementById("btnMood").addEventListener("click", () => {
+          state.moodIndex = (state.moodIndex + 1) % MOODS.length;
+          applyMood(state.moodIndex);
+        });
+
+        // 종이 소리 토글
+        document.getElementById("btnSound").addEventListener("click", (e) => {
+          state.soundEnabled = !state.soundEnabled;
+          e.currentTarget.classList.toggle("active", state.soundEnabled);
+        });
+
+        // 시점 프리셋
+        document.querySelectorAll("[data-cam]").forEach((btn) => {
+          btn.addEventListener("click", () => setCameraPreset(btn.dataset.cam));
+        });
+
+        // 조명 각도 & 종이 간격 슬라이더
+        document.getElementById("lightSlider").addEventListener("input", (e) => {
+          state.lightAngle = parseFloat(e.target.value) || 0;
+          updateLightPosition();
+        });
+        document.getElementById("spacingSlider").addEventListener("input", (e) => {
+          state.layerSpacing = parseFloat(e.target.value) || 0.022;
+          markAllPagesDirty();
+        });
+
+        // 모바일 기능 팝오버
+        const setControlsOpen = (open) => {
+          if (!footerDockEl || !btnToggleControlsEl) return;
+          footerDockEl.classList.toggle("controls-open", open);
+          btnToggleControlsEl.classList.toggle("active", open);
+          btnToggleControlsEl.setAttribute("aria-expanded", String(open));
+        };
+        if (btnToggleControlsEl) {
+          btnToggleControlsEl.addEventListener("click", () => {
+            setControlsOpen(!footerDockEl.classList.contains("controls-open"));
+          });
+        }
+        if (btnCloseControlsEl) {
+          btnCloseControlsEl.addEventListener("click", () => setControlsOpen(false));
+        }
+
+        // 키보드 단축키
+        window.addEventListener("keydown", (e) => {
+          if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+          if (e.key === "ArrowRight") {
+            stopAutoPlay();
+            setPage(state.targetPage + 1, true);
+          } else if (e.key === "ArrowLeft") {
+            stopAutoPlay();
+            setPage(state.targetPage - 1, true);
+          } else if (e.key === " ") {
+            e.preventDefault();
+            toggleAutoPlay();
+          } else if (e.key === "Escape") {
+            setControlsOpen(false);
+          }
+        });
+
+        // 마우스 드래그 회전 & 클릭 넘김
+        container.addEventListener("mousedown", (e) => {
+          state.isDragging = true;
+          state.dragDist = 0;
+          state.lastX = e.clientX;
+          state.lastY = e.clientY;
+        });
+        window.addEventListener("mousemove", (e) => {
+          if (!state.isDragging) return;
+          const dx = e.clientX - state.lastX;
+          const dy = e.clientY - state.lastY;
+          state.dragDist += Math.hypot(dx, dy);
+          state.lastX = e.clientX;
+          state.lastY = e.clientY;
+          state.targetCamTheta -= dx * 0.0065;
+          state.targetCamPhi = Math.max(0.08, Math.min(1.42, state.targetCamPhi - dy * 0.006));
+        });
+        window.addEventListener("mouseup", (e) => {
+          if (!state.isDragging) return;
+          if (state.dragDist < 8) handleCanvasTap(e.clientX, e.clientY);
+          state.isDragging = false;
+        });
+
+        container.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          state.targetCamRadius = Math.max(3.6, Math.min(24.0, state.targetCamRadius + e.deltaY * 0.005));
+        }, { passive: false });
+
+        // 터치 회전 및 핀치 줌
+        container.addEventListener("touchstart", (e) => {
+          if (e.touches.length === 1) {
+            state.isDragging = true;
+            state.dragDist = 0;
+            state.lastX = e.touches[0].clientX;
+            state.lastY = e.touches[0].clientY;
+            state.pinchDist = 0;
+          } else if (e.touches.length === 2) {
+            state.isDragging = false;
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            state.pinchDist = Math.hypot(dx, dy);
+          }
+        }, { passive: true });
+
+        container.addEventListener("touchmove", (e) => {
+          if (e.touches.length === 1 && state.isDragging) {
+            const dx = e.touches[0].clientX - state.lastX;
+            const dy = e.touches[0].clientY - state.lastY;
+            state.dragDist += Math.hypot(dx, dy);
+            state.lastX = e.touches[0].clientX;
+            state.lastY = e.touches[0].clientY;
+            state.targetCamTheta -= dx * 0.007;
+            state.targetCamPhi = Math.max(0.08, Math.min(1.42, state.targetCamPhi - dy * 0.0065));
+          } else if (e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const dist = Math.hypot(dx, dy);
+            if (state.pinchDist > 0) {
+              const delta = state.pinchDist - dist;
+              state.targetCamRadius = Math.max(3.6, Math.min(24.0, state.targetCamRadius + delta * 0.015));
+            }
+            state.pinchDist = dist;
+          }
+        }, { passive: true });
+
+        container.addEventListener("touchend", (e) => {
+          if (state.isDragging && state.dragDist < 10 && e.changedTouches.length === 1) {
+            handleCanvasTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+          }
+          if (e.touches.length < 2) state.pinchDist = 0;
+          state.isDragging = false;
+        }, { passive: true });
+
+        let resizeTimer = null;
+        const onResize = () => {
+          scheduleSafeLayout(false);
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => scheduleSafeLayout(false), 160);
+        };
+        window.addEventListener("resize", onResize);
+        window.addEventListener("orientationchange", onResize);
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => scheduleSafeLayout(false));
+          if (headerEl) ro.observe(headerEl);
+          if (footerEl) ro.observe(footerEl);
+        }
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready
+            .then(() => {
+              if (pages.length === NUM_PAGES) buildThemePages(state.theme, false);
+              scheduleSafeLayout(false);
+            })
+            .catch(() => {});
+        }
+      }
+
+      // =======================================================================
+      // 12. ANIMATION LOOP
+      // =======================================================================
+      let lastTime = 0;
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = lastTime ? Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000)) : 0.016;
+        lastTime = now;
+
+        const step = dt / FLIP_DURATION;
+        for (let i = 0; i < pages.length; i++) {
+          const pObj = pages[i];
+          const target = i < state.targetPage ? 1 : 0;
+          if (Math.abs(pObj.progress - target) > 0.0001) {
+            pObj.progress = pObj.progress < target
+              ? Math.min(target, pObj.progress + step)
+              : Math.max(target, pObj.progress - step);
+            updatePageGeometry(pObj, i);
+          } else if (pObj.dirty) {
+            pObj.progress = target;
+            updatePageGeometry(pObj, i);
+          }
+        }
+
+        if (camera && state.lookAt && state.targetLookAt) {
+          const damp = 1 - Math.exp(-dt * 8.5);
+          state.camTheta += (state.targetCamTheta - state.camTheta) * damp;
+          state.camPhi += (state.targetCamPhi - state.camPhi) * damp;
+          state.camRadius += (state.targetCamRadius - state.camRadius) * damp;
+          state.lookAt.lerp(state.targetLookAt, damp);
+
+          const sinP = Math.sin(state.camPhi);
+          camera.position.set(
+            state.lookAt.x + state.camRadius * sinP * Math.sin(state.camTheta),
+            state.lookAt.y + state.camRadius * Math.cos(state.camPhi),
+            state.lookAt.z + state.camRadius * sinP * Math.cos(state.camTheta)
+          );
+          camera.lookAt(state.lookAt);
+        }
+
+        if (renderer && scene && camera) renderer.render(scene, camera);
+      }
+
+      // =======================================================================
+      // 13. SAFE BOOTSTRAP
+      // =======================================================================
+      function boot() {
+        if (typeof THREE === "undefined") {
+          showToast("3D 엔진(Three.js)을 불러오지 못했습니다. 네트워크 연결을 확인한 뒤 새로고침해 주세요.", 0);
+          return;
+        }
+        try {
+          initScene();
+          bindEvents();
+          requestAnimationFrame(animate);
+        } catch (err) {
+          showToast("초기화 중 오류가 발생했습니다: " + (err && err.message ? err.message : "WebGL을 확인해 주세요."), 0);
+          console.error(err);
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>

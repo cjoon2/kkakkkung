@@ -1,0 +1,3677 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>세계 건축 10대 팝업북 (위로 넘기는 키리가미)</title>
+
+  <!-- Fonts: Inter + Cormorant Garamond + Noto Serif KR (with safe system fallbacks) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Inter:wght@400;500;600;700&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    /* ============================================================
+       1. DESIGN TOKENS & MOOD-ADAPTIVE GLASSMORPHISM
+       ============================================================ */
+    :root {
+      --glass-bg: rgba(252, 248, 240, 0.80);
+      --glass-border: rgba(78, 62, 46, 0.16);
+      --glass-text: #2a2118;
+      --glass-sub: rgba(42, 33, 24, 0.68);
+      --accent: #6c4c30;
+      --accent-ink: #fffaf2;
+      --slider-track: rgba(78, 62, 46, 0.22);
+    }
+
+    body.mood-morning {
+      --glass-bg: rgba(252, 248, 240, 0.80);
+      --glass-border: rgba(78, 62, 46, 0.16);
+      --glass-text: #2a2118;
+      --glass-sub: rgba(42, 33, 24, 0.68);
+      --accent: #6c4c30;
+      --accent-ink: #fffaf2;
+      --slider-track: rgba(78, 62, 46, 0.22);
+    }
+
+    body.mood-sunset {
+      --glass-bg: rgba(253, 240, 227, 0.80);
+      --glass-border: rgba(114, 52, 30, 0.20);
+      --glass-text: #381c14;
+      --glass-sub: rgba(56, 28, 20, 0.72);
+      --accent: #9a4428;
+      --accent-ink: #fff7ef;
+      --slider-track: rgba(114, 52, 30, 0.26);
+    }
+
+    body.mood-night {
+      --glass-bg: rgba(18, 27, 44, 0.80);
+      --glass-border: rgba(186, 206, 238, 0.22);
+      --glass-text: #eef3fb;
+      --glass-sub: rgba(226, 236, 250, 0.72);
+      --accent: #d9a959;
+      --accent-ink: #131c2e;
+      --slider-track: rgba(186, 206, 238, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      color: var(--glass-text);
+      background: #dcd4c6;
+      transition: background 0.55s ease, color 0.4s ease;
+    }
+
+    .font-display {
+      font-family: "Noto Serif KR", "Cormorant Garamond", Georgia, serif;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+      z-index: 1;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .glass-panel {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--glass-text);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 10px 30px rgba(24, 18, 12, 0.14);
+      transition: background 0.4s ease, border-color 0.4s ease, color 0.4s ease;
+    }
+
+    .glass-btn {
+      transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+      cursor: pointer;
+    }
+
+    .glass-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    .glass-btn:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+
+    .glass-btn:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .glass-btn.is-active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    }
+
+    .swatch-btn {
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    }
+
+    .swatch-btn.is-active {
+      transform: scale(1.12);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--glass-bg), 0 0 0 4px var(--accent);
+    }
+
+    .drawer-panel {
+      transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s ease;
+      transform-origin: top right;
+    }
+
+    .drawer-panel.is-closed {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-8px) scale(0.96);
+    }
+
+    /* Custom Range Sliders */
+    .fold-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--slider-track);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .fold-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid var(--glass-bg);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+
+    .fold-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    .fold-slider::-moz-range-thumb {
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2.5px solid var(--glass-bg);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+    }
+
+    /* Page Indicator Dots */
+    .page-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: currentColor;
+      opacity: 0.24;
+      transition: all 0.26s ease;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+    }
+
+    .page-dot:hover {
+      opacity: 0.6;
+      transform: scale(1.25);
+    }
+
+    .page-dot.is-active {
+      width: 20px;
+      opacity: 1;
+      background: var(--accent);
+    }
+
+    /* Catalog card subtle hover */
+    .catalog-item {
+      border: 1px solid var(--glass-border);
+      transition: transform 0.14s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .catalog-item:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .catalog-item.is-active {
+      background: var(--accent);
+      color: var(--accent-ink);
+      border-color: transparent;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    }
+
+    .catalog-item.is-active .cat-sub {
+      opacity: 0.85;
+    }
+
+    /* Flip badge animation */
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 0.72; }
+      50% { opacity: 1; }
+    }
+
+    .flip-indicator {
+      animation: subtlePulse 0.9s ease-in-out infinite;
+    }
+
+    @media (max-height: 560px) {
+      .hide-short {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body class="mood-morning">
+
+  <!-- ============================================================
+       1. THREE.JS 3D POP-UP CANVAS
+       ============================================================ -->
+  <div id="canvas-container" aria-label="세계 건축 10대 3D 팝업북 뷰포트"></div>
+
+  <!-- Error Fallback Modal (Zero alert()/confirm()) -->
+  <div id="error-box" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-900/55 backdrop-blur-sm">
+    <div class="glass-panel rounded-2xl p-6 max-w-sm w-full text-center space-y-3">
+      <div class="text-2xl">📄</div>
+      <h2 class="font-display text-lg font-bold">미리보기를 불러오지 못했습니다</h2>
+      <p id="error-message" class="text-xs opacity-80 leading-relaxed">
+        WebGL 또는 3D 엔진 초기화 중 문제가 발생했습니다.
+      </p>
+      <button id="btn-retry" type="button" class="glass-btn is-active px-5 py-2.5 rounded-full text-xs font-semibold">
+        다시 시도
+      </button>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       2. TOP BAR (ACTIVE LANDMARK BADGE & UTILITIES)
+       ============================================================ -->
+  <header class="fixed top-0 left-0 right-0 z-20 flex items-start justify-between gap-2 p-2.5 sm:p-4 pointer-events-none">
+    <!-- Active Landmark Title Card -->
+    <div class="glass-panel rounded-2xl px-3.5 py-2 sm:py-2.5 pointer-events-auto max-w-[62vw] sm:max-w-[390px]">
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span class="inline-block w-2 h-2 rounded-full" style="background: var(--accent);"></span>
+        <span id="hud-page-tag" class="text-[10px] font-bold tracking-wider uppercase font-mono opacity-80">SCENE 01 / 10</span>
+        <span class="text-[10px] opacity-40">·</span>
+        <span id="hud-year" class="text-[10px] font-semibold opacity-65">1653년 완공</span>
+        <span id="hud-flip-badge" class="hidden flip-indicator text-[9.5px] font-bold px-1.5 py-0.5 rounded-full ml-0.5" style="background: var(--accent); color: var(--accent-ink);">책장 넘기는 중</span>
+      </div>
+      <h1 class="font-display text-base sm:text-xl font-bold tracking-tight leading-tight mt-0.5 truncate">
+        <span id="hud-title-ko">타지마할</span>
+        <span id="hud-title-en" class="text-xs sm:text-sm font-normal opacity-60 font-sans ml-1 hidden sm:inline">Taj Mahal</span>
+      </h1>
+      <p id="hud-location" class="text-[10.5px] opacity-65 hide-short truncate">아그라, 인도 · 6단 평행 접힘 · 코튼지 입체 질감</p>
+    </div>
+
+    <!-- Top Right Utilities -->
+    <div class="flex items-center gap-1.5 pointer-events-auto">
+      <button id="btn-catalog-toggle" type="button" class="glass-panel glass-btn px-2.5 sm:px-3 h-10 rounded-full flex items-center gap-1.5 text-xs font-semibold" title="10대 건축물 목차" aria-label="10대 건축물 목차">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/>
+          <rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/>
+          <rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+        <span class="hidden sm:inline">목차 (10)</span>
+      </button>
+
+      <button id="btn-info-toggle" type="button" class="glass-panel glass-btn w-10 h-10 rounded-full flex items-center justify-center" title="건축물 해설 및 조작 안내" aria-label="건축물 해설 및 조작 안내">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 16v-4"/>
+          <path d="M12 8h.01"/>
+        </svg>
+      </button>
+
+      <button id="btn-sound-toggle" type="button" class="glass-panel glass-btn w-10 h-10 rounded-full flex items-center justify-center" title="종이 효과음 켜기/끄기" aria-label="종이 효과음 켜기/끄기">
+        <svg id="icon-sound-on" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+        </svg>
+        <svg id="icon-sound-off" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+          <line x1="23" y1="9" x2="17" y2="15"/>
+          <line x1="17" y1="9" x2="23" y2="15"/>
+        </svg>
+      </button>
+
+      <button id="btn-style-toggle" type="button" class="glass-panel glass-btn px-2.5 sm:px-3 h-10 rounded-full flex items-center gap-1.5 text-xs font-semibold" title="종이 질감, 조명 및 표지" aria-label="종이 질감, 조명 및 표지">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+        <span class="hidden sm:inline">질감 · 조명</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       3. 10-SCENE CATALOG DRAWER (JUMP TO ANY LANDMARK)
+       ============================================================ -->
+  <div id="catalog-drawer" class="drawer-panel is-closed fixed top-[4.5rem] sm:top-[5.2rem] right-2.5 sm:right-4 z-30 w-[calc(100%-1.25rem)] max-w-[360px] max-h-[calc(100vh-11rem)] overflow-y-auto">
+    <div class="glass-panel rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-xs font-bold tracking-wide">세계 건축 10장면 목차</h2>
+          <p class="text-[10px] opacity-60 mt-0.5">전부 저작권 만료 공개 문화유산(1900년 이전)</p>
+        </div>
+        <button id="btn-catalog-close" type="button" class="w-7 h-7 rounded-full flex items-center justify-center hover:bg-black/10 text-base leading-none" aria-label="닫기">&times;</button>
+      </div>
+      <div id="catalog-grid" class="grid grid-cols-2 gap-1.5">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       4. ARCHITECTURAL INFO & GUIDE DRAWER
+       ============================================================ -->
+  <div id="info-drawer" class="drawer-panel is-closed fixed top-[4.5rem] sm:top-[5.2rem] right-2.5 sm:right-4 z-30 w-[calc(100%-1.25rem)] max-w-[318px]">
+    <div class="glass-panel rounded-2xl p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold tracking-wide">건축물 해설 · 구조 안내</span>
+        <button id="btn-info-close" type="button" class="w-7 h-7 rounded-full flex items-center justify-center hover:bg-black/10 text-base leading-none" aria-label="닫기">&times;</button>
+      </div>
+      <div class="p-2.5 rounded-xl bg-black/5 space-y-1">
+        <p id="info-landmark-name" class="font-display text-sm font-bold">01. 타지마할</p>
+        <p id="info-landmark-story" class="text-xs opacity-85 leading-relaxed">
+          무굴 제국 샤 자한이 왕비를 추모하며 세운 백대리석 영묘로, 완벽한 좌우 대칭 양파 돔과 네 개의 첨탑이 물결에 비칩니다.
+        </p>
+      </div>
+      <ul class="text-[11px] opacity-80 space-y-1 list-disc pl-4 leading-relaxed">
+        <li>하단 <strong>다음/이전</strong> 버튼 또는 키보드 <strong>←/→ · ↑/↓</strong> 키로 책장을 위로 넘깁니다.</li>
+        <li>마우스 드래그/터치로 자유롭게 3D 회전, 휠/핀치로 확대·축소할 수 있습니다.</li>
+        <li>위/아래 <strong>종이 묶음 두께</strong>가 현재 장면 번호에 따라 실제 책처럼 달라집니다.</li>
+        <li>10곳 모두 <strong>1900년 이전 공개 유산</strong> 비례만 참고한 오리지널 키리가미 도안입니다.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       5. TEXTURE, LIGHTING & COVER CUSTOMIZATION DRAWER
+       ============================================================ -->
+  <div id="style-drawer" class="drawer-panel is-closed fixed top-[4.5rem] sm:top-[5.2rem] right-2.5 sm:right-4 z-30 w-[calc(100%-1.25rem)] max-w-[308px] max-h-[calc(100vh-11rem)] overflow-y-auto">
+    <div class="glass-panel rounded-2xl p-4 space-y-3.5">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-bold tracking-wide">종이 질감 · 조명 · 표지</span>
+        <button id="btn-style-close" type="button" class="w-7 h-7 rounded-full flex items-center justify-center hover:bg-black/10 text-base leading-none" aria-label="닫기">&times;</button>
+      </div>
+
+      <!-- Lighting Moods -->
+      <div class="space-y-1.5">
+        <p class="text-[10.5px] font-semibold opacity-65">조명 분위기</p>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-mood="morning" class="mood-btn glass-btn is-active px-2 py-2 rounded-xl border border-current/15 text-[11px] font-semibold flex flex-col items-center gap-0.5">
+            <span>☀️</span>
+            <span>아침 햇살</span>
+          </button>
+          <button type="button" data-mood="sunset" class="mood-btn glass-btn px-2 py-2 rounded-xl border border-current/15 text-[11px] font-semibold flex flex-col items-center gap-0.5">
+            <span>🌇</span>
+            <span>석양 노을</span>
+          </button>
+          <button type="button" data-mood="night" class="mood-btn glass-btn px-2 py-2 rounded-xl border border-current/15 text-[11px] font-semibold flex flex-col items-center gap-0.5">
+            <span>🌙</span>
+            <span>달빛 야경</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Cover Paper Colors -->
+      <div class="space-y-1.5">
+        <p class="text-[10.5px] font-semibold opacity-65">표지 하드커버 컬러</p>
+        <div class="flex items-center gap-3 pt-0.5">
+          <button type="button" data-cover="slate" class="swatch-btn is-active w-8 h-8 rounded-full transition-transform" style="background: linear-gradient(135deg, #4b5563, #2b323b);" title="마블 슬레이트" aria-label="마블 슬레이트"></button>
+          <button type="button" data-cover="burgundy" class="swatch-btn w-8 h-8 rounded-full transition-transform" style="background: linear-gradient(135deg, #743038, #441a20);" title="모굴 버건디" aria-label="모굴 버건디"></button>
+          <button type="button" data-cover="terracotta" class="swatch-btn w-8 h-8 rounded-full transition-transform" style="background: linear-gradient(135deg, #a65c40, #6d3623);" title="아그라 테라코타" aria-label="아그라 테라코타"></button>
+          <span id="cover-label" class="text-[11.5px] opacity-75 ml-1">마블 슬레이트</span>
+        </div>
+      </div>
+
+      <!-- Paper Stock & Texture Tone -->
+      <div class="space-y-1.5 pt-2 border-t border-black/10">
+        <p class="text-[10.5px] font-semibold opacity-65">종이 질감 톤 (전체 10장 공통 적용)</p>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button type="button" data-tone="ivory" class="paper-tone-btn glass-btn is-active px-2 py-2 rounded-xl border border-current/15 text-[10.5px] font-semibold flex flex-col items-center gap-1">
+            <span class="w-4 h-4 rounded-full border border-black/15" style="background: linear-gradient(135deg, #f3ebdc, #cbb89d);"></span>
+            <span>코튼 아이보리</span>
+          </button>
+          <button type="button" data-tone="kraft" class="paper-tone-btn glass-btn px-2 py-2 rounded-xl border border-current/15 text-[10.5px] font-semibold flex flex-col items-center gap-1">
+            <span class="w-4 h-4 rounded-full border border-black/20" style="background: linear-gradient(135deg, #d7bc97, #8b6643);"></span>
+            <span>크라프트</span>
+          </button>
+          <button type="button" data-tone="white" class="paper-tone-btn glass-btn px-2 py-2 rounded-xl border border-current/15 text-[10.5px] font-semibold flex flex-col items-center gap-1">
+            <span class="w-4 h-4 rounded-full border border-black/15" style="background: linear-gradient(135deg, #ffffff, #d9d5cd);"></span>
+            <span>순백 화이트</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Paper Tooth / Relief Depth Slider -->
+      <div class="space-y-1">
+        <div class="flex items-center justify-between text-[10.5px] font-semibold opacity-70">
+          <span>종이 요철 깊이</span>
+          <span id="grain-readout" class="font-mono tabular-nums">115%</span>
+        </div>
+        <input id="grain-slider" class="fold-slider" type="range" min="0.2" max="2.0" step="0.05" value="1.15" aria-label="종이 질감 요철 깊이 조절" />
+      </div>
+
+      <!-- Camera Angle Presets -->
+      <div class="space-y-1.5 pt-2 border-t border-black/10">
+        <p class="text-[10.5px] font-semibold opacity-65">카메라 시점</p>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button type="button" data-view="front" class="view-btn glass-btn px-1 py-1.5 rounded-lg border border-current/15 text-[11px] font-semibold">정면</button>
+          <button type="button" data-view="hero" class="view-btn glass-btn is-active px-1 py-1.5 rounded-lg border border-current/15 text-[11px] font-semibold">비스듬히</button>
+          <button type="button" data-view="side" class="view-btn glass-btn px-1 py-1.5 rounded-lg border border-current/15 text-[11px] font-semibold">측면</button>
+          <button type="button" data-view="top" class="view-btn glass-btn px-1 py-1.5 rounded-lg border border-current/15 text-[11px] font-semibold">위에서</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       6. BOTTOM FLOATING CONTROL DOCK (PAGE FLIP + FOLD ANGLE)
+       ============================================================ -->
+  <footer class="fixed bottom-0 left-0 right-0 z-20 flex justify-center p-2.5 sm:p-4 pointer-events-none">
+    <div class="glass-panel rounded-2xl px-3 py-2.5 sm:px-5 sm:py-3 w-full max-w-[600px] pointer-events-auto space-y-2.5">
+
+      <!-- Row 1: Upward Page Turn Navigation & 10-Dot Progress Strip -->
+      <div class="flex items-center justify-between gap-2">
+        <button id="btn-prev-page" type="button" class="glass-btn px-3 py-2 rounded-xl border border-current/15 text-[11.5px] font-semibold flex items-center gap-1 whitespace-nowrap" aria-label="이전 장면으로 내리기">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M19 12l-7 7-7-7"/>
+          </svg>
+          <span>이전 장</span>
+        </button>
+
+        <div id="page-dots" class="flex items-center justify-center gap-1 sm:gap-1.5 flex-wrap px-1" aria-label="장면 이동 버튼">
+          <!-- 10 dots populated dynamically -->
+        </div>
+
+        <button id="btn-next-page" type="button" class="glass-btn is-active px-3.5 py-2 rounded-xl text-[11.5px] font-bold flex items-center gap-1 whitespace-nowrap" aria-label="다음 장면으로 위로 넘기기">
+          <span>위로 넘기기</span>
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5M5 12l7-7 7 7"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Row 2: Fold Angle Slider & Quick Actions -->
+      <div class="flex items-center gap-2.5 pt-2 border-t border-black/10">
+        <span class="text-[10.5px] font-semibold opacity-70 whitespace-nowrap">각도</span>
+        <input id="fold-slider" class="fold-slider" type="range" min="0" max="115" step="0.5" value="90" aria-label="팝업북 열림 각도 조절" />
+        <span id="fold-readout" class="text-[11px] font-bold font-mono tabular-nums w-9 text-right">90°</span>
+      </div>
+
+      <div class="flex items-center justify-between gap-1.5 flex-wrap">
+        <div class="flex items-center gap-1 flex-wrap">
+          <button id="btn-close-book" type="button" class="glass-btn px-2.5 py-1 rounded-full border border-current/15 text-[10.5px] font-semibold">접기 0°</button>
+          <button id="btn-open-book" type="button" class="glass-btn is-active px-2.5 py-1 rounded-full border border-current/15 text-[10.5px] font-semibold">팝업 90°</button>
+          <button id="btn-wide-book" type="button" class="glass-btn px-2.5 py-1 rounded-full border border-current/15 text-[10.5px] font-semibold">활짝 115°</button>
+          <button id="btn-auto-tour" type="button" class="glass-btn px-2.5 py-1 rounded-full border border-current/15 text-[10.5px] font-semibold flex items-center gap-1">
+            <span id="auto-dot" class="w-1.5 h-1.5 rounded-full bg-current opacity-50"></span>
+            <span id="auto-label">자동 넘김</span>
+          </button>
+        </div>
+
+        <button id="btn-side-quick" type="button" class="glass-btn px-2.5 py-1 rounded-full border border-current/15 text-[10.5px] font-semibold hidden sm:inline-flex items-center" title="측면 접힘 구조 보기">
+          측면 보기
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============================================================
+       7. 3D UPWARD-FLIPPING 10-SCENE POP-UP ENGINE (THREE.JS r128)
+       ============================================================ -->
+  <script>
+    (function () {
+      "use strict";
+
+      // ----------------------------------------------------------
+      // 7.1 GLOBAL BOOK DIMENSIONS (STRICT PARALLEL-FOLD MATH)
+      // ----------------------------------------------------------
+      const PAGE_W = 13.6;  // x from -6.8 to +6.8
+      const PAGE_H = 9.6;   // upright wall page height
+      const BASE_D = 10.2;  // floor page depth (z from 0 to +10.2)
+      const COVER_PAD_X = 0.52;
+      const COVER_PAD_Y = 0.48;
+      const COVER_THICK = 0.18;
+      const TOTAL_PAGES = 10;
+      const STACK_SHEET_H = 0.042; // visible thickness per stacked page
+
+      // ----------------------------------------------------------
+      // 7.2 SAFE ERROR MODAL (NEVER alert/confirm)
+      // ----------------------------------------------------------
+      function showErrorBox(msg) {
+        const box = document.getElementById("error-box");
+        const msgEl = document.getElementById("error-message");
+        if (msgEl) msgEl.textContent = msg;
+        if (box) box.classList.remove("hidden");
+      }
+
+      // ----------------------------------------------------------
+      // 7.3 WEB AUDIO API PAPER RUSTLE & PAGE-TURN SOUND ENGINE
+      // ----------------------------------------------------------
+      class PaperSoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.noiseBuffer = null;
+          this.enabled = true;
+          this.lastRustleTime = 0;
+        }
+
+        ensure() {
+          if (!this.enabled) return false;
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (!AudioCtx) return false;
+              this.ctx = new AudioCtx();
+              const length = Math.floor(this.ctx.sampleRate * 1.4);
+              const buf = this.ctx.createBuffer(1, length, this.ctx.sampleRate);
+              const data = buf.getChannelData(0);
+              for (let i = 0; i < length; i++) {
+                data[i] = (Math.random() * 2 - 1) * 0.65;
+              }
+              this.noiseBuffer = buf;
+            }
+            if (this.ctx.state === "suspended") {
+              this.ctx.resume().catch(function () {});
+            }
+            return true;
+          } catch (_) {
+            return false;
+          }
+        }
+
+        rustle(speed) {
+          if (!this.enabled || !this.ensure() || !this.noiseBuffer) return;
+          const nowMs = performance.now();
+          if (nowMs - this.lastRustleTime < 46) return;
+          this.lastRustleTime = nowMs;
+
+          try {
+            const clamped = Math.min(1, Math.max(0.08, speed / 95));
+            const t = this.ctx.currentTime;
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = "bandpass";
+            filter.frequency.setValueAtTime(920 + clamped * 1350, t);
+            filter.Q.setValueAtTime(2.0, t);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.0008, t);
+            gain.gain.linearRampToValueAtTime(0.02 + clamped * 0.036, t + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.085);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start(t, Math.random() * 0.6, 0.095);
+          } catch (_) {}
+        }
+
+        pageTurnSwoosh(direction) {
+          if (!this.enabled || !this.ensure() || !this.noiseBuffer) return;
+          try {
+            const t = this.ctx.currentTime;
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = "bandpass";
+            const startFreq = direction > 0 ? 480 : 1280;
+            const midFreq = direction > 0 ? 1680 : 620;
+            filter.frequency.setValueAtTime(startFreq, t);
+            filter.frequency.exponentialRampToValueAtTime(midFreq, t + 0.24);
+            filter.frequency.exponentialRampToValueAtTime(380, t + 0.56);
+            filter.Q.setValueAtTime(1.4, t);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.095, t + 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.58);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start(t, 0.05, 0.62);
+          } catch (_) {}
+        }
+
+        tap() {
+          if (!this.enabled || !this.ensure() || !this.noiseBuffer) return;
+          try {
+            const t = this.ctx.currentTime;
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = "highpass";
+            filter.frequency.setValueAtTime(1350, t);
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.001, t);
+            gain.gain.linearRampToValueAtTime(0.036, t + 0.006);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.048);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.ctx.destination);
+            src.start(t, 0.1, 0.055);
+          } catch (_) {}
+        }
+      }
+
+      const audio = new PaperSoundEngine();
+
+      // ----------------------------------------------------------
+      // 7.4 PROCEDURAL COTTON PAPER, COVER & DESK TEXTURES
+      // ----------------------------------------------------------
+      function createCottonPaperTextures() {
+        const size = 512;
+        const colorCanvas = document.createElement("canvas");
+        colorCanvas.width = size;
+        colorCanvas.height = size;
+        const cCtx = colorCanvas.getContext("2d");
+
+        const bumpCanvas = document.createElement("canvas");
+        bumpCanvas.width = size;
+        bumpCanvas.height = size;
+        const bCtx = bumpCanvas.getContext("2d");
+
+        const roughCanvas = document.createElement("canvas");
+        roughCanvas.width = size;
+        roughCanvas.height = size;
+        const rCtx = roughCanvas.getContext("2d");
+
+        cCtx.fillStyle = "#ece7dd";
+        cCtx.fillRect(0, 0, size, size);
+        bCtx.fillStyle = "#808080";
+        bCtx.fillRect(0, 0, size, size);
+        rCtx.fillStyle = "#e4e4e4";
+        rCtx.fillRect(0, 0, size, size);
+
+        // Organic pulp blotches (tile-safe)
+        for (let i = 0; i < 42; i++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          const rad = 34 + Math.random() * 88;
+          const isWarm = Math.random() > 0.45;
+          const colA = isWarm ? "rgba(182, 166, 142, 0.09)" : "rgba(255, 252, 246, 0.11)";
+          const bVal = isWarm ? "rgba(94, 94, 94, 0.12)" : "rgba(162, 162, 162, 0.10)";
+          for (let ox = -1; ox <= 1; ox++) {
+            for (let oy = -1; oy <= 1; oy++) {
+              const cx = x + ox * size;
+              const cy = y + oy * size;
+              if (cx + rad < 0 || cx - rad > size || cy + rad < 0 || cy - rad > size) continue;
+              const g = cCtx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+              g.addColorStop(0, colA);
+              g.addColorStop(1, "rgba(0,0,0,0)");
+              cCtx.fillStyle = g;
+              cCtx.beginPath();
+              cCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+              cCtx.fill();
+
+              const bg = bCtx.createRadialGradient(cx, cy, 4, cx, cy, rad);
+              bg.addColorStop(0, bVal);
+              bg.addColorStop(1, "rgba(128,128,128,0)");
+              bCtx.fillStyle = bg;
+              bCtx.beginPath();
+              bCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+              bCtx.fill();
+            }
+          }
+        }
+
+        // Fine laid-paper horizontal ribs & chain lines
+        for (let y = 0; y < size; y += 4) {
+          cCtx.fillStyle = "rgba(130, 114, 92, 0.048)";
+          cCtx.fillRect(0, y, size, 1.3);
+          cCtx.fillStyle = "rgba(255, 253, 249, 0.065)";
+          cCtx.fillRect(0, y + 1.5, size, 1.1);
+          bCtx.fillStyle = "rgba(102, 102, 102, 0.34)";
+          bCtx.fillRect(0, y, size, 1.4);
+          bCtx.fillStyle = "rgba(156, 156, 156, 0.30)";
+          bCtx.fillRect(0, y + 1.8, size, 1.3);
+          rCtx.fillStyle = "rgba(250, 250, 250, 0.38)";
+          rCtx.fillRect(0, y, size, 1.5);
+        }
+        for (let x = 32; x < size; x += 64) {
+          cCtx.fillStyle = "rgba(138, 122, 98, 0.045)";
+          cCtx.fillRect(x, 0, 1.2, size);
+          bCtx.fillStyle = "rgba(92, 92, 92, 0.25)";
+          bCtx.fillRect(x, 0, 1.2, size);
+        }
+
+        // Cold-press dimples & mineral rag grain
+        for (let i = 0; i < 8800; i++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          const w = 1 + Math.random() * 2.1;
+          const h = 1 + Math.random() * 2.1;
+          if (Math.random() > 0.44) {
+            const v = 165 + Math.floor(Math.random() * 48);
+            cCtx.fillStyle = "rgba(" + v + "," + (v - 10) + "," + (v - 22) + ",0.22)";
+            const bv = 72 + Math.floor(Math.random() * 44);
+            bCtx.fillStyle = "rgba(" + bv + "," + bv + "," + bv + ",0.55)";
+            rCtx.fillStyle = "rgba(255,255,255,0.45)";
+          } else {
+            cCtx.fillStyle = "rgba(255,253,248,0.28)";
+            const bv = 152 + Math.floor(Math.random() * 58);
+            bCtx.fillStyle = "rgba(" + bv + "," + bv + "," + bv + ",0.48)";
+            rCtx.fillStyle = "rgba(205,205,205,0.38)";
+          }
+          cCtx.fillRect(x, y, w, h);
+          bCtx.fillRect(x, y, w, h);
+          rCtx.fillRect(x, y, w, h);
+        }
+
+        // Tactile curved cotton rag fibers
+        cCtx.lineCap = "round";
+        bCtx.lineCap = "round";
+        for (let i = 0; i < 500; i++) {
+          const x = Math.random() * size;
+          const y = Math.random() * size;
+          const ang = Math.random() * Math.PI * 2;
+          const len = 7 + Math.random() * 22;
+          const bend = (Math.random() - 0.5) * 8;
+          const ex = x + Math.cos(ang) * len;
+          const ey = y + Math.sin(ang) * len;
+          const cx = (x + ex) / 2 - Math.sin(ang) * bend;
+          const cy = (y + ey) / 2 + Math.cos(ang) * bend;
+          const isDark = Math.random() > 0.42;
+
+          cCtx.lineWidth = 0.65 + Math.random() * 0.7;
+          cCtx.strokeStyle = isDark ? "rgba(146, 126, 98, 0.28)" : "rgba(255, 253, 248, 0.42)";
+          cCtx.beginPath();
+          cCtx.moveTo(x, y);
+          cCtx.quadraticCurveTo(cx, cy, ex, ey);
+          cCtx.stroke();
+
+          bCtx.lineWidth = 0.8 + Math.random() * 0.6;
+          bCtx.strokeStyle = isDark ? "rgba(86, 86, 86, 0.34)" : "rgba(196, 196, 196, 0.38)";
+          bCtx.beginPath();
+          bCtx.moveTo(x, y);
+          bCtx.quadraticCurveTo(cx, cy, ex, ey);
+          bCtx.stroke();
+        }
+
+        const colorTex = new THREE.CanvasTexture(colorCanvas);
+        colorTex.wrapS = colorTex.wrapT = THREE.RepeatWrapping;
+        colorTex.repeat.set(0.26, 0.26);
+
+        const bumpTex = new THREE.CanvasTexture(bumpCanvas);
+        bumpTex.wrapS = bumpTex.wrapT = THREE.RepeatWrapping;
+        bumpTex.repeat.set(0.26, 0.26);
+
+        const roughTex = new THREE.CanvasTexture(roughCanvas);
+        roughTex.wrapS = roughTex.wrapT = THREE.RepeatWrapping;
+        roughTex.repeat.set(0.26, 0.26);
+
+        return { colorTex: colorTex, bumpTex: bumpTex, roughTex: roughTex };
+      }
+
+      // Soft woven bookcloth texture for hardcover boards
+      function createClothCoverTexture(baseHex, accentHex, labelText) {
+        const w = 512, h = 384;
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = baseHex;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let y = 0; y < h; y += 3) {
+          ctx.fillStyle = "rgba(255,255,255,0.035)";
+          ctx.fillRect(0, y, w, 1);
+        }
+        for (let x = 0; x < w; x += 3) {
+          ctx.fillStyle = "rgba(0,0,0,0.045)";
+          ctx.fillRect(x, 0, 1, h);
+        }
+
+        const g = ctx.createRadialGradient(w / 2, h / 2, 60, w / 2, h / 2, w * 0.62);
+        g.addColorStop(0, "rgba(255,255,255,0.05)");
+        g.addColorStop(1, "rgba(0,0,0,0.24)");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        if (labelText) {
+          ctx.strokeStyle = accentHex;
+          ctx.globalAlpha = 0.72;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(28, 28, w - 56, h - 56);
+          ctx.lineWidth = 1;
+          ctx.strokeRect(36, 36, w - 72, h - 72);
+          ctx.globalAlpha = 0.92;
+          ctx.fillStyle = accentHex;
+          ctx.textAlign = "center";
+          ctx.font = "bold 24px Georgia, serif";
+          ctx.fillText("WORLD ARCHITECTURE", w / 2, h / 2 - 6);
+          ctx.font = "500 13px sans-serif";
+          ctx.globalAlpha = 0.74;
+          ctx.fillText(labelText, w / 2, h / 2 + 24);
+        }
+
+        return new THREE.CanvasTexture(canvas);
+      }
+
+      // Dynamic floor AO & crease shadow texture tailored to any landmark's layer depths
+      function createFloorAOTexture(layerDepths) {
+        const w = 1024, h = 768;
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+
+        ctx.clearRect(0, 0, w, h);
+        const toX = function (wx) { return ((wx + PAGE_W / 2) / PAGE_W) * w; };
+        const toY = function (wz) { return (wz / BASE_D) * h; };
+
+        const vig = ctx.createRadialGradient(w * 0.5, h * 0.48, w * 0.24, w * 0.5, h * 0.5, w * 0.64);
+        vig.addColorStop(0, "rgba(62, 46, 28, 0)");
+        vig.addColorStop(1, "rgba(54, 40, 24, 0.22)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+
+        const gutter = ctx.createLinearGradient(0, 0, 0, toY(1.38));
+        gutter.addColorStop(0, "rgba(42, 30, 18, 0.44)");
+        gutter.addColorStop(0.36, "rgba(54, 38, 22, 0.20)");
+        gutter.addColorStop(1, "rgba(54, 38, 22, 0)");
+        ctx.fillStyle = gutter;
+        ctx.fillRect(0, 0, w, toY(1.38));
+
+        layerDepths.forEach(function (band) {
+          const cy = toY(band.d);
+          const rz = ((band.r || 0.46) / BASE_D) * h;
+          const g = ctx.createLinearGradient(0, cy - rz, 0, cy + rz);
+          g.addColorStop(0, "rgba(50, 36, 22, 0)");
+          g.addColorStop(0.5, "rgba(46, 32, 18, " + (band.a || 0.24) + ")");
+          g.addColorStop(1, "rgba(50, 36, 22, 0)");
+          ctx.fillStyle = g;
+          const x1 = toX(band.x1 !== undefined ? band.x1 : -5.6);
+          const x2 = toX(band.x2 !== undefined ? band.x2 : 5.6);
+          ctx.fillRect(x1, cy - rz, x2 - x1, rz * 2);
+        });
+
+        return new THREE.CanvasTexture(canvas);
+      }
+
+      function createBackAOTexture() {
+        const w = 1024, h = 768;
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+
+        const vig = ctx.createRadialGradient(w * 0.5, h * 0.48, w * 0.2, w * 0.5, h * 0.5, w * 0.65);
+        vig.addColorStop(0, "rgba(62, 46, 28, 0)");
+        vig.addColorStop(1, "rgba(48, 36, 24, 0.24)");
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, w, h);
+
+        const sky = ctx.createLinearGradient(0, 0, 0, h * 0.68);
+        sky.addColorStop(0, "rgba(58, 48, 38, 0.16)");
+        sky.addColorStop(0.55, "rgba(68, 56, 44, 0.06)");
+        sky.addColorStop(1, "rgba(68, 56, 44, 0)");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, w, h * 0.68);
+
+        const halo = ctx.createRadialGradient(w * 0.5, h * 0.50, w * 0.05, w * 0.5, h * 0.50, w * 0.30);
+        halo.addColorStop(0, "rgba(255, 250, 240, 0.18)");
+        halo.addColorStop(0.65, "rgba(255, 248, 235, 0.05)");
+        halo.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, w, h);
+
+        const gutter = ctx.createLinearGradient(0, h, 0, h * 0.72);
+        gutter.addColorStop(0, "rgba(42, 30, 18, 0.44)");
+        gutter.addColorStop(0.38, "rgba(54, 38, 22, 0.18)");
+        gutter.addColorStop(1, "rgba(54, 38, 22, 0)");
+        ctx.fillStyle = gutter;
+        ctx.fillRect(0, h * 0.72, w, h * 0.28);
+
+        return new THREE.CanvasTexture(canvas);
+      }
+
+      // Per-landmark engraved architectural plate printed on bottom margin
+      function createBottomPlateTexture(spec, inkColor, subColor) {
+        const w = 1024, h = 256;
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+
+        ctx.clearRect(0, 0, w, h);
+        ctx.strokeStyle = subColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(130, 56);
+        ctx.lineTo(w - 130, 56);
+        ctx.stroke();
+
+        ctx.fillStyle = inkColor;
+        ctx.textAlign = "center";
+        ctx.font = "bold 36px Georgia, serif";
+        ctx.fillText(spec.plateTop, w / 2, 120);
+
+        ctx.fillStyle = subColor;
+        ctx.font = "500 22px 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+        const num = (spec.index < 10 ? "0" : "") + spec.index;
+        ctx.fillText("SCENE " + num + " / 10  ·  " + spec.nameKo + " (" + spec.year + ")", w / 2, 170);
+
+        return new THREE.CanvasTexture(canvas);
+      }
+
+      // Subtle desk surface grain texture
+      function createDeskTexture() {
+        const size = 512;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+
+        ctx.fillStyle = "#e8e3da";
+        ctx.fillRect(0, 0, size, size);
+
+        for (let y = 0; y < size; y += 2) {
+          const wave = Math.sin(y * 0.08) * 6;
+          ctx.fillStyle = wave > 0 ? "rgba(120, 102, 82, 0.032)" : "rgba(255, 252, 246, 0.04)";
+          ctx.fillRect(0, y, size, 1.5);
+        }
+        for (let i = 0; i < 3600; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? "rgba(90, 74, 58, 0.035)" : "rgba(255, 255, 255, 0.045)";
+          ctx.fillRect(Math.random() * size, Math.random() * size, 2 + Math.random() * 6, 1);
+        }
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(6, 6);
+        return tex;
+      }
+
+      // Soft tinted water texture for reflecting pools / Thames / Harbor / Moat
+      function createWaterTexture(topCol, midCol, botCol) {
+        const w = 256, h = 512;
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, topCol || "#7f9faf");
+        g.addColorStop(0.5, midCol || "#6c8fa3");
+        g.addColorStop(1, botCol || "#577b91");
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        const ref = ctx.createRadialGradient(w / 2, h * 0.30, 8, w / 2, h * 0.36, 92);
+        ref.addColorStop(0, "rgba(248, 242, 232, 0.36)");
+        ref.addColorStop(1, "rgba(248, 242, 232, 0)");
+        ctx.fillStyle = ref;
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = "rgba(255,255,255,0.28)";
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < 16; i++) {
+          const ry = 28 + i * 30;
+          const rx = w / 2 + Math.sin(i * 1.9) * 32;
+          ctx.beginPath();
+          ctx.moveTo(rx - 26, ry);
+          ctx.lineTo(rx + 26, ry);
+          ctx.stroke();
+        }
+        return new THREE.CanvasTexture(canvas);
+      }
+
+      // Stack page edges stripe texture (looks like real layered sheets!)
+      function createStackEdgeTexture() {
+        const canvas = document.createElement("canvas");
+        canvas.width = 64;
+        canvas.height = 128;
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#e6dccb";
+        ctx.fillRect(0, 0, 64, 128);
+        for (let y = 0; y < 128; y += 4) {
+          ctx.fillStyle = y % 8 === 0 ? "rgba(110, 88, 62, 0.32)" : "rgba(255, 252, 244, 0.35)";
+          ctx.fillRect(0, y, 64, 1.5);
+        }
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      // ----------------------------------------------------------
+      // 7.5 2D ARCHITECTURAL SHAPE & CUTOUT BUILDERS (SAFE)
+      // ----------------------------------------------------------
+      function addRectHole(shape, x, y, w, h) {
+        if (w <= 0.04 || h <= 0.04) return;
+        const p = new THREE.Path();
+        p.moveTo(x, y);
+        p.lineTo(x + w, y);
+        p.lineTo(x + w, y + h);
+        p.lineTo(x, y + h);
+        p.closePath();
+        shape.holes.push(p);
+      }
+
+      function addTiltedRectHole(shape, cx, cy, w, h, tanA) {
+        if (w <= 0.04 || h <= 0.04) return;
+        const hw = w / 2, hh = h / 2;
+        const p = new THREE.Path();
+        p.moveTo(cx - hw - hh * tanA, cy - hh);
+        p.lineTo(cx + hw - hh * tanA, cy - hh);
+        p.lineTo(cx + hw + hh * tanA, cy + hh);
+        p.lineTo(cx - hw + hh * tanA, cy + hh);
+        p.closePath();
+        shape.holes.push(p);
+      }
+
+      function addDiamondHole(shape, cx, cy, rx, ry) {
+        if (rx <= 0.03 || ry <= 0.03) return;
+        const p = new THREE.Path();
+        p.moveTo(cx, cy + ry);
+        p.lineTo(cx + rx, cy);
+        p.lineTo(cx, cy - ry);
+        p.lineTo(cx - rx, cy);
+        p.closePath();
+        shape.holes.push(p);
+      }
+
+      function addCircleHole(shape, cx, cy, r, segs) {
+        if (r <= 0.03) return;
+        const p = new THREE.Path();
+        p.absarc(cx, cy, r, 0, Math.PI * 2, false);
+        p.closePath();
+        shape.holes.push(p);
+      }
+
+      function addRoundArchHole(shape, cx, yBase, w, h) {
+        if (w <= 0.04 || h <= 0.06) return;
+        const hw = w / 2;
+        const r = Math.min(hw, h * 0.48);
+        const springY = yBase + h - r;
+        const p = new THREE.Path();
+        p.moveTo(cx - hw, yBase);
+        p.lineTo(cx - hw, springY);
+        p.absarc(cx, springY, hw, Math.PI, 0, true);
+        p.lineTo(cx + hw, yBase);
+        p.closePath();
+        shape.holes.push(p);
+      }
+
+      function addMughalArchHole(shape, cx, yBase, w, h) {
+        if (w <= 0.04 || h <= 0.06) return;
+        const hw = w / 2;
+        const springY = yBase + h * 0.56;
+        const peakY = yBase + h;
+        const p = new THREE.Path();
+        p.moveTo(cx - hw, yBase);
+        p.lineTo(cx - hw, springY);
+        p.bezierCurveTo(cx - hw, yBase + h * 0.80, cx - hw * 0.34, yBase + h * 0.88, cx, peakY);
+        p.bezierCurveTo(cx + hw * 0.34, yBase + h * 0.88, cx + hw, yBase + h * 0.80, cx + hw, springY);
+        p.lineTo(cx + hw, yBase);
+        p.closePath();
+        shape.holes.push(p);
+      }
+
+      function addStarHole(shape, cx, cy, rOuter, rInner) {
+        const p = new THREE.Path();
+        for (let i = 0; i < 8; i++) {
+          const ang = (i * Math.PI) / 4 + Math.PI / 2;
+          const r = i % 2 === 0 ? rOuter : rInner;
+          const x = cx + Math.cos(ang) * r;
+          const y = cy + Math.sin(ang) * r;
+          if (i === 0) p.moveTo(x, y);
+          else p.lineTo(x, y);
+        }
+        p.closePath();
+        shape.holes.push(p);
+      }
+
+      function addCrescentHole(shape, mx, my, mr) {
+        const mHole = new THREE.Path();
+        mHole.absarc(mx, my, mr, Math.PI * 0.22, Math.PI * 1.48, false);
+        mHole.absarc(mx + mr * 0.40, my + mr * 0.26, mr * 0.80, Math.PI * 1.42, Math.PI * 0.28, true);
+        mHole.closePath();
+        shape.holes.push(mHole);
+      }
+
+      function createBaseBackShape() {
+        const s = new THREE.Shape();
+        s.moveTo(-PAGE_W / 2, 0);
+        s.lineTo(-PAGE_W / 2, PAGE_H);
+        s.lineTo(PAGE_W / 2, PAGE_H);
+        s.lineTo(PAGE_W / 2, 0);
+        s.closePath();
+        return s;
+      }
+
+      function createBaseFloorShape(poolRect) {
+        const s = new THREE.Shape();
+        s.moveTo(-PAGE_W / 2, 0);
+        s.lineTo(-PAGE_W / 2, -BASE_D);
+        s.lineTo(PAGE_W / 2, -BASE_D);
+        s.lineTo(PAGE_W / 2, 0);
+        s.closePath();
+        if (poolRect) {
+          addRectHole(s, poolRect.x, -poolRect.z2, poolRect.w, poolRect.z2 - poolRect.z1);
+        }
+        return s;
+      }
+
+      function createMinaretShape(cx, yBase, baseW, totalH) {
+        const s = new THREE.Shape();
+        const hw = baseW / 2;
+        const y1 = yBase + totalH * 0.28;
+        const y2 = yBase + totalH * 0.56;
+        const y3 = yBase + totalH * 0.80;
+        const yNeck = yBase + totalH * 0.85;
+        const yApex = yBase + totalH;
+
+        const w1 = hw * 0.86, w2 = hw * 0.72, w3 = hw * 0.58;
+        const b1 = hw * 1.18, b2 = hw * 1.04, b3 = hw * 0.90;
+
+        s.moveTo(cx - hw, yBase);
+        s.lineTo(cx - w1, y1); s.lineTo(cx - b1, y1); s.lineTo(cx - b1, y1 + 0.12); s.lineTo(cx - w1, y1 + 0.12);
+        s.lineTo(cx - w2, y2); s.lineTo(cx - b2, y2); s.lineTo(cx - b2, y2 + 0.11); s.lineTo(cx - w2, y2 + 0.11);
+        s.lineTo(cx - w3, y3); s.lineTo(cx - b3, y3); s.lineTo(cx - b3, y3 + 0.10); s.lineTo(cx - w3 * 0.82, y3 + 0.10);
+        s.lineTo(cx - w3 * 0.82, yNeck);
+        s.bezierCurveTo(cx - w3 * 1.25, yNeck + totalH * 0.055, cx - w3 * 0.5, yApex - totalH * 0.05, cx, yApex - totalH * 0.03);
+        s.lineTo(cx, yApex);
+        s.lineTo(cx, yApex - totalH * 0.03);
+        s.bezierCurveTo(cx + w3 * 0.5, yApex - totalH * 0.05, cx + w3 * 1.25, yNeck + totalH * 0.055, cx + w3 * 0.82, yNeck);
+        s.lineTo(cx + w3 * 0.82, y3 + 0.10); s.lineTo(cx + b3, y3 + 0.10); s.lineTo(cx + b3, y3); s.lineTo(cx + w3, y3);
+        s.lineTo(cx + w2, y2 + 0.11); s.lineTo(cx + b2, y2 + 0.11); s.lineTo(cx + b2, y2); s.lineTo(cx + w2, y2);
+        s.lineTo(cx + w1, y1 + 0.12); s.lineTo(cx + b1, y1 + 0.12); s.lineTo(cx + b1, y1); s.lineTo(cx + hw, yBase);
+        s.closePath();
+
+        addRectHole(s, cx - w3 * 0.36, y3 + 0.13, w3 * 0.72, Math.max(0.10, (yNeck - y3 - 0.15) * 0.7));
+        addDiamondHole(s, cx, yBase + totalH * 0.42, w2 * 0.28, 0.11);
+        return s;
+      }
+
+      // Clean geometric laser-cut block letters for all 10 landmark rails
+      function buildBlockLetterShapes(text, maxWidth, yBase, h) {
+        const glyphs = {
+          A: { w: 0.86, polys: [[[0.37, 1], [0.63, 1], [1, 0], [0.76, 0], [0.68, 0.24], [0.32, 0.24], [0.24, 0], [0, 0]]], holes: [[[0.39, 0.43], [0.61, 0.43], [0.5, 0.78]]] },
+          B: { w: 0.82, polys: [[[0, 0], [0, 1], [0.74, 1], [0.92, 0.86], [0.92, 0.62], [0.78, 0.52], [0.96, 0.42], [0.96, 0.14], [0.76, 0]]], holes: [[[0.26, 0.60], [0.66, 0.60], [0.66, 0.80], [0.26, 0.80]], [[0.26, 0.18], [0.70, 0.18], [0.70, 0.40], [0.26, 0.40]]] },
+          C: { w: 0.78, polys: [[[0.18, 0], [0, 0.2], [0, 0.8], [0.18, 1], [0.92, 1], [0.92, 0.76], [0.32, 0.76], [0.26, 0.68], [0.26, 0.32], [0.32, 0.24], [0.92, 0.24], [0.92, 0]]] },
+          D: { w: 0.84, polys: [[[0, 0], [0, 1], [0.66, 1], [0.94, 0.76], [0.94, 0.24], [0.66, 0]]], holes: [[[0.26, 0.22], [0.56, 0.22], [0.68, 0.36], [0.68, 0.64], [0.56, 0.78], [0.26, 0.78]]] },
+          E: { w: 0.74, polys: [[[0, 0], [0, 1], [0.94, 1], [0.94, 0.78], [0.28, 0.78], [0.28, 0.61], [0.80, 0.61], [0.80, 0.40], [0.28, 0.40], [0.28, 0.22], [0.94, 0.22], [0.94, 0]]] },
+          G: { w: 0.84, polys: [[[0.18, 0], [0, 0.2], [0, 0.8], [0.18, 1], [0.94, 1], [0.94, 0.78], [0.32, 0.78], [0.26, 0.70], [0.26, 0.30], [0.32, 0.22], [0.68, 0.22], [0.68, 0.42], [0.46, 0.42], [0.46, 0.60], [0.94, 0.60], [0.94, 0]]] },
+          H: { w: 0.82, polys: [[[0, 0], [0, 1], [0.26, 1], [0.26, 0.6], [0.74, 0.6], [0.74, 1], [1, 1], [1, 0], [0.74, 0], [0.74, 0.4], [0.26, 0.4], [0.26, 0]]] },
+          I: { w: 0.40, polys: [[[0.16, 0], [0.16, 1], [0.84, 1], [0.84, 0]]] },
+          J: { w: 0.66, polys: [[[0.62, 1], [0.9, 1], [0.9, 0.24], [0.76, 0.04], [0.5, 0], [0.22, 0.04], [0.06, 0.24], [0.06, 0.38], [0.32, 0.38], [0.32, 0.27], [0.48, 0.20], [0.62, 0.27]]] },
+          K: { w: 0.84, polys: [[[0, 0], [0, 1], [0.26, 1], [0.26, 0.60], [0.66, 1], [0.98, 1], [0.50, 0.52], [1, 0], [0.68, 0], [0.26, 0.44], [0.26, 0]]] },
+          L: { w: 0.66, polys: [[[0, 0], [0, 1], [0.28, 1], [0.28, 0.22], [0.96, 0.22], [0.96, 0]]] },
+          M: { w: 0.96, polys: [[[0, 0], [0, 1], [0.24, 1], [0.5, 0.42], [0.76, 1], [1, 1], [1, 0], [0.78, 0], [0.78, 0.58], [0.57, 0.14], [0.43, 0.14], [0.22, 0.58], [0.22, 0]]] },
+          N: { w: 0.86, polys: [[[0, 0], [0, 1], [0.26, 1], [0.74, 0.36], [0.74, 1], [1, 1], [1, 0], [0.74, 0], [0.26, 0.64], [0.26, 0]]] },
+          O: { w: 0.86, polys: [[[0.18, 0], [0, 0.2], [0, 0.8], [0.18, 1], [0.82, 1], [1, 0.8], [1, 0.2], [0.82, 0]]], holes: [[[0.27, 0.22], [0.73, 0.22], [0.73, 0.78], [0.27, 0.78]]] },
+          P: { w: 0.78, polys: [[[0, 0], [0, 1], [0.76, 1], [0.96, 0.84], [0.96, 0.52], [0.76, 0.38], [0.28, 0.38], [0.28, 0]]], holes: [[[0.28, 0.58], [0.68, 0.58], [0.68, 0.80], [0.28, 0.80]]] },
+          R: { w: 0.82, polys: [[[0, 0], [0, 1], [0.74, 1], [0.94, 0.84], [0.94, 0.54], [0.70, 0.40], [0.98, 0], [0.68, 0], [0.46, 0.38], [0.28, 0.38], [0.28, 0]]], holes: [[[0.28, 0.58], [0.66, 0.58], [0.66, 0.80], [0.28, 0.80]]] },
+          S: { w: 0.78, polys: [[[0.04, 0], [0.04, 0.22], [0.68, 0.22], [0.68, 0.40], [0.18, 0.40], [0, 0.58], [0, 0.82], [0.18, 1], [0.92, 1], [0.92, 0.78], [0.28, 0.78], [0.28, 0.60], [0.78, 0.60], [0.96, 0.42], [0.96, 0.18], [0.78, 0]]] },
+          T: { w: 0.78, polys: [[[0, 1], [1, 1], [1, 0.78], [0.64, 0.78], [0.64, 0], [0.36, 0], [0.36, 0.78], [0, 0.78]]] },
+          U: { w: 0.82, polys: [[[0, 1], [0.26, 1], [0.26, 0.24], [0.74, 0.24], [0.74, 1], [1, 1], [1, 0.20], [0.80, 0], [0.20, 0], [0, 0.20]]] },
+          V: { w: 0.84, polys: [[[0, 1], [0.26, 1], [0.50, 0.30], [0.74, 1], [1, 1], [0.64, 0], [0.36, 0]]] },
+          W: { w: 1.06, polys: [[[0, 1], [0.20, 1], [0.32, 0.32], [0.50, 0.82], [0.68, 0.32], [0.80, 1], [1, 1], [0.80, 0], [0.60, 0], [0.50, 0.40], [0.40, 0], [0.20, 0]]] },
+          Y: { w: 0.82, polys: [[[0, 1], [0.28, 1], [0.50, 0.56], [0.72, 1], [1, 1], [0.63, 0.38], [0.63, 0], [0.37, 0], [0.37, 0.38]]] },
+          Z: { w: 0.78, polys: [[[0, 1], [0.96, 1], [0.96, 0.78], [0.34, 0.22], [0.96, 0.22], [0.96, 0], [0, 0], [0, 0.22], [0.62, 0.78], [0, 0.78]]] },
+          " ": { w: 0.44, polys: [] }
+        };
+
+        const spacing = 0.17;
+        let totalUnits = 0;
+        for (let i = 0; i < text.length; i++) {
+          const g = glyphs[text[i]] || glyphs[" "];
+          totalUnits += g.w + (i < text.length - 1 ? spacing : 0);
+        }
+        const scaleX = Math.min(h, maxWidth / Math.max(0.1, totalUnits));
+        const totalW = totalUnits * scaleX;
+        let cursor = -totalW / 2;
+        const shapes = [];
+
+        for (let i = 0; i < text.length; i++) {
+          const g = glyphs[text[i]] || glyphs[" "];
+          const gw = g.w * scaleX;
+          for (let pIdx = 0; pIdx < g.polys.length; pIdx++) {
+            const pts = g.polys[pIdx];
+            const s = new THREE.Shape();
+            for (let k = 0; k < pts.length; k++) {
+              const px = cursor + pts[k][0] * gw;
+              const py = yBase + pts[k][1] * h;
+              if (k === 0) s.moveTo(px, py);
+              else s.lineTo(px, py);
+            }
+            s.closePath();
+
+            if (g.holes && pIdx === 0) {
+              for (let hIdx = 0; hIdx < g.holes.length; hIdx++) {
+                const hp = new THREE.Path();
+                const hpts = g.holes[hIdx];
+                for (let k = 0; k < hpts.length; k++) {
+                  const px = cursor + hpts[k][0] * gw;
+                  const py = yBase + hpts[k][1] * h;
+                  if (k === 0) hp.moveTo(px, py);
+                  else hp.lineTo(px, py);
+                }
+                hp.closePath();
+                s.holes.push(hp);
+              }
+            }
+            shapes.push(s);
+          }
+          cursor += gw + spacing * scaleX;
+        }
+        return shapes;
+      }
+
+      // Reusable foreground wing balustrade + laser-cut title rail builder
+      function makeTitleRail(titleText, yTop, wingH, hasCenterNotch) {
+        const grp = new THREE.Group();
+        const s = new THREE.Shape();
+        s.moveTo(-5.4, 0);
+        s.lineTo(-5.4, wingH);
+        s.lineTo(-4.85, wingH + 0.14);
+        s.lineTo(-4.45, wingH);
+        s.lineTo(-2.72, wingH);
+        s.lineTo(-2.55, yTop);
+        s.lineTo(2.55, yTop);
+        s.lineTo(2.72, wingH);
+        s.lineTo(4.45, wingH);
+        s.lineTo(4.85, wingH + 0.14);
+        s.lineTo(5.4, wingH);
+        s.lineTo(5.4, 0);
+        if (hasCenterNotch) {
+          s.lineTo(0.52, 0);
+          s.lineTo(0.52, 0.15);
+          s.bezierCurveTo(0.52, 0.27, 0.18, 0.31, 0, 0.35);
+          s.bezierCurveTo(-0.18, 0.31, -0.52, 0.27, -0.52, 0.15);
+          s.lineTo(-0.52, 0);
+        }
+        s.closePath();
+
+        [-4.95, -4.35, -3.75, -3.15, 3.15, 3.75, 4.35, 4.95].forEach(function (dx) {
+          addDiamondHole(s, dx, wingH * 0.5, 0.14, 0.08);
+        });
+
+        grp.add(makePaperMesh(s, 0.052, paperMats.l6, paperEdgeMat, true));
+        const letters = buildBlockLetterShapes(titleText, 4.72, yTop - 0.04, 0.72);
+        letters.forEach(function (ls) {
+          grp.add(makePaperMesh(ls, 0.056, paperMats.l6, paperEdgeMat, true));
+        });
+        return grp;
+      }
+
+      // Reusable pine tree silhouette strip (used in Gyeongbokgung & Neuschwanstein)
+      function addPineProfile(shape, cx, yBase, w, h) {
+        const hw = w / 2;
+        shape.lineTo(cx - hw * 0.25, yBase);
+        shape.lineTo(cx - hw * 0.25, yBase + h * 0.20);
+        shape.lineTo(cx - hw, yBase + h * 0.24);
+        shape.lineTo(cx - hw * 0.45, yBase + h * 0.52);
+        shape.lineTo(cx - hw * 0.80, yBase + h * 0.54);
+        shape.lineTo(cx - hw * 0.30, yBase + h * 0.80);
+        shape.lineTo(cx - hw * 0.52, yBase + h * 0.80);
+        shape.lineTo(cx, yBase + h);
+        shape.lineTo(cx + hw * 0.52, yBase + h * 0.80);
+        shape.lineTo(cx + hw * 0.30, yBase + h * 0.80);
+        shape.lineTo(cx + hw * 0.80, yBase + h * 0.54);
+        shape.lineTo(cx + hw * 0.45, yBase + h * 0.52);
+        shape.lineTo(cx + hw, yBase + h * 0.24);
+        shape.lineTo(cx + hw * 0.25, yBase + h * 0.20);
+        shape.lineTo(cx + hw * 0.25, yBase);
+      }
+
+      // Reusable palm tree silhouette (used in Pyramids & Angkor Wat)
+      function createPalmShape(cx, yBase, h) {
+        const s = new THREE.Shape();
+        const lean = cx < 0 ? 0.16 : -0.16;
+        s.moveTo(cx - 0.10, yBase);
+        s.quadraticCurveTo(cx + lean * 0.4, yBase + h * 0.55, cx + lean - 0.05, yBase + h);
+        const tx = cx + lean, ty = yBase + h;
+        // Left fronds
+        s.bezierCurveTo(tx - 0.35, ty + 0.16, tx - 0.72, ty - 0.04, tx - 0.82, ty - 0.30);
+        s.bezierCurveTo(tx - 0.54, ty - 0.08, tx - 0.26, ty + 0.02, tx - 0.08, ty + 0.06);
+        s.bezierCurveTo(tx - 0.42, ty + 0.34, tx - 0.62, ty + 0.30, tx - 0.66, ty + 0.16);
+        s.bezierCurveTo(tx - 0.40, ty + 0.24, tx - 0.15, ty + 0.22, tx, ty + 0.28);
+        // Right fronds
+        s.bezierCurveTo(tx + 0.15, ty + 0.22, tx + 0.40, ty + 0.24, tx + 0.66, ty + 0.16);
+        s.bezierCurveTo(tx + 0.62, ty + 0.30, tx + 0.42, ty + 0.34, tx + 0.08, ty + 0.06);
+        s.bezierCurveTo(tx + 0.26, ty + 0.02, tx + 0.54, ty - 0.08, tx + 0.82, ty - 0.30);
+        s.bezierCurveTo(tx + 0.72, ty - 0.04, tx + 0.35, ty + 0.16, tx + 0.05, ty);
+        s.quadraticCurveTo(cx + lean * 0.4 + 0.10, yBase + h * 0.55, cx + 0.10, yBase);
+        s.closePath();
+        return s;
+      }
+
+      // ----------------------------------------------------------
+      // 7.6 PAPER MESH & DECK FACTORIES (WITH SAFE FALLBACK)
+      // ----------------------------------------------------------
+      function makePaperMesh(shape, thickness, faceMat, edgeMat, addEdgeOutline) {
+        let geom;
+        try {
+          geom = new THREE.ExtrudeGeometry(shape, {
+            depth: thickness,
+            bevelEnabled: true,
+            bevelThickness: 0.011,
+            bevelSize: 0.008,
+            bevelSegments: 2,
+            curveSegments: 22
+          });
+        } catch (err) {
+          // Safe fallback: strip holes if an edge case occurs
+          const safeShape = new THREE.Shape(shape.getPoints(32));
+          geom = new THREE.ExtrudeGeometry(safeShape, {
+            depth: thickness,
+            bevelEnabled: false,
+            curveSegments: 16
+          });
+        }
+        geom.translate(0, 0, -thickness);
+        const mesh = new THREE.Mesh(geom, [faceMat, edgeMat]);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+
+        if (addEdgeOutline && edgeLineMat) {
+          const edges = new THREE.EdgesGeometry(geom, 36);
+          mesh.add(new THREE.LineSegments(edges, edgeLineMat));
+        }
+        return mesh;
+      }
+
+      function makeDeckMesh(x1, x2, length, thickness, mat, edgeMat) {
+        const w = Math.max(0.06, x2 - x1);
+        const len = Math.max(0.06, length);
+        const cx = (x1 + x2) / 2;
+        const geom = new THREE.BoxGeometry(w, thickness, len);
+        const uvAttr = geom.attributes.uv;
+        const uvScale = 0.26;
+        for (let i = 8; i < 16; i++) {
+          uvAttr.setXY(i, uvAttr.getX(i) * w * uvScale, uvAttr.getY(i) * len * uvScale);
+        }
+        uvAttr.needsUpdate = true;
+        geom.translate(cx, -thickness / 2, len / 2);
+        const mesh = new THREE.Mesh(geom, [edgeMat, edgeMat, mat, mat, edgeMat, edgeMat]);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        return mesh;
+      }
+
+      // ----------------------------------------------------------
+      // 7.7 COLOR, PAPER STOCK & LIGHTING PALETTES
+      // ----------------------------------------------------------
+      const COVERS = {
+        slate: { name: "마블 슬레이트", hex: "#38414b", accent: "#e8d5b0", edgeHex: 0x262d35 },
+        burgundy: { name: "모굴 버건디", hex: "#5a242c", accent: "#efd8b2", edgeHex: 0x3b161c },
+        terracotta: { name: "아그라 테라코타", hex: "#8e4a32", accent: "#f5e3c1", edgeHex: 0x62301f }
+      };
+
+      const PAPER_TONES = {
+        ivory: {
+          backSheet: 0xe1d6c5, bottomSheet: 0xe5dac9,
+          l1: 0xd9cbb7, l2: 0xebe0ce, lMid: 0xcfbb9f, l3: 0xf6efe2,
+          l4: 0xe9decc, l5: 0xdcd6c4, l6: 0xf1e8d8, deck: 0xdccdb8,
+          edge: 0xad9373, lineColor: 0x77624a, lineOpacity: 0.44, ribColor: 0x8f7a60,
+          plateInk: "rgba(54, 42, 30, 0.84)", plateSub: "rgba(88, 70, 50, 0.68)",
+          pathColor: 0xcfc2ae, deskTint: 0xffffff, stackTint: 0xe0d3be
+        },
+        kraft: {
+          backSheet: 0xb9966f, bottomSheet: 0xc8a67f,
+          l1: 0xa68059, l2: 0xd4b690, lMid: 0x8c6744, l3: 0xead8be,
+          l4: 0xc9a77e, l5: 0xaa926c, l6: 0xdfd0b6, deck: 0xb38e66,
+          edge: 0x6b4b2f, lineColor: 0x4f351e, lineOpacity: 0.50, ribColor: 0x7a5738,
+          plateInk: "rgba(48, 30, 16, 0.88)", plateSub: "rgba(74, 48, 28, 0.72)",
+          pathColor: 0xaa8760, deskTint: 0xf3e8d8, stackTint: 0xb8936a
+        },
+        white: {
+          backSheet: 0xedeae4, bottomSheet: 0xf2efe9,
+          l1: 0xe6e2db, l2: 0xf6f3ee, lMid: 0xdcd7cf, l3: 0xfcfaf6,
+          l4: 0xf1eee8, l5: 0xe8e5de, l6: 0xf9f7f3, deck: 0xe7e2da,
+          edge: 0xc4b9aa, lineColor: 0x908271, lineOpacity: 0.36, ribColor: 0xa59786,
+          plateInk: "rgba(58, 52, 46, 0.76)", plateSub: "rgba(92, 84, 74, 0.58)",
+          pathColor: 0xe0dad0, deskTint: 0xffffff, stackTint: 0xe6e2dc
+        }
+      };
+
+      const MOODS = {
+        morning: {
+          bg: 0xdcd4c6, fog: 0xdcd4c6, bodyBg: "#dcd4c6", deskColor: 0xc8beae,
+          hemiSky: 0xfffaf0, hemiGround: 0x9b8870, hemiInt: 0.44,
+          sunColor: 0xfff0d2, sunInt: 1.38, sunPos: [17, 11.5, 9.5],
+          rimColor: 0xb6cee8, rimInt: 0.34, rimPos: [-13, 10, -10],
+          archLightInt: 0.0, paperTint: 0xffffff, paperEmissive: 0x000000,
+          aoAlpha: 1.0, starGlowOpacity: 0.0
+        },
+        sunset: {
+          bg: 0xcf9b7f, fog: 0xcf9b7f, bodyBg: "#cf9b7f", deskColor: 0xb98a74,
+          hemiSky: 0xffd0a6, hemiGround: 0x5d4456, hemiInt: 0.42,
+          sunColor: 0xff9452, sunInt: 1.56, sunPos: [20, 7.2, 8.2],
+          rimColor: 0x827ec2, rimInt: 0.44, rimPos: [-14, 9, -8],
+          archLightInt: 0.85, paperTint: 0xffefe0, paperEmissive: 0x160602,
+          aoAlpha: 1.05, starGlowOpacity: 0.22
+        },
+        night: {
+          bg: 0x0f1725, fog: 0x0f1725, bodyBg: "#0f1725", deskColor: 0x151e2e,
+          hemiSky: 0x5c7aa8, hemiGround: 0x090e17, hemiInt: 0.42,
+          sunColor: 0xadc9f2, sunInt: 0.80, sunPos: [-13, 14.5, 11],
+          rimColor: 0x708cbb, rimInt: 0.34, rimPos: [13, 11, -12],
+          archLightInt: 2.65, paperTint: 0xd9e3f2, paperEmissive: 0x04070d,
+          aoAlpha: 0.85, starGlowOpacity: 0.94
+        }
+      };
+
+      const CAMERA_PRESETS = {
+        front: { yaw: 0, pitch: 0.24, radius: 22.0 },
+        hero: { yaw: 0.42, pitch: 0.34, radius: 22.8 },
+        side: { yaw: 1.38, pitch: 0.24, radius: 21.8 },
+        top: { yaw: 0.0, pitch: 1.18, radius: 23.0 }
+      };
+
+      // ----------------------------------------------------------
+      // 7.8 10 WORLD ARCHITECTURE LANDMARK BUILDERS (PUBLIC DOMAIN)
+      // ----------------------------------------------------------
+      const LANDMARKS = [
+        // 01. 타지마할
+        {
+          index: 1, id: "taj", nameKo: "타지마할", nameEn: "Taj Mahal",
+          location: "아그라, 인도", year: "1653년 완공", plateTop: "A G R A  ·  I N D I A",
+          story: "무굴 제국의 대칭형 백대리석 영묘로, 중앙 양파 돔과 4개의 첨탑, 거울 연못이 완벽한 균형을 이룹니다.",
+          pool: { x: -0.62, w: 1.24, z1: 4.55, z2: 7.15, c1: "#7f9faf", c2: "#6c8fa3", c3: "#577b91" },
+          glowPos: [0, 2.2, 2.0],
+          aoBands: [
+            { d: 1.05, r: 0.56, a: 0.30 }, { d: 2.25, r: 0.58, a: 0.28, x1: -3.2, x2: 3.2 },
+            { d: 3.25, r: 0.54, a: 0.24, x1: -3.35, x2: 3.35 }, { d: 4.35, r: 0.52, a: 0.26 },
+            { d: 5.85, r: 0.42, a: 0.22 }, { d: 7.35, r: 0.38, a: 0.20 }
+          ],
+          buildSky: function (s) {
+            [[-5.2,8.1,0.24,0.07],[-4.0,6.7,0.16,0.05],[-3.1,8.4,0.14,0.045],[-1.8,7.6,0.18,0.055],[1.8,7.9,0.15,0.048],[3.1,8.6,0.22,0.065],[4.3,6.9,0.18,0.055],[5.4,8.2,0.14,0.045]]
+              .forEach(function (st) { addStarHole(s, st[0], st[1], st[2], st[3]); });
+            addCrescentHole(s, 4.55, 8.15, 0.42);
+          },
+          build: function (ctx) {
+            const D1 = 1.05, D2 = 2.25, D_MID = 2.75, D3 = 3.25, D4 = 4.35, D5 = 5.85, D6 = 7.35;
+            [-1, 1].forEach(function (side) {
+              const sx = side < 0 ? -5.82 : 3.32, ex = side < 0 ? -3.32 : 5.82, cx = (sx + ex) / 2;
+              const s = new THREE.Shape();
+              s.moveTo(sx, 0); s.lineTo(sx, 1.98); s.lineTo(cx - 0.56, 1.98);
+              s.bezierCurveTo(cx - 0.52, 2.38, cx - 0.16, 2.52, cx, 2.66);
+              s.bezierCurveTo(cx + 0.16, 2.52, cx + 0.52, 2.38, cx + 0.56, 1.98);
+              s.lineTo(ex, 1.98); s.lineTo(ex, 0); s.closePath();
+              addMughalArchHole(s, cx - 0.68, 0.14, 0.34, 0.72);
+              addMughalArchHole(s, cx, 0.14, 0.56, 1.12);
+              addMughalArchHole(s, cx + 0.68, 0.14, 0.34, 0.72);
+              addMughalArchHole(s, cx - 0.68, 1.04, 0.30, 0.44);
+              addMughalArchHole(s, cx + 0.68, 1.04, 0.30, 0.44);
+              ctx.wall(makePaperMesh(s, 0.052, paperMats.l1, paperEdgeMat, true), D1, 1);
+              ctx.deck(makeDeckMesh(sx, ex, D1, 0.04, paperMats.deck, paperEdgeMat), 0, 1.98, 1);
+            });
+            [-4.75, 4.75].forEach(function (mx) {
+              ctx.wall(makePaperMesh(createMinaretShape(mx, 0, 0.42, 5.15), 0.05, paperMats.l1, paperEdgeMat, true), D1 + 0.06, 1);
+              ctx.deck(makeDeckMesh(mx - 0.09, mx + 0.09, D1 + 0.06, 0.036, paperMats.deck, paperEdgeMat), 0, 3.65, 1);
+            });
+            const rw = new THREE.Shape();
+            rw.moveTo(-3.45, 0); rw.lineTo(-3.45, 1.48); rw.lineTo(3.45, 1.48); rw.lineTo(3.45, 0); rw.closePath();
+            for (let i = -3; i <= 3; i++) { if (i !== 0) addMughalArchHole(rw, i * 0.86, 0.88, 0.34, 0.40); }
+            ctx.wall(makePaperMesh(rw, 0.05, paperMats.l1, paperEdgeMat, true), D1, 1);
+            ctx.deck(makeDeckMesh(-3.45, 3.45, D1, 0.038, paperMats.deck, paperEdgeMat), 0, 1.46, 1);
+
+            // L2 Grand onion dome
+            const ds = new THREE.Shape();
+            ds.moveTo(-2.98, 0); ds.lineTo(-2.98, 3.74); ds.lineTo(-2.45, 3.74); ds.lineTo(-2.45, 4.18);
+            ds.bezierCurveTo(-2.55, 4.58, -2.14, 4.74, -2.05, 4.92);
+            ds.bezierCurveTo(-1.96, 4.74, -1.55, 4.58, -1.65, 4.18);
+            ds.lineTo(-1.65, 3.74); ds.lineTo(-1.14, 3.74); ds.lineTo(-1.14, 4.35);
+            ds.bezierCurveTo(-1.72, 4.86, -1.32, 5.76, -0.24, 6.18);
+            ds.lineTo(-0.08, 6.24); ds.lineTo(-0.025, 6.82); ds.lineTo(0.025, 6.82); ds.lineTo(0.08, 6.24); ds.lineTo(0.24, 6.18);
+            ds.bezierCurveTo(1.32, 5.76, 1.72, 4.86, 1.14, 4.35);
+            ds.lineTo(1.14, 3.74); ds.lineTo(1.65, 3.74); ds.lineTo(1.65, 4.18);
+            ds.bezierCurveTo(1.55, 4.58, 1.96, 4.74, 2.05, 4.92);
+            ds.bezierCurveTo(2.14, 4.74, 2.55, 4.58, 2.45, 4.18);
+            ds.lineTo(2.45, 3.74); ds.lineTo(2.98, 3.74); ds.lineTo(2.98, 0); ds.closePath();
+            addMughalArchHole(ds, 0, 0.88, 1.48, 2.38);
+            addMughalArchHole(ds, -2.05, 3.78, 0.28, 0.34); addMughalArchHole(ds, 2.05, 3.78, 0.28, 0.34);
+            addMughalArchHole(ds, -2.05, 1.06, 0.62, 1.06); addMughalArchHole(ds, -2.05, 2.36, 0.62, 0.96);
+            addMughalArchHole(ds, 2.05, 1.06, 0.62, 1.06); addMughalArchHole(ds, 2.05, 2.36, 0.62, 0.96);
+            const domeMesh = makePaperMesh(ds, 0.056, paperMats.l2, paperEdgeMat, true);
+            [-0.85, -0.45, 0, 0.45, 0.85].forEach(function (rx) {
+              const pts = [];
+              for (let i = 0; i <= 18; i++) {
+                const t = i / 18;
+                pts.push(new THREE.Vector3(rx * Math.sin(t * Math.PI * 0.92) * 1.15, 4.35 + t * 1.84, 0.01));
+              }
+              domeMesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ribLineMat));
+            });
+            ctx.wall(domeMesh, D2, 2);
+            ctx.deck(makeDeckMesh(-1.12, 1.12, D2, 0.044, paperMats.deck, paperEdgeMat), 0, 3.72, 2);
+            ctx.deck(makeDeckMesh(-2.55, -1.55, D2 - D1, 0.04, paperMats.deck, paperEdgeMat), D1, 1.46, 2);
+            ctx.deck(makeDeckMesh(1.55, 2.55, D2 - D1, 0.04, paperMats.deck, paperEdgeMat), D1, 1.46, 2);
+
+            // Inner chamber
+            const ia = new THREE.Shape();
+            ia.moveTo(-1.38, 0.84); ia.lineTo(-1.38, 3.55); ia.lineTo(1.38, 3.55); ia.lineTo(1.38, 0.84); ia.closePath();
+            addMughalArchHole(ia, 0, 0.92, 1.50, 2.28);
+            ctx.wall(makePaperMesh(ia, 0.044, paperMats.lMid, paperEdgeMat, true), D_MID, 2);
+            ctx.deck(makeDeckMesh(-1.32, 1.32, D_MID - D2, 0.036, paperMats.deck, paperEdgeMat), D2, 3.53, 2);
+
+            // L3 Pishtaq facade
+            const hs = new THREE.Shape();
+            hs.moveTo(-3.16, 0); hs.lineTo(-3.16, 3.74); hs.lineTo(-3.04, 3.74); hs.lineTo(-3.04, 4.18); hs.lineTo(-2.96, 4.32); hs.lineTo(-2.88, 4.18); hs.lineTo(-2.88, 3.74);
+            hs.lineTo(-1.42, 3.74); hs.lineTo(-1.42, 4.64); hs.lineTo(-1.32, 4.86); hs.lineTo(-1.22, 4.64);
+            hs.lineTo(1.22, 4.64); hs.lineTo(1.32, 4.86); hs.lineTo(1.42, 4.64); hs.lineTo(1.42, 3.74);
+            hs.lineTo(2.88, 3.74); hs.lineTo(2.88, 4.18); hs.lineTo(2.96, 4.32); hs.lineTo(3.04, 4.18); hs.lineTo(3.04, 3.74); hs.lineTo(3.16, 3.74); hs.lineTo(3.16, 0); hs.closePath();
+            addMughalArchHole(hs, 0, 0.90, 1.98, 3.16);
+            addMughalArchHole(hs, -2.18, 0.96, 0.86, 1.18); addMughalArchHole(hs, -2.18, 2.38, 0.86, 1.06);
+            addMughalArchHole(hs, 2.18, 0.96, 0.86, 1.18); addMughalArchHole(hs, 2.18, 2.38, 0.86, 1.06);
+            addRectHole(hs, -2.65, 0.16, 0.42, 0.46); addRectHole(hs, 2.23, 0.16, 0.42, 0.46);
+            ctx.wall(makePaperMesh(hs, 0.058, paperMats.l3, paperEdgeMat, true), D3, 3);
+            ctx.deck(makeDeckMesh(-2.96, -1.46, D3 - D2, 0.042, paperMats.deck, paperEdgeMat), D2, 3.72, 3);
+            ctx.deck(makeDeckMesh(1.46, 2.96, D3 - D2, 0.042, paperMats.deck, paperEdgeMat), D2, 3.72, 3);
+            ctx.deck(makeDeckMesh(-1.26, 1.26, D3 - D_MID, 0.04, paperMats.deck, paperEdgeMat), D_MID, 3.53, 3);
+
+            // L4 Plinth & front minarets
+            const ps = new THREE.Shape();
+            ps.moveTo(-5.78, 0); ps.lineTo(-5.78, 0.85); ps.lineTo(5.78, 0.85); ps.lineTo(5.78, 0); ps.closePath();
+            for (let i = -5; i <= 5; i++) addMughalArchHole(ps, i * 0.88, 0.08, i === 0 ? 0.86 : 0.44, i === 0 ? 0.60 : 0.48);
+            ctx.wall(makePaperMesh(ps, 0.056, paperMats.l4, paperEdgeMat, true), D4, 4);
+            ctx.deck(makeDeckMesh(-5.78, 5.78, D4 - D1, 0.044, paperMats.deck, paperEdgeMat), D1, 0.84, 4);
+            [-5.18, 5.18].forEach(function (mx) {
+              ctx.wall(makePaperMesh(createMinaretShape(mx, 0.84, 0.48, 4.05), 0.054, paperMats.l4, paperEdgeMat, true), D4 + 0.06, 4);
+              ctx.deck(makeDeckMesh(mx - 0.1, mx + 0.1, (D4 + 0.06) - D1, 0.036, paperMats.deck, paperEdgeMat), D1, 1.98, 4);
+            });
+
+            // L5 Cypress garden & fountain
+            [-1, 1].forEach(function (side) {
+              const xStart = side < 0 ? -5.35 : 1.25, xEnd = side < 0 ? -1.25 : 5.35;
+              const centers = side < 0 ? [-4.75, -3.72, -2.72, -1.78] : [1.78, 2.72, 3.72, 4.75];
+              const s = new THREE.Shape();
+              s.moveTo(xStart, 0); s.lineTo(xStart, 0.28);
+              centers.forEach(function (cx, idx) {
+                const h = 1.05 + (idx === 0 || idx === 3 ? 0.30 : (idx === 1 ? 0.14 : 0.04));
+                s.lineTo(cx - 0.26, 0.28);
+                s.bezierCurveTo(cx - 0.32, 0.65, cx - 0.16, h * 0.85, cx, h);
+                s.bezierCurveTo(cx + 0.16, h * 0.85, cx + 0.32, 0.65, cx + 0.26, 0.28);
+              });
+              s.lineTo(xEnd, 0.28); s.lineTo(xEnd, 0); s.closePath();
+              centers.forEach(function (cx) { addDiamondHole(s, cx, 0.14, 0.10, 0.06); });
+              ctx.wall(makePaperMesh(s, 0.048, paperMats.l5, paperEdgeMat, true), D5, 5);
+              ctx.deck(makeDeckMesh(xStart, xEnd, D5 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.26, 5);
+            });
+            const fnt = new THREE.Shape();
+            fnt.moveTo(-0.98, 0); fnt.lineTo(-0.98, 0.36); fnt.lineTo(-0.42, 0.36); fnt.lineTo(-0.18, 0.56); fnt.lineTo(0, 0.72);
+            fnt.lineTo(0.18, 0.56); fnt.lineTo(0.42, 0.36); fnt.lineTo(0.98, 0.36); fnt.lineTo(0.98, 0); fnt.closePath();
+            addRectHole(fnt, -0.78, 0.08, 0.36, 0.16); addRectHole(fnt, 0.42, 0.08, 0.36, 0.16);
+            ctx.wall(makePaperMesh(fnt, 0.046, paperMats.l5, paperEdgeMat, true), D5, 5);
+
+            // L6 Title balustrade
+            ctx.wall(makeTitleRail("TAJ MAHAL", 0.48, 0.38, true), D6, 6);
+            ctx.deck(makeDeckMesh(-5.15, -1.35, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.26, 6);
+            ctx.deck(makeDeckMesh(1.35, 5.15, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.26, 6);
+
+            // Floor garden pathways
+            [-1.08, 1.08].forEach(function (px) {
+              const strip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.006, 4.15), pathMat);
+              strip.position.set(px, 0.003, 6.42);
+              ctx.addFloorDeco(strip);
+            });
+          }
+        },
+
+        // 02. 경복궁 근정전 (서울, 대한민국)
+        {
+          index: 2, id: "gyeongbok", nameKo: "경복궁 근정전", nameEn: "Geunjeongjeon",
+          location: "서울, 대한민국", year: "1395년 창건 / 1867년 중건", plateTop: "S E O U L  ·  K O R E A",
+          story: "북악산을 등지고 2단 월대 위에 웅장한 팔작지붕 처마 곡선을 펼친 조선 왕실의 정전입니다.",
+          glowPos: [0, 2.3, 2.4],
+          aoBands: [
+            { d: 1.05, r: 0.65, a: 0.26 }, { d: 2.35, r: 0.56, a: 0.30, x1: -4.8, x2: 4.8 },
+            { d: 3.45, r: 0.52, a: 0.26, x1: -4.8, x2: 4.8 }, { d: 4.55, r: 0.52, a: 0.26 },
+            { d: 6.00, r: 0.42, a: 0.20 }, { d: 7.35, r: 0.38, a: 0.20 }
+          ],
+          buildSky: function (s) {
+            addCircleHole(s, 0, 7.65, 0.66, 32);
+            [[-4.8, 7.9, 1.4, 0.28], [4.7, 7.5, 1.3, 0.25], [-3.2, 6.8, 0.9, 0.20], [3.1, 8.3, 1.0, 0.22]]
+              .forEach(function (c) {
+                const p = new THREE.Path();
+                p.moveTo(c[0] - c[2] / 2, c[1]);
+                p.quadraticCurveTo(c[0] - c[2] * 0.25, c[1] + c[3], c[0], c[1] + c[3] * 0.65);
+                p.quadraticCurveTo(c[0] + c[2] * 0.28, c[1] + c[3] * 1.15, c[0] + c[2] / 2, c[1]);
+                p.closePath();
+                s.holes.push(p);
+              });
+          },
+          build: function (ctx) {
+            const D1 = 1.05, D2 = 2.35, D3 = 3.45, D4 = 4.55, D5 = 6.00, D6 = 7.35;
+
+            // L1 Bugaksan mountain ridge + pines
+            const mt = new THREE.Shape();
+            mt.moveTo(-6.1, 0); mt.lineTo(-6.1, 2.75);
+            mt.bezierCurveTo(-4.8, 3.8, -3.5, 4.9, -2.1, 4.4);
+            mt.bezierCurveTo(-1.0, 5.4, -0.3, 6.5, 0.0, 6.65);
+            mt.bezierCurveTo(0.4, 6.5, 1.2, 5.2, 2.3, 4.5);
+            mt.bezierCurveTo(3.8, 5.1, 5.0, 3.6, 6.1, 2.8);
+            mt.lineTo(6.1, 0); mt.closePath();
+            ctx.wall(makePaperMesh(mt, 0.052, paperMats.l1, paperEdgeMat, true), D1, 1);
+            ctx.deck(makeDeckMesh(-4.4, 4.4, D1, 0.04, paperMats.deck, paperEdgeMat), 0, 2.8, 1);
+
+            // L2 Upper tiered Paljak roof (팔작지붕) with dramatic upturned eaves
+            const rTop = new THREE.Shape();
+            rTop.moveTo(-3.9, 0); rTop.lineTo(-3.9, 3.92);
+            // Swept upturned left eave
+            rTop.bezierCurveTo(-4.45, 3.98, -4.98, 4.24, -5.22, 4.52);
+            rTop.bezierCurveTo(-4.45, 4.35, -3.20, 4.95, -2.18, 5.65);
+            // Main horizontal ridge + chimi finials
+            rTop.lineTo(-2.12, 5.94); rTop.lineTo(-1.92, 5.74);
+            rTop.lineTo(1.92, 5.74); rTop.lineTo(2.12, 5.94); rTop.lineTo(2.18, 5.65);
+            rTop.bezierCurveTo(3.20, 4.95, 4.45, 4.35, 5.22, 4.52);
+            rTop.bezierCurveTo(4.98, 4.24, 4.45, 3.98, 3.9, 3.92);
+            rTop.lineTo(3.9, 0); rTop.closePath();
+            // Upper lattice window cutouts
+            for (let i = -3; i <= 3; i++) addRectHole(rTop, i * 0.72 - 0.22, 2.88, 0.44, 0.80);
+            addRectHole(rTop, -1.6, 1.35, 3.2, 1.15);
+            const rTopMesh = makePaperMesh(rTop, 0.058, paperMats.l2, paperEdgeMat, true);
+            // Delicate giwa roof tile vertical score lines
+            for (let x = -4.2; x <= 4.2; x += 0.35) {
+              const tMax = Math.max(0, 1 - Math.abs(x) / 4.8);
+              const pts = [new THREE.Vector3(x, 4.26 + tMax * 0.14, 0.01), new THREE.Vector3(x * 0.6, 4.65 + tMax * 1.05, 0.01)];
+              rTopMesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), ribLineMat));
+            }
+            ctx.wall(rTopMesh, D2, 2);
+            ctx.deck(makeDeckMesh(-3.4, 3.4, D2 - D1, 0.042, paperMats.deck, paperEdgeMat), D1, 3.88, 2);
+
+            // L3 Lower broad giwa eaves + throne hall doors (분합문)
+            const rLow = new THREE.Shape();
+            rLow.moveTo(-4.15, 0); rLow.lineTo(-4.15, 2.66);
+            rLow.bezierCurveTo(-4.85, 2.74, -5.55, 3.04, -5.78, 3.36);
+            rLow.bezierCurveTo(-4.95, 3.16, -3.95, 3.45, -3.35, 3.74);
+            rLow.lineTo(3.35, 3.74);
+            rLow.bezierCurveTo(3.95, 3.45, 4.95, 3.16, 5.78, 3.36);
+            rLow.bezierCurveTo(5.55, 3.04, 4.85, 2.74, 4.15, 2.66);
+            rLow.lineTo(4.15, 0); rLow.closePath();
+            // 5 traditional palace doorways & flanking lattice bays
+            for (let i = -3; i <= 3; i++) {
+              const w = Math.abs(i) <= 1 ? 0.54 : 0.42;
+              addRectHole(rLow, i * 0.92 - w / 2, 1.24, w, 1.22);
+            }
+            ctx.wall(makePaperMesh(rLow, 0.056, paperMats.l3, paperEdgeMat, true), D3, 3);
+            ctx.deck(makeDeckMesh(-3.4, 3.4, D3 - D2, 0.042, paperMats.deck, paperEdgeMat), D2, 3.68, 3);
+
+            // L4 Two-tier Woldae stone terrace (월대) + carved balustrades + central ramp
+            const wd = new THREE.Shape();
+            wd.moveTo(-5.65, 0); wd.lineTo(-5.65, 0.62); wd.lineTo(-4.65, 0.62); wd.lineTo(-4.65, 1.18);
+            wd.lineTo(4.65, 1.18); wd.lineTo(4.65, 0.62); wd.lineTo(5.65, 0.62); wd.lineTo(5.65, 0); wd.closePath();
+            for (let i = -4; i <= 4; i++) {
+              if (Math.abs(i) <= 1) continue;
+              addDiamondHole(wd, i * 0.96, 0.88, 0.22, 0.14);
+            }
+            addRectHole(wd, -0.78, 0.12, 1.56, 0.82); // central stair shadow recess
+            addRectHole(wd, -3.9, 0.16, 1.1, 0.30); addRectHole(wd, 2.8, 0.16, 1.1, 0.30);
+            ctx.wall(makePaperMesh(wd, 0.056, paperMats.l4, paperEdgeMat, true), D4, 4);
+            ctx.deck(makeDeckMesh(-4.55, 4.55, D4 - D3, 0.042, paperMats.deck, paperEdgeMat), D3, 1.16, 4);
+
+            // L5 Royal courtyard rank markers (품계석) & corner stone lanterns
+            [-1, 1].forEach(function (side) {
+              const x1 = side < 0 ? -5.15 : 1.15, x2 = side < 0 ? -1.15 : 5.15;
+              const s = new THREE.Shape();
+              s.moveTo(x1, 0); s.lineTo(x1, 0.24);
+              const px = side < 0 ? [-4.3, -3.2, -2.1] : [2.1, 3.2, 4.3];
+              px.forEach(function (cx) {
+                s.lineTo(cx - 0.16, 0.24); s.lineTo(cx - 0.14, 0.72); s.lineTo(cx, 0.84); s.lineTo(cx + 0.14, 0.72); s.lineTo(cx + 0.16, 0.24);
+              });
+              s.lineTo(x2, 0.24); s.lineTo(x2, 0); s.closePath();
+              px.forEach(function (cx) { addDiamondHole(s, cx, 0.46, 0.06, 0.08); });
+              ctx.wall(makePaperMesh(s, 0.048, paperMats.l5, paperEdgeMat, true), D5, 5);
+              ctx.deck(makeDeckMesh(x1, x2, D5 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.24, 5);
+            });
+
+            // L6 Foreground rail + SEOUL
+            ctx.wall(makeTitleRail("SEOUL", 0.48, 0.36, false), D6, 6);
+            ctx.deck(makeDeckMesh(-4.9, -1.4, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.24, 6);
+            ctx.deck(makeDeckMesh(1.4, 4.9, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.24, 6);
+          }
+        },
+
+        // 03. 콜로세움 (로마, 이탈리아)
+        {
+          index: 3, id: "colosseum", nameKo: "콜로세움", nameEn: "Colosseum",
+          location: "로마, 이탈리아", year: "AD 80년 완공", plateTop: "R O M E  ·  I T A L Y",
+          story: "고대 로마의 원형 경기장으로, 세 개 층의 연속 아치 회랑과 극적인 단면 절개선이 입체미를 완성합니다.",
+          pool: { x: -1.85, w: 3.7, z1: 4.95, z2: 6.95, c1: "#cbb99c", c2: "#baa688", c3: "#a99476" },
+          glowPos: [0, 2.0, 2.4],
+          aoBands: [
+            { d: 1.25, r: 0.56, a: 0.28 }, { d: 2.45, r: 0.58, a: 0.30 },
+            { d: 3.75, r: 0.54, a: 0.26 }, { d: 4.90, r: 0.48, a: 0.24 },
+            { d: 6.10, r: 0.38, a: 0.20 }, { d: 7.35, r: 0.38, a: 0.20 }
+          ],
+          buildSky: function (s) {
+            addCircleHole(s, 4.1, 7.85, 0.58, 28);
+            [[-4.9, 7.7, 0.18, 0.05], [-3.4, 8.4, 0.14, 0.04], [-1.5, 7.9, 0.15, 0.045], [1.4, 8.3, 0.16, 0.05]].forEach(function (st) {
+              addStarHole(s, st[0], st[1], st[2], st[3]);
+            });
+          },
+          build: function (ctx) {
+            const D1 = 1.25, D2 = 2.45, D3 = 3.75, D4 = 4.90, D5 = 6.10, D6 = 7.35;
+
+            // L1 Far North full 4-tier wall curving across background
+            const backW = new THREE.Shape();
+            backW.moveTo(-5.45, 0); backW.lineTo(-5.45, 4.45);
+            backW.bezierCurveTo(-3.2, 4.92, 3.2, 4.92, 5.45, 4.45);
+            backW.lineTo(5.45, 0); backW.closePath();
+            for (let row = 0; row < 3; row++) {
+              for (let col = -5; col <= 5; col++) {
+                addRoundArchHole(backW, col * 0.88, 0.26 + row * 1.12, 0.52, 0.82);
+              }
+            }
+            for (let col = -5; col <= 5; col++) {
+              addRectHole(backW, col * 0.88 - 0.18, 3.72, 0.36, 0.44);
+            }
+            ctx.wall(makePaperMesh(backW, 0.056, paperMats.l1, paperEdgeMat, true), D1, 1);
+            ctx.deck(makeDeckMesh(-4.8, 4.8, D1, 0.042, paperMats.deck, paperEdgeMat), 0, 4.42, 1);
+
+            // L2 Ruined sloping middle arcade wall (iconic diagonal silhouette!)
+            const midW = new THREE.Shape();
+            midW.moveTo(-5.7, 0); midW.lineTo(-5.7, 4.35);
+            midW.lineTo(-1.1, 4.55); midW.lineTo(-0.3, 3.65); midW.lineTo(1.2, 3.55);
+            midW.lineTo(2.4, 2.55); midW.lineTo(3.8, 2.48); midW.lineTo(5.7, 1.55);
+            midW.lineTo(5.7, 0); midW.closePath();
+            for (let col = -5; col <= 5; col++) {
+              const cx = col * 0.92;
+              addRoundArchHole(midW, cx, 0.22, 0.54, 0.88);
+              if (cx < 3.6) addRoundArchHole(midW, cx, 1.38, 0.54, 0.88);
+              if (cx < 0.8) addRoundArchHole(midW, cx, 2.54, 0.54, 0.82);
+              if (cx < -1.4) addRectHole(midW, cx - 0.18, 3.64, 0.36, 0.42);
+            }
+            ctx.wall(makePaperMesh(midW, 0.058, paperMats.l2, paperEdgeMat, true), D2, 2);
+            ctx.deck(makeDeckMesh(-5.0, -1.2, D2 - D1, 0.042, paperMats.deck, paperEdgeMat), D1, 4.32, 2);
+            ctx.deck(makeDeckMesh(1.4, 4.8, D2 - D1, 0.04, paperMats.deck, paperEdgeMat), D1, 2.42, 2);
+
+            // L3 Foreground outer curving ruin terrace (revealing interior depth!)
+            const foreW = new THREE.Shape();
+            foreW.moveTo(-5.85, 0); foreW.lineTo(-5.85, 2.75);
+            foreW.lineTo(-4.1, 2.85); foreW.lineTo(-3.4, 1.95); foreW.lineTo(-1.4, 1.65);
+            foreW.lineTo(1.6, 1.65); foreW.lineTo(3.6, 2.15); foreW.lineTo(5.85, 2.65);
+            foreW.lineTo(5.85, 0); foreW.closePath();
+            for (let col = -5; col <= 5; col++) {
+              const cx = col * 0.96;
+              addRoundArchHole(foreW, cx, 0.20, 0.56, 0.96);
+              if (Math.abs(cx) > 3.9) addRoundArchHole(foreW, cx, 1.44, 0.52, 0.78);
+            }
+            ctx.wall(makePaperMesh(foreW, 0.056, paperMats.l3, paperEdgeMat, true), D3, 3);
+            ctx.deck(makeDeckMesh(-5.2, -3.6, D3 - D2, 0.04, paperMats.deck, paperEdgeMat), D2, 2.72, 3);
+            ctx.deck(makeDeckMesh(3.6, 5.2, D3 - D2, 0.04, paperMats.deck, paperEdgeMat), D2, 2.42, 3);
+
+            // L4 Hypogeum wall & broken Roman triumphal column stubs
+            const hyp = new THREE.Shape();
+            hyp.moveTo(-5.2, 0); hyp.lineTo(-5.2, 0.84); hyp.lineTo(-3.8, 0.84); hyp.lineTo(-3.6, 1.45); hyp.lineTo(-3.2, 1.45); hyp.lineTo(-3.0, 0.84);
+            hyp.lineTo(3.0, 0.84); hyp.lineTo(3.2, 1.45); hyp.lineTo(3.6, 1.45); hyp.lineTo(3.8, 0.84); hyp.lineTo(5.2, 0.84); hyp.lineTo(5.2, 0); hyp.closePath();
+            for (let i = -4; i <= 4; i++) addRectHole(hyp, i * 0.98 - 0.22, 0.16, 0.44, 0.42);
+            ctx.wall(makePaperMesh(hyp, 0.052, paperMats.l4, paperEdgeMat, true), D4, 4);
+            ctx.deck(makeDeckMesh(-4.8, 4.8, D4 - D3, 0.04, paperMats.deck, paperEdgeMat), D3, 0.82, 4);
+
+            // L5 Roman cypress pairs flanking plaza
+            [-1, 1].forEach(function (side) {
+              const xStart = side < 0 ? -5.35 : 2.15, xEnd = side < 0 ? -2.15 : 5.35;
+              const cs = side < 0 ? [-4.75, -3.55, -2.65] : [2.65, 3.55, 4.75];
+              const s = new THREE.Shape();
+              s.moveTo(xStart, 0); s.lineTo(xStart, 0.26);
+              cs.forEach(function (cx, i) {
+                const h = i === 1 ? 1.55 : 1.15;
+                s.lineTo(cx - 0.24, 0.26);
+                s.bezierCurveTo(cx - 0.30, 0.72, cx - 0.14, h * 0.88, cx, h);
+                s.bezierCurveTo(cx + 0.14, h * 0.88, cx + 0.30, 0.72, cx + 0.24, 0.26);
+              });
+              s.lineTo(xEnd, 0.26); s.lineTo(xEnd, 0); s.closePath();
+              ctx.wall(makePaperMesh(s, 0.048, paperMats.l5, paperEdgeMat, true), D5, 5);
+              ctx.deck(makeDeckMesh(xStart, xEnd, D5 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.26, 5);
+            });
+
+            // L6 Title rail
+            ctx.wall(makeTitleRail("ROME", 0.48, 0.36, false), D6, 6);
+            ctx.deck(makeDeckMesh(-4.9, -2.2, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.24, 6);
+            ctx.deck(makeDeckMesh(2.2, 4.9, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.24, 6);
+          }
+        },
+
+        // 04. 기자 피라미드와 스핑크스 (기자, 이집트)
+        {
+          index: 4, id: "pyramids", nameKo: "기자 피라미드와 스핑크스", nameEn: "Pyramids of Giza",
+          location: "기자, 이집트", year: "BC 2560년경 완공", plateTop: "G I Z A  ·  E G Y P T",
+          story: "끝없는 사막의 능선 위로 솟아오른 세 기의 거대한 피라미드와 고요히 앞을 지키는 스핑크스입니다.",
+          glowPos: [0, 1.8, 2.2],
+          aoBands: [
+            { d: 1.15, r: 0.65, a: 0.24 }, { d: 2.35, r: 0.62, a: 0.30 },
+            { d: 3.55, r: 0.56, a: 0.28 }, { d: 4.85, r: 0.50, a: 0.24 },
+            { d: 6.15, r: 0.42, a: 0.22 }, { d: 7.35, r: 0.38, a: 0.20 }
+          ],
+          buildSky: function (s) {
+            addCircleHole(s, 0, 7.65, 0.85, 36);
+            [[-4.9, 8.2, 0.16, 0.045], [-2.8, 8.5, 0.13, 0.04], [2.8, 8.5, 0.13, 0.04], [4.9, 8.2, 0.16, 0.045]].forEach(function (st) {
+              addStarHole(s, st[0], st[1], st[2], st[3]);
+            });
+          },
+          build: function (ctx) {
+            const D1 = 1.15, D2 = 2.35, D3 = 3.55, D4 = 4.85, D5 = 6.15, D6 = 7.35;
+
+            // L1 Distant Menkaure pyramid & sweeping desert dune horizon
+            const l1 = new THREE.Shape();
+            l1.moveTo(-6.2, 0); l1.lineTo(-6.2, 1.45);
+            l1.bezierCurveTo(-4.8, 2.0, -3.5, 1.35, -2.5, 1.25);
+            l1.lineTo(1.2, 1.25); l1.lineTo(3.15, 3.65); l1.lineTo(5.2, 1.25);
+            l1.lineTo(6.2, 1.45); l1.lineTo(6.2, 0); l1.closePath();
+            ctx.wall(makePaperMesh(l1, 0.052, paperMats.l1, paperEdgeMat, true), D1, 1);
+            ctx.deck(makeDeckMesh(-4.8, 4.8, D1, 0.04, paperMats.deck, paperEdgeMat), 0, 1.38, 1);
+
+            // L2 Towering Great Pyramid of Khufu with etched horizontal stone courses
+            const l2 = new THREE.Shape();
+            l2.moveTo(-5.8, 0); l2.lineTo(-5.8, 0.95);
+            l2.lineTo(-4.75, 0.95); l2.lineTo(-0.35, 6.25); l2.lineTo(4.05, 0.95);
+            l2.lineTo(5.8, 0.95); l2.lineTo(5.8, 0); l2.closePath();
+            addDiamondHole(l2, -0.35, 1.35, 0.24, 0.30); // tiny entrance shaft
+            const l2Mesh = makePaperMesh(l2, 0.058, paperMats.l2, paperEdgeMat, true);
+            // Faceted sunlit/shadow ridge line + masonry courses
+            l2Mesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(-0.35, 6.25, 0.01), new THREE.Vector3(0.45, 0.95, 0.01)
+            ]), scoreLineMat));
+            for (let y = 1.55; y <= 5.4; y += 0.45) {
+              const t = (y - 0.95) / 5.3;
+              const xl = -4.75 + 4.4 * t;
+              const xr = 4.05 - 4.4 * t;
+              l2Mesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(xl + 0.1, y, 0.01), new THREE.Vector3(xr - 0.1, y, 0.01)
+              ]), ribLineMat));
+            }
+            ctx.wall(l2Mesh, D2, 2);
+            ctx.deck(makeDeckMesh(-3.8, 3.2, D2 - D1, 0.042, paperMats.deck, paperEdgeMat), D1, 1.35, 2);
+
+            // L3 Pyramid of Khafre on left-center + stepped desert ridge
+            const l3 = new THREE.Shape();
+            l3.moveTo(-6.0, 0); l3.lineTo(-6.0, 0.85);
+            l3.lineTo(-5.25, 0.85); l3.lineTo(-2.35, 4.95); l3.lineTo(0.65, 0.85);
+            l3.bezierCurveTo(2.4, 1.35, 4.2, 1.55, 6.0, 0.95);
+            l3.lineTo(6.0, 0); l3.closePath();
+            const l3Mesh = makePaperMesh(l3, 0.056, paperMats.l3, paperEdgeMat, true);
+            l3Mesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(-2.35, 4.95, 0.01), new THREE.Vector3(-1.75, 0.85, 0.01)
+            ]), scoreLineMat));
+            // Smooth limestone capstone line
+            l3Mesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(-3.08, 3.92, 0.01), new THREE.Vector3(-1.60, 3.92, 0.01)
+            ]), scoreLineMat));
+            ctx.wall(l3Mesh, D3, 3);
+            ctx.deck(makeDeckMesh(-4.6, 0.4, D3 - D2, 0.04, paperMats.deck, paperEdgeMat), D2, 1.05, 3);
+
+            // L4 Great Sphinx profile silhouette perched on stepped limestone plateau
+            const l4 = new THREE.Shape();
+            l4.moveTo(-5.7, 0); l4.lineTo(-5.7, 0.65); l4.lineTo(0.25, 0.65);
+            // Sphinx crouching body + nemes headdress + lion paws
+            l4.lineTo(0.45, 1.15); l4.bezierCurveTo(0.75, 1.55, 1.85, 1.55, 2.35, 1.48);
+            l4.lineTo(2.55, 2.25); l4.lineTo(2.75, 2.68); l4.lineTo(3.25, 2.68);
+            l4.lineTo(3.45, 2.40); l4.lineTo(3.35, 1.85); l4.lineTo(3.95, 1.12);
+            l4.lineTo(4.45, 0.98); l4.lineTo(4.45, 0.65); l4.lineTo(5.7, 0.65); l4.lineTo(5.7, 0); l4.closePath();
+            for (let i = -3; i <= 0; i++) addRectHole(l4, i * 1.15 - 0.3, 0.16, 0.56, 0.28);
+            ctx.wall(makePaperMesh(l4, 0.056, paperMats.l4, paperEdgeMat, true), D4, 4);
+            ctx.deck(makeDeckMesh(-5.0, 5.0, D4 - D3, 0.042, paperMats.deck, paperEdgeMat), D3, 0.64, 4);
+
+            // L5 Desert oasis ridge + twin date palms
+            const d5 = new THREE.Shape();
+            d5.moveTo(-5.6, 0); d5.lineTo(-5.6, 0.42);
+            d5.bezierCurveTo(-3.2, 0.72, -1.0, 0.32, 0.4, 0.38);
+            d5.bezierCurveTo(2.2, 0.68, 3.8, 0.46, 5.6, 0.36);
+            d5.lineTo(5.6, 0); d5.closePath();
+            ctx.wall(makePaperMesh(d5, 0.048, paperMats.l5, paperEdgeMat, true), D5, 5);
+            ctx.wall(makePaperMesh(createPalmShape(-4.45, 0.34, 2.45), 0.046, paperMats.l5, paperEdgeMat, true), D5 + 0.05, 5);
+            ctx.wall(makePaperMesh(createPalmShape(4.65, 0.32, 2.15), 0.046, paperMats.l5, paperEdgeMat, true), D5 + 0.05, 5);
+            ctx.deck(makeDeckMesh(-4.8, 4.8, D5 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.36, 5);
+
+            // L6 Title rail
+            ctx.wall(makeTitleRail("GIZA", 0.48, 0.36, false), D6, 6);
+            ctx.deck(makeDeckMesh(-4.8, 4.8, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.34, 6);
+          }
+        },
+
+        // 05. 빅벤과 웨스트민스터 (런던, 영국)
+        {
+          index: 5, id: "bigben", nameKo: "빅벤과 웨스트민스터", nameEn: "Big Ben & Parliament",
+          location: "런던, 영국", year: "1859년 완공", plateTop: "L O N D O N  ·  U K",
+          story: "템스강 위로 우뚝 솟은 고딕 양식의 엘리자베스 타워(빅벤)와 웨스트민스터 궁전의 첨탑 스카이라인입니다.",
+          pool: { x: -5.2, w: 10.4, z1: 5.55, z2: 7.05, c1: "#647a8a", c2: "#4f6678", c3: "#3d5364" },
+          glowPos: [-2.8, 3.8, 2.3],
+          aoBands: [
+            { d: 1.15, r: 0.56, a: 0.28 }, { d: 2.35, r: 0.58, a: 0.30 },
+            { d: 3.65, r: 0.52, a: 0.26 }, { d: 4.95, r: 0.50, a: 0.24 },
+            { d: 7.35, r: 0.38, a: 0.20 }
+          ],
+          buildSky: function (s) {
+            [[-4.9, 8.2, 0.16, 0.045], [-1.2, 8.4, 0.14, 0.04], [2.2, 8.1, 0.18, 0.05], [5.1, 7.6, 0.15, 0.045]].forEach(function (st) {
+              addStarHole(s, st[0], st[1], st[2], st[3]);
+            });
+            addCrescentHole(s, 3.6, 8.25, 0.38);
+          },
+          build: function (ctx) {
+            const D1 = 1.15, D2 = 2.35, D3 = 3.65, D4 = 4.95, D6 = 7.35;
+
+            // L1 Distant Victorian towers & misty clouds
+            const l1 = new THREE.Shape();
+            l1.moveTo(-5.9, 0); l1.lineTo(-5.9, 2.2);
+            l1.lineTo(-4.8, 2.2); l1.lineTo(-4.6, 3.9); l1.lineTo(-4.2, 4.4); l1.lineTo(-3.8, 3.9); l1.lineTo(-3.6, 2.2);
+            l1.lineTo(1.2, 2.2); l1.lineTo(1.6, 4.8); l1.lineTo(1.8, 5.45); l1.lineTo(2.0, 4.8); l1.lineTo(2.4, 2.2);
+            l1.lineTo(4.2, 2.2); l1.lineTo(4.2, 4.2); l1.lineTo(5.3, 4.2); l1.lineTo(5.3, 2.2); l1.lineTo(5.9, 2.2); l1.lineTo(5.9, 0); l1.closePath();
+            addRectHole(l1, 4.5, 2.6, 0.5, 1.1);
+            ctx.wall(makePaperMesh(l1, 0.052, paperMats.l1, paperEdgeMat, true), D1, 1);
+            ctx.deck(makeDeckMesh(-5.0, 5.0, D1, 0.04, paperMats.deck, paperEdgeMat), 0, 2.18, 1);
+
+            // L2 Palace of Westminster central octagonal gothic facade
+            const l2 = new THREE.Shape();
+            l2.moveTo(-1.85, 0); l2.lineTo(-1.85, 2.95);
+            l2.lineTo(1.15, 2.95); l2.lineTo(1.35, 3.35); l2.lineTo(1.55, 2.95);
+            l2.lineTo(3.35, 2.95); l2.lineTo(3.55, 3.35); l2.lineTo(3.75, 2.95);
+            l2.lineTo(5.65, 2.95); l2.lineTo(5.65, 0); l2.closePath();
+            for (let x = -1.2; x <= 5.0; x += 0.62) {
+              addRoundArchHole(l2, x, 0.95, 0.28, 1.45);
+              addRectHole(l2, x - 0.12, 0.25, 0.24, 0.45);
+            }
+            ctx.wall(makePaperMesh(l2, 0.056, paperMats.l2, paperEdgeMat, true), D2, 2);
+            ctx.deck(makeDeckMesh(-1.5, 5.2, D2 - D1, 0.042, paperMats.deck, paperEdgeMat), D1, 2.92, 2);
+
+            // L3 Iconic Elizabeth Tower (Big Ben) with pierced clock dial & needle spire
+            const bb = new THREE.Shape();
+            bb.moveTo(-4.15, 0); bb.lineTo(-4.15, 4.95); bb.lineTo(-4.35, 5.05); bb.lineTo(-4.35, 6.25);
+            bb.lineTo(-3.95, 6.55); bb.lineTo(-3.65, 7.65); bb.lineTo(-3.45, 8.25); bb.lineTo(-3.25, 7.65);
+            bb.lineTo(-2.95, 6.55); bb.lineTo(-2.55, 6.25); bb.lineTo(-2.55, 5.05); bb.lineTo(-2.75, 4.95);
+            bb.lineTo(-2.75, 0); bb.closePath();
+            // Pierced Gothic clock dial at (-3.45, 5.65)
+            addCircleHole(bb, -3.45, 5.65, 0.56, 28);
+            // Vertical lancet shafts along tower body
+            for (let row = 0; row < 4; row++) {
+              addRectHole(bb, -3.92, 1.1 + row * 0.92, 0.18, 0.65);
+              addRectHole(bb, -3.54, 1.1 + row * 0.92, 0.18, 0.65);
+              addRectHole(bb, -3.16, 1.1 + row * 0.92, 0.18, 0.65);
+            }
+            const bbMesh = makePaperMesh(bb, 0.06, paperMats.l3, paperEdgeMat, true);
+            // Delicate etched clock hands spanning inside dial cutout
+            bbMesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(-3.45, 6.18, -0.02), new THREE.Vector3(-3.45, 5.65, -0.02), new THREE.Vector3(-3.04, 5.75, -0.02)
+            ]), scoreLineMat));
+            ctx.wall(bbMesh, D3, 3);
+            ctx.deck(makeDeckMesh(-4.05, -2.85, D3 - D1, 0.04, paperMats.deck, paperEdgeMat), D1, 4.92, 3);
+
+            // L4 Westminster Bridge (3 grand arched masonry spans across Thames)
+            const br = new THREE.Shape();
+            br.moveTo(-5.85, 0); br.lineTo(-5.85, 1.15); br.lineTo(5.85, 1.15); br.lineTo(5.85, 0); br.closePath();
+            [-3.4, 0, 3.4].forEach(function (bx) {
+              addRoundArchHole(br, bx, 0.08, 2.55, 0.78);
+            });
+            ctx.wall(makePaperMesh(br, 0.056, paperMats.l4, paperEdgeMat, true), D4, 4);
+            ctx.deck(makeDeckMesh(-5.5, 5.5, D4 - D2, 0.042, paperMats.deck, paperEdgeMat), D2, 1.12, 4);
+
+            // L6 Title rail with open center keeping Thames shimmering!
+            ctx.wall(makeTitleRail("LONDON", 0.48, 0.36, true), D6, 6);
+            ctx.deck(makeDeckMesh(-5.2, -1.8, D6 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.36, 6);
+            ctx.deck(makeDeckMesh(1.8, 5.2, D6 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.36, 6);
+          }
+        },
+
+        // 06. 피사의 사탑과 두오모 (피사, 이탈리아)
+        {
+          index: 6, id: "pisa", nameKo: "피사의 사탑과 두오모", nameEn: "Leaning Tower of Pisa",
+          location: "피사, 이탈리아", year: "1372년 완공", plateTop: "P I S A  ·  I T A L Y",
+          story: "기적의 광장 위에 웅장한 대성당·세례당과 함께 약 5.5도 기울어져 서 있는 신비로운 종탑입니다.",
+          glowPos: [2.2, 2.6, 2.6],
+          aoBands: [
+            { d: 1.15, r: 0.56, a: 0.25 }, { d: 2.35, r: 0.56, a: 0.28 },
+            { d: 3.55, r: 0.56, a: 0.28 }, { d: 4.85, r: 0.46, a: 0.24 },
+            { d: 6.10, r: 0.40, a: 0.20 }, { d: 7.35, r: 0.38, a: 0.20 }
+          ],
+          buildSky: function (s) {
+            addCircleHole(s, -3.5, 7.85, 0.56, 30);
+            [[1.2, 8.2, 0.16, 0.045], [3.6, 7.7, 0.14, 0.04], [4.9, 8.4, 0.18, 0.05]].forEach(function (st) {
+              addStarHole(s, st[0], st[1], st[2], st[3]);
+            });
+          },
+          build: function (ctx) {
+            const D1 = 1.15, D2 = 2.35, D3 = 3.55, D4 = 4.85, D5 = 6.10, D6 = 7.35;
+
+            // L1 Tuscan rolling hills
+            const hills = new THREE.Shape();
+            hills.moveTo(-6.2, 0); hills.lineTo(-6.2, 1.85);
+            hills.bezierCurveTo(-4.0, 2.85, -1.6, 2.05, 0.8, 2.45);
+            hills.bezierCurveTo(3.0, 2.95, 4.8, 2.15, 6.2, 1.75);
+            hills.lineTo(6.2, 0); hills.closePath();
+            ctx.wall(makePaperMesh(hills, 0.052, paperMats.l1, paperEdgeMat, true), D1, 1);
+            ctx.deck(makeDeckMesh(-4.8, 4.8, D1, 0.04, paperMats.deck, paperEdgeMat), 0, 1.85, 1);
+
+            // L2 Domed Baptistery on left
+            const bap = new THREE.Shape();
+            bap.moveTo(-5.35, 0); bap.lineTo(-5.35, 2.55); bap.lineTo(-5.05, 2.55);
+            bap.bezierCurveTo(-5.0, 3.65, -4.15, 4.15, -3.75, 4.35);
+            bap.lineTo(-3.75, 4.72); bap.lineTo(-3.65, 4.35);
+            bap.bezierCurveTo(-3.25, 4.15, -2.4, 3.65, -2.35, 2.55);
+            bap.lineTo(-2.05, 2.55); bap.lineTo(-2.05, 0); bap.closePath();
+            for (let i = -2; i <= 2; i++) addRoundArchHole(bap, -3.7 + i * 0.56, 0.35, 0.30, 0.88);
+            for (let i = -2; i <= 2; i++) addRoundArchHole(bap, -3.7 + i * 0.52, 1.55, 0.26, 0.62);
+            ctx.wall(makePaperMesh(bap, 0.056, paperMats.l2, paperEdgeMat, true), D2, 2);
+            ctx.deck(makeDeckMesh(-5.1, -2.3, D2 - D1, 0.04, paperMats.deck, paperEdgeMat), D1, 2.52, 2);
+
+            // L3 Pisa Cathedral (Duomo) center facade + oval dome
+            const cat = new THREE.Shape();
+            cat.moveTo(-2.15, 0); cat.lineTo(-2.15, 2.35);
+            cat.lineTo(-1.05, 3.35); cat.lineTo(-0.55, 3.35);
+            cat.bezierCurveTo(-0.52, 3.95, -0.15, 4.25, 0.0, 4.45);
+            cat.bezierCurveTo(0.15, 4.25, 0.52, 3.95, 0.55, 3.35);
+            cat.lineTo(1.05, 3.35); cat.lineTo(2.15, 2.35); cat.lineTo(2.15, 0); cat.closePath();
+            for (let i = -2; i <= 2; i++) addRoundArchHole(cat, i * 0.72, 0.28, 0.40, 0.88);
+            for (let i = -2; i <= 2; i++) addRoundArchHole(cat, i * 0.60, 1.48, 0.32, 0.58);
+            addRoundArchHole(cat, -0.42, 2.38, 0.28, 0.52); addRoundArchHole(cat, 0.42, 2.38, 0.28, 0.52);
+            ctx.wall(makePaperMesh(cat, 0.056, paperMats.l3, paperEdgeMat, true), D3, 3);
+            ctx.deck(makeDeckMesh(-2.0, 2.0, D3 - D2, 0.04, paperMats.deck, paperEdgeMat), D2, 2.32, 3);
+
+            // L4 Iconic LEANING TOWER OF PISA tilted at ~7 degrees (visually dramatic!)
+            const tanA = Math.tan(THREE.MathUtils.degToRad(7.2));
+            const baseCx = 3.65, tw = 1.66, th = 5.45;
+            const tower = new THREE.Shape();
+            const topCx = baseCx + th * tanA;
+            tower.moveTo(baseCx - tw / 2, 0);
+            tower.lineTo(topCx - tw / 2, th);
+            // Inset belfry cap
+            const bCx = topCx + 0.65 * tanA;
+            tower.lineTo(topCx - tw * 0.36, th);
+            tower.lineTo(bCx - tw * 0.36, th + 0.65);
+            tower.lineTo(bCx + tw * 0.36, th + 0.65);
+            tower.lineTo(topCx + tw * 0.36, th);
+            tower.lineTo(topCx + tw / 2, th);
+            tower.lineTo(baseCx + tw / 2, 0);
+            tower.closePath();
+
+            // 6 tilted arcade tiers of pierced windows
+            for (let tier = 0; tier < 6; tier++) {
+              const yMid = 0.65 + tier * 0.80;
+              const tierCx = baseCx + yMid * tanA;
+              for (let col = -1; col <= 1; col++) {
+                addTiltedRectHole(tower, tierCx + col * 0.42, yMid, 0.22, 0.44, tanA);
+              }
+            }
+            addTiltedRectHole(tower, bCx, th + 0.32, 0.34, 0.32, tanA);
+            ctx.wall(makePaperMesh(tower, 0.06, paperMats.l4, paperEdgeMat, true), D4, 4);
+            ctx.deck(makeDeckMesh(2.9, 4.6, D4 - D1, 0.04, paperMats.deck, paperEdgeMat), D1, 1.85, 4);
+
+            // L5 Piazza lawn hedge wall
+            const lw = new THREE.Shape();
+            lw.moveTo(-5.5, 0); lw.lineTo(-5.5, 0.42); lw.lineTo(5.5, 0.42); lw.lineTo(5.5, 0); lw.closePath();
+            for (let i = -4; i <= 4; i++) addDiamondHole(lw, i * 1.15, 0.21, 0.22, 0.10);
+            ctx.wall(makePaperMesh(lw, 0.048, paperMats.l5, paperEdgeMat, true), D5, 5);
+            ctx.deck(makeDeckMesh(-4.9, 4.9, D5 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.38, 5);
+
+            // L6 Title rail
+            ctx.wall(makeTitleRail("PISA", 0.48, 0.36, false), D6, 6);
+            ctx.deck(makeDeckMesh(-4.9, 4.9, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.34, 6);
+          }
+        },
+
+        // 07. 자유의 여신상 (뉴욕, 미국)
+        {
+          index: 7, id: "liberty", nameKo: "자유의 여신상", nameEn: "Statue of Liberty",
+          location: "뉴욕, 미국", year: "1886년 완공", plateTop: "N E W  Y O R K  ·  U S A",
+          story: "별 모양의 포트 우드 요새와 석조 받침대 위에서 횃불을 높이 든 뉴욕 항만의 상징입니다.",
+          pool: { x: -5.2, w: 10.4, z1: 5.45, z2: 7.05, c1: "#5c8098", c2: "#4b6d85", c3: "#38566d" },
+          glowPos: [0.4, 6.2, 3.0],
+          aoBands: [
+            { d: 1.15, r: 0.56, a: 0.24 }, { d: 2.35, r: 0.56, a: 0.28 },
+            { d: 3.45, r: 0.56, a: 0.28 }, { d: 4.85, r: 0.46, a: 0.24 },
+            { d: 7.35, r: 0.38, a: 0.20 }
+          ],
+          buildSky: function (s) {
+            // Radiating star burst around torch apex
+            [[-1.6, 8.2, 0.20, 0.06], [0.9, 8.5, 0.24, 0.07], [2.4, 7.6, 0.18, 0.055], [-4.5, 7.5, 0.16, 0.05], [4.7, 7.9, 0.16, 0.05]].forEach(function (st) {
+              addStarHole(s, st[0], st[1], st[2], st[3]);
+            });
+            addCrescentHole(s, -4.2, 8.35, 0.36);
+          },
+          build: function (ctx) {
+            const D1 = 1.15, D2 = 2.35, D3 = 3.45, D4 = 4.85, D6 = 7.35;
+
+            // L1 Distant historic lower Manhattan harbor skyline (1880s low-rise & spires)
+            const sky = new THREE.Shape();
+            sky.moveTo(-6.1, 0); sky.lineTo(-6.1, 1.5);
+            const blocks = [[-5.6,2.1],[-4.8,2.1],[-4.7,3.1],[-3.8,3.1],[-3.7,1.9],[-2.5,1.9],[-2.4,2.6],[-1.6,2.6],[-1.5,1.6],[1.6,1.6],[1.7,2.8],[2.6,2.8],[2.7,1.9],[3.6,1.9],[3.7,3.2],[4.6,3.2],[4.7,2.1],[6.1,2.1]];
+            blocks.forEach(function (pt) { sky.lineTo(pt[0], pt[1]); });
+            sky.lineTo(6.1, 0); sky.closePath();
+            addRectHole(sky, -4.45, 2.35, 0.35, 0.45); addRectHole(sky, 3.95, 2.35, 0.35, 0.45);
+            ctx.wall(makePaperMesh(sky, 0.050, paperMats.l1, paperEdgeMat, true), D1, 1);
+            ctx.deck(makeDeckMesh(-4.8, 4.8, D1, 0.04, paperMats.deck, paperEdgeMat), 0, 1.52, 1);
+
+            // L2 Star Fort pedestal base (Fort Wood)
+            const ft = new THREE.Shape();
+            ft.moveTo(-3.4, 0); ft.lineTo(-2.95, 0.72); ft.lineTo(-2.15, 0.72); ft.lineTo(-1.85, 1.15);
+            ft.lineTo(1.85, 1.15); ft.lineTo(2.15, 0.72); ft.lineTo(2.95, 0.72); ft.lineTo(3.4, 0); ft.closePath();
+            addRoundArchHole(ft, 0, 0.14, 0.65, 0.72);
+            addRectHole(ft, -1.65, 0.18, 0.45, 0.35); addRectHole(ft, 1.20, 0.18, 0.45, 0.35);
+            ctx.wall(makePaperMesh(ft, 0.056, paperMats.l2, paperEdgeMat, true), D2, 2);
+            ctx.deck(makeDeckMesh(-3.0, 3.0, D2 - D1, 0.042, paperMats.deck, paperEdgeMat), D1, 1.12, 2);
+
+            // L3 Tall granite pedestal + iconic STATUE OF LIBERTY silhouette with 7-ray crown & torch!
+            const ped = new THREE.Shape();
+            ped.moveTo(-1.35, 0); ped.lineTo(-1.22, 3.15); ped.lineTo(-1.38, 3.25); ped.lineTo(-1.38, 3.45);
+            // Draped robe & left tablet arm
+            ped.lineTo(-0.78, 3.45); ped.lineTo(-0.88, 4.35); ped.lineTo(-0.96, 5.15); ped.lineTo(-0.72, 5.65);
+            // Head + 7-ray crown silhouette
+            ped.lineTo(-0.24, 5.85);
+            ped.lineTo(-0.48, 6.08); ped.lineTo(-0.22, 6.05);
+            ped.lineTo(-0.34, 6.32); ped.lineTo(-0.10, 6.18);
+            ped.lineTo(0.0, 6.45); ped.lineTo(0.10, 6.18);
+            ped.lineTo(0.32, 6.28); ped.lineTo(0.20, 6.04);
+            // Raised right arm holding glowing torch high!
+            ped.lineTo(0.45, 5.95); ped.lineTo(0.62, 6.85); ped.lineTo(0.48, 6.95);
+            ped.lineTo(0.68, 7.12); ped.lineTo(0.76, 7.62); // flame tip
+            ped.lineTo(0.92, 7.12); ped.lineTo(1.06, 6.95); ped.lineTo(0.92, 6.85);
+            ped.lineTo(0.75, 5.45); ped.lineTo(0.84, 4.25); ped.lineTo(0.78, 3.45);
+            ped.lineTo(1.38, 3.45); ped.lineTo(1.38, 3.25); ped.lineTo(1.22, 3.15); ped.lineTo(1.35, 0);
+            ped.closePath();
+
+            // Pedestal loggia colonnade cutouts
+            for (let i = -2; i <= 2; i++) addRectHole(ped, i * 0.36 - 0.11, 2.55, 0.22, 0.48);
+            addRoundArchHole(ped, 0, 1.35, 0.72, 0.92);
+            const pedMesh = makePaperMesh(ped, 0.06, paperMats.l3, paperEdgeMat, true);
+            // Etched drapery folds
+            [[-0.35, 3.5, -0.15, 5.4], [0.0, 3.5, 0.05, 5.5], [0.35, 3.5, 0.25, 5.2]].forEach(function (f) {
+              pedMesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(f[0], f[1], 0.01), new THREE.Vector3(f[2], f[3], 0.01)
+              ]), ribLineMat));
+            });
+            ctx.wall(pedMesh, D3, 3);
+            ctx.deck(makeDeckMesh(-1.18, 1.18, D3 - D2, 0.042, paperMats.deck, paperEdgeMat), D2, 1.12, 3);
+
+            // L4 Stylized ocean waves seawall
+            const wv = new THREE.Shape();
+            wv.moveTo(-5.6, 0); wv.lineTo(-5.6, 0.48);
+            for (let x = -5.6; x < 5.6; x += 1.4) {
+              wv.bezierCurveTo(x + 0.35, 0.85, x + 0.85, 0.32, x + 1.4, 0.56);
+            }
+            wv.lineTo(5.6, 0); wv.closePath();
+            ctx.wall(makePaperMesh(wv, 0.048, paperMats.l4, paperEdgeMat, true), D4, 4);
+            ctx.deck(makeDeckMesh(-5.0, 5.0, D4 - D3, 0.036, paperMats.deck, paperEdgeMat), D3, 0.44, 4);
+
+            // L6 Title rail with harbor opening
+            ctx.wall(makeTitleRail("NEW YORK", 0.48, 0.36, true), D6, 6);
+            ctx.deck(makeDeckMesh(-5.0, -1.6, D6 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.36, 6);
+            ctx.deck(makeDeckMesh(1.6, 5.0, D6 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.36, 6);
+          }
+        },
+
+        // 08. 파르테논 신전 (아테네, 그리스)
+        {
+          index: 8, id: "parthenon", nameKo: "파르테논 신전", nameEn: "Parthenon",
+          location: "아테네, 그리스", year: "BC 432년 완공", plateTop: "A T H E N S  ·  G R E E C E",
+          story: "아크로폴리스 바위 언덕 위에서 도리스식 열주 8기둥과 황금 비례의 삼각 박공이 빛나는 신전입니다.",
+          glowPos: [0, 2.2, 2.5],
+          aoBands: [
+            { d: 1.15, r: 0.56, a: 0.24 }, { d: 2.35, r: 0.58, a: 0.30 },
+            { d: 3.45, r: 0.56, a: 0.28 }, { d: 4.85, r: 0.52, a: 0.26 },
+            { d: 6.15, r: 0.42, a: 0.22 }, { d: 7.35, r: 0.38, a: 0.20 }
+          ],
+          buildSky: function (s) {
+            addCircleHole(s, -4.1, 7.95, 0.62, 32);
+            [[1.8, 8.2, 0.16, 0.05], [3.5, 7.8, 0.14, 0.04], [4.9, 8.4, 0.18, 0.05]].forEach(function (st) {
+              addStarHole(s, st[0], st[1], st[2], st[3]);
+            });
+          },
+          build: function (ctx) {
+            const D1 = 1.15, D2 = 2.35, D3 = 3.45, D4 = 4.85, D5 = 6.15, D6 = 7.35;
+
+            // L1 Attic hills horizon
+            const h1 = new THREE.Shape();
+            h1.moveTo(-6.2, 0); h1.lineTo(-6.2, 2.15);
+            h1.bezierCurveTo(-4.4, 3.05, -2.0, 2.45, 0.0, 3.15);
+            h1.bezierCurveTo(2.4, 2.55, 4.4, 2.85, 6.2, 1.95);
+            h1.lineTo(6.2, 0); h1.closePath();
+            ctx.wall(makePaperMesh(h1, 0.052, paperMats.l1, paperEdgeMat, true), D1, 1);
+            ctx.deck(makeDeckMesh(-4.8, 4.8, D1, 0.04, paperMats.deck, paperEdgeMat), 0, 2.10, 1);
+
+            // L2 Inner Cella sanctuary shadow chamber
+            const cella = new THREE.Shape();
+            cella.moveTo(-3.95, 0); cella.lineTo(-3.95, 3.55); cella.lineTo(3.95, 3.55); cella.lineTo(3.95, 0); cella.closePath();
+            addRectHole(cella, -1.05, 1.05, 2.1, 2.05);
+            ctx.wall(makePaperMesh(cella, 0.054, paperMats.l2, paperEdgeMat, true), D2, 2);
+            ctx.deck(makeDeckMesh(-3.8, 3.8, D2 - D1, 0.04, paperMats.deck, paperEdgeMat), D1, 3.52, 2);
+
+            // L3 Monumental Octastyle Doric Front Colonnade & Triangular Pediment!
+            const par = new THREE.Shape();
+            par.moveTo(-4.55, 0); par.lineTo(-4.55, 3.92);
+            par.lineTo(-4.85, 3.92); par.lineTo(-4.85, 4.55);
+            par.lineTo(0.0, 5.82); // classic golden-ratio pediment apex
+            par.lineTo(4.85, 4.55); par.lineTo(4.85, 3.92); par.lineTo(4.55, 3.92);
+            par.lineTo(4.55, 0); par.closePath();
+
+            // 7 crisp vertical voids forming 8 proud Doric columns!
+            const numGaps = 7;
+            const totalSpan = 8.4;
+            const startX = -4.2;
+            const pitch = totalSpan / numGaps;
+            for (let i = 0; i < numGaps; i++) {
+              const gx = startX + i * pitch + 0.24;
+              addRectHole(par, gx, 1.05, pitch - 0.48, 2.75);
+            }
+            const parMesh = makePaperMesh(par, 0.06, paperMats.l3, paperEdgeMat, true);
+            // Triglyph frieze score marks & pediment inner border
+            for (let x = -4.4; x <= 4.4; x += 0.55) {
+              parMesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(x, 4.02, 0.01), new THREE.Vector3(x, 4.44, 0.01)
+              ]), ribLineMat));
+            }
+            parMesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(-4.15, 4.62, 0.01), new THREE.Vector3(0, 5.56, 0.01), new THREE.Vector3(4.15, 4.62, 0.01), new THREE.Vector3(-4.15, 4.62, 0.01)
+            ]), scoreLineMat));
+            ctx.wall(parMesh, D3, 3);
+            ctx.deck(makeDeckMesh(-4.3, 4.3, D3 - D2, 0.042, paperMats.deck, paperEdgeMat), D2, 3.88, 3);
+
+            // L4 Stepped marble Acropolis rocky base & retaining wall
+            const rock = new THREE.Shape();
+            rock.moveTo(-5.85, 0); rock.lineTo(-5.85, 0.92);
+            rock.lineTo(-4.75, 1.05); rock.lineTo(4.75, 1.05); rock.lineTo(5.85, 0.92);
+            rock.lineTo(5.85, 0); rock.closePath();
+            for (let i = -4; i <= 4; i++) addRectHole(rock, i * 1.05 - 0.25, 0.16, 0.5, 0.42);
+            ctx.wall(makePaperMesh(rock, 0.056, paperMats.l4, paperEdgeMat, true), D4, 4);
+            ctx.deck(makeDeckMesh(-5.0, 5.0, D4 - D3, 0.042, paperMats.deck, paperEdgeMat), D3, 1.02, 4);
+
+            // L5 Stylized Mediterranean olive trees flanking stairs
+            [-1, 1].forEach(function (side) {
+              const x1 = side < 0 ? -5.35 : 2.15, x2 = side < 0 ? -2.15 : 5.35;
+              const cx = side < 0 ? -3.85 : 3.85;
+              const s = new THREE.Shape();
+              s.moveTo(x1, 0); s.lineTo(x1, 0.28);
+              s.lineTo(cx - 0.16, 0.28); s.lineTo(cx - 0.22, 0.85);
+              s.bezierCurveTo(cx - 1.15, 1.1, cx - 1.05, 1.95, cx, 2.05);
+              s.bezierCurveTo(cx + 1.05, 1.95, cx + 1.15, 1.1, cx + 0.22, 0.85);
+              s.lineTo(cx + 0.16, 0.28); s.lineTo(x2, 0.28); s.lineTo(x2, 0); s.closePath();
+              addDiamondHole(s, cx - 0.35, 1.38, 0.14, 0.10); addDiamondHole(s, cx + 0.35, 1.44, 0.14, 0.10);
+              ctx.wall(makePaperMesh(s, 0.048, paperMats.l5, paperEdgeMat, true), D5, 5);
+              ctx.deck(makeDeckMesh(x1, x2, D5 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.26, 5);
+            });
+
+            // L6 Title rail
+            ctx.wall(makeTitleRail("ATHENS", 0.48, 0.36, false), D6, 6);
+            ctx.deck(makeDeckMesh(-4.9, -2.2, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.24, 6);
+            ctx.deck(makeDeckMesh(2.2, 4.9, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.24, 6);
+          }
+        },
+
+        // 09. 앙코르 와트 (시엠레아프, 캄보디아)
+        {
+          index: 9, id: "angkor", nameKo: "앙코르 와트", nameEn: "Angkor Wat",
+          location: "시엠레아프, 캄보디아", year: "12세기 초 완공", plateTop: "A N G K O R  ·  C A M B O D I A",
+          story: "해자 연못 위에 솟은 다섯 기의 연꽃 봉오리형 석탑과 긴 회랑이 신비로운 크메르 왕국의 사원입니다.",
+          pool: { x: -0.78, w: 1.56, z1: 4.85, z2: 7.05, c1: "#6d8c80", c2: "#5a7a6e", c3: "#48685c" },
+          glowPos: [0, 2.4, 2.2],
+          aoBands: [
+            { d: 1.15, r: 0.56, a: 0.28 }, { d: 2.35, r: 0.58, a: 0.30 },
+            { d: 3.55, r: 0.54, a: 0.26 }, { d: 4.75, r: 0.48, a: 0.24 },
+            { d: 6.05, r: 0.40, a: 0.20 }, { d: 7.35, r: 0.38, a: 0.20 }
+          ],
+          buildSky: function (s) {
+            addCircleHole(s, 0, 7.65, 0.72, 32);
+            [[-4.9, 7.9, 0.20, 0.06], [-3.2, 8.4, 0.14, 0.04], [3.2, 8.4, 0.14, 0.04], [4.9, 7.9, 0.20, 0.06]].forEach(function (st) {
+              addStarHole(s, st[0], st[1], st[2], st[3]);
+            });
+          },
+          build: function (ctx) {
+            const D1 = 1.15, D2 = 2.35, D3 = 3.55, D4 = 4.75, D5 = 6.05, D6 = 7.35;
+
+            function addLotusPrang(shape, cx, yBase, w, h) {
+              const hw = w / 2;
+              shape.lineTo(cx - hw, yBase);
+              shape.lineTo(cx - hw * 0.88, yBase + h * 0.32);
+              shape.lineTo(cx - hw * 0.68, yBase + h * 0.60);
+              shape.bezierCurveTo(cx - hw * 0.55, yBase + h * 0.84, cx - hw * 0.18, yBase + h * 0.94, cx, yBase + h);
+              shape.bezierCurveTo(cx + hw * 0.18, yBase + h * 0.94, cx + hw * 0.55, yBase + h * 0.84, cx + hw * 0.68, yBase + h * 0.60);
+              shape.lineTo(cx + hw * 0.88, yBase + h * 0.32);
+              shape.lineTo(cx + hw, yBase);
+            }
+
+            // L1 Dense tropical jungle canopy backdrop
+            const jg = new THREE.Shape();
+            jg.moveTo(-6.1, 0); jg.lineTo(-6.1, 1.95);
+            for (let x = -6.1; x < 6.1; x += 1.525) {
+              jg.bezierCurveTo(x + 0.4, 2.75, x + 1.1, 2.65, x + 1.525, 2.05);
+            }
+            jg.lineTo(6.1, 0); jg.closePath();
+            ctx.wall(makePaperMesh(jg, 0.050, paperMats.l1, paperEdgeMat, true), D1, 1);
+            ctx.deck(makeDeckMesh(-4.8, 4.8, D1, 0.04, paperMats.deck, paperEdgeMat), 0, 1.95, 1);
+
+            // L2 Five iconic stepped lotus-bud prang towers!
+            const pr = new THREE.Shape();
+            pr.moveTo(-5.2, 0); pr.lineTo(-5.2, 1.65);
+            addLotusPrang(pr, -3.55, 1.65, 1.18, 2.65);
+            addLotusPrang(pr, -1.95, 1.65, 1.32, 3.65);
+            addLotusPrang(pr, 0.0, 1.65, 1.72, 4.95); // central grand sanctuary
+            addLotusPrang(pr, 1.95, 1.65, 1.32, 3.65);
+            addLotusPrang(pr, 3.55, 1.65, 1.18, 2.65);
+            pr.lineTo(5.2, 1.65); pr.lineTo(5.2, 0); pr.closePath();
+            addRectHole(pr, -0.45, 1.95, 0.90, 1.15);
+            addRectHole(pr, -2.18, 1.95, 0.46, 0.85); addRectHole(pr, 1.72, 1.95, 0.46, 0.85);
+            const prMesh = makePaperMesh(pr, 0.058, paperMats.l2, paperEdgeMat, true);
+            // Horizontal carved Khmer tier score marks on central tower
+            for (let y = 2.4; y <= 5.4; y += 0.55) {
+              const t = (y - 1.65) / 4.95;
+              const hw = 0.84 * (1 - t * 0.72);
+              prMesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(-hw, y, 0.01), new THREE.Vector3(hw, y, 0.01)
+              ]), ribLineMat));
+            }
+            ctx.wall(prMesh, D2, 2);
+            ctx.deck(makeDeckMesh(-4.4, 4.4, D2 - D1, 0.042, paperMats.deck, paperEdgeMat), D1, 1.92, 2);
+
+            // L3 Elevated cruciform colonnaded gallery wall
+            const gl = new THREE.Shape();
+            gl.moveTo(-5.55, 0); gl.lineTo(-5.55, 1.55); gl.lineTo(-1.15, 1.55);
+            addLotusPrang(gl, 0, 1.55, 1.52, 1.45);
+            gl.lineTo(1.15, 1.55); gl.lineTo(5.55, 1.55); gl.lineTo(5.55, 0); gl.closePath();
+            for (let i = -5; i <= 5; i++) {
+              addRectHole(gl, i * 0.90 - 0.24, 0.28, 0.48, 0.88);
+            }
+            ctx.wall(makePaperMesh(gl, 0.056, paperMats.l3, paperEdgeMat, true), D3, 3);
+            ctx.deck(makeDeckMesh(-5.0, 5.0, D3 - D2, 0.042, paperMats.deck, paperEdgeMat), D2, 1.52, 3);
+
+            // L4 Outer moat causeway & Naga balustrade rail
+            const cw = new THREE.Shape();
+            cw.moveTo(-5.7, 0); cw.lineTo(-5.7, 0.72); cw.lineTo(5.7, 0.72); cw.lineTo(5.7, 0); cw.closePath();
+            for (let i = -4; i <= 4; i++) addDiamondHole(cw, i * 1.15, 0.36, 0.24, 0.16);
+            ctx.wall(makePaperMesh(cw, 0.052, paperMats.l4, paperEdgeMat, true), D4, 4);
+            ctx.deck(makeDeckMesh(-5.0, 5.0, D4 - D3, 0.04, paperMats.deck, paperEdgeMat), D3, 0.68, 4);
+
+            // L5 Tropical palms framing reflecting moat
+            ctx.wall(makePaperMesh(createPalmShape(-4.4, 0, 2.55), 0.046, paperMats.l5, paperEdgeMat, true), D5, 5);
+            ctx.wall(makePaperMesh(createPalmShape(4.4, 0, 2.55), 0.046, paperMats.l5, paperEdgeMat, true), D5, 5);
+            ctx.deck(makeDeckMesh(-4.5, -4.3, D5 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.68, 5);
+            ctx.deck(makeDeckMesh(4.3, 4.5, D5 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.68, 5);
+
+            // L6 Title rail with open center moat reflecting view
+            ctx.wall(makeTitleRail("ANGKOR", 0.48, 0.36, true), D6, 6);
+            ctx.deck(makeDeckMesh(-5.0, -1.6, D6 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.36, 6);
+            ctx.deck(makeDeckMesh(1.6, 5.0, D6 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.36, 6);
+          }
+        },
+
+        // 10. 노이슈반슈타인 성 (바이에른, 독일)
+        {
+          index: 10, id: "neuschwanstein", nameKo: "노이슈반슈타인 성", nameEn: "Neuschwanstein Castle",
+          location: "바이에른, 독일", year: "1886년 완공", plateTop: "B A V A R I A  ·  G E R M A N Y",
+          story: "알프스 산봉우리와 전나무 숲 위에서 동화 속 첨탑들을 하늘 높이 쏘아 올린 낭만주의 고성입니다.",
+          glowPos: [-0.2, 3.2, 2.5],
+          aoBands: [
+            { d: 1.05, r: 0.65, a: 0.24 }, { d: 2.35, r: 0.56, a: 0.30 },
+            { d: 3.55, r: 0.54, a: 0.28 }, { d: 4.85, r: 0.50, a: 0.24 },
+            { d: 6.15, r: 0.42, a: 0.22 }, { d: 7.35, r: 0.38, a: 0.20 }
+          ],
+          buildSky: function (s) {
+            [[-5.0, 8.2, 0.20, 0.055], [-3.2, 7.6, 0.14, 0.04], [-1.4, 8.5, 0.16, 0.05], [1.6, 8.1, 0.18, 0.05], [3.5, 8.6, 0.14, 0.04], [5.2, 7.9, 0.20, 0.06]].forEach(function (st) {
+              addStarHole(s, st[0], st[1], st[2], st[3]);
+            });
+            addCrescentHole(s, 4.35, 7.85, 0.40);
+          },
+          build: function (ctx) {
+            const D1 = 1.05, D2 = 2.35, D3 = 3.55, D4 = 4.85, D5 = 6.15, D6 = 7.35;
+
+            // L1 Dramatic jagged Bavarian Alps mountain peaks
+            const alps = new THREE.Shape();
+            alps.moveTo(-6.2, 0); alps.lineTo(-6.2, 3.2);
+            alps.lineTo(-4.8, 5.4); alps.lineTo(-3.4, 3.6); alps.lineTo(-1.8, 6.2);
+            alps.lineTo(0.2, 4.1); alps.lineTo(2.4, 6.0); alps.lineTo(4.2, 4.0);
+            alps.lineTo(5.6, 5.2); alps.lineTo(6.2, 3.8); alps.lineTo(6.2, 0); alps.closePath();
+            const alpsMesh = makePaperMesh(alps, 0.052, paperMats.l1, paperEdgeMat, true);
+            [[-4.8,5.4,-4.1,2.6],[-1.8,6.2,-1.1,2.8],[2.4,6.0,1.7,2.8],[5.6,5.2,5.0,2.8]].forEach(function (r) {
+              alpsMesh.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([
+                new THREE.Vector3(r[0], r[1], 0.01), new THREE.Vector3(r[2], r[3], 0.01)
+              ]), scoreLineMat));
+            });
+            ctx.wall(alpsMesh, D1, 1);
+            ctx.deck(makeDeckMesh(-4.8, 4.8, D1, 0.04, paperMats.deck, paperEdgeMat), 0, 3.18, 1);
+
+            // L2 Towering fairy-tale castle Palas hall & soaring slender spires!
+            const pal = new THREE.Shape();
+            pal.moveTo(-4.2, 0); pal.lineTo(-4.2, 3.6);
+            // Left round spire turret
+            pal.lineTo(-3.45, 3.6); pal.lineTo(-3.45, 5.25); pal.lineTo(-3.12, 6.45); pal.lineTo(-2.78, 5.25); pal.lineTo(-2.78, 3.6);
+            // Central steep gothic gable
+            pal.lineTo(-2.15, 3.6); pal.lineTo(-2.15, 4.95); pal.lineTo(-1.15, 6.05); pal.lineTo(-0.15, 4.95);
+            // Soaring central keep tower
+            pal.lineTo(0.15, 4.95); pal.lineTo(0.15, 6.05); pal.lineTo(0.55, 7.25); pal.lineTo(0.95, 6.05); pal.lineTo(0.95, 3.95);
+            // Right Palas turret & wing
+            pal.lineTo(2.15, 3.95); pal.lineTo(2.48, 5.15); pal.lineTo(2.82, 3.95);
+            pal.lineTo(3.95, 3.95); pal.lineTo(3.95, 0); pal.closePath();
+
+            // Glowing castle lancet windows (breathtaking in Night mode!)
+            for (let row = 0; row < 2; row++) {
+              for (let x = -2.0; x <= 3.3; x += 0.65) {
+                addRoundArchHole(pal, x, 2.25 + row * 0.95, 0.24, 0.56);
+              }
+            }
+            addRoundArchHole(pal, -1.15, 4.35, 0.34, 0.72);
+            addRoundArchHole(pal, 0.55, 5.45, 0.24, 0.52);
+            addRoundArchHole(pal, -3.12, 4.65, 0.18, 0.44);
+            ctx.wall(makePaperMesh(pal, 0.06, paperMats.l2, paperEdgeMat, true), D2, 2);
+            ctx.deck(makeDeckMesh(-3.8, 3.6, D2 - D1, 0.042, paperMats.deck, paperEdgeMat), D1, 3.56, 2);
+
+            // L3 Foreground crenellated gatehouse & flanking castle tower
+            const gh = new THREE.Shape();
+            gh.moveTo(-4.95, 0); gh.lineTo(-4.95, 2.45);
+            gh.lineTo(-4.55, 2.45); gh.lineTo(-4.55, 3.85); gh.lineTo(-4.05, 4.65); gh.lineTo(-3.55, 3.85); gh.lineTo(-3.55, 2.45);
+            gh.lineTo(1.85, 2.45); gh.lineTo(2.15, 2.95); gh.lineTo(2.45, 2.45);
+            gh.lineTo(4.95, 2.45); gh.lineTo(4.95, 0); gh.closePath();
+            addRoundArchHole(gh, 2.85, 0.55, 0.95, 1.35); // gatehouse portal
+            for (let i = -3; i <= 1; i++) addRoundArchHole(gh, i * 0.92, 1.25, 0.30, 0.65);
+            ctx.wall(makePaperMesh(gh, 0.056, paperMats.l3, paperEdgeMat, true), D3, 3);
+            ctx.deck(makeDeckMesh(-4.2, 3.8, D3 - D2, 0.042, paperMats.deck, paperEdgeMat), D2, 2.42, 3);
+
+            // L4 Dramatic Marienbrücke stone canyon arch bridge
+            const br = new THREE.Shape();
+            br.moveTo(-5.8, 0); br.lineTo(-5.8, 1.25); br.lineTo(5.8, 1.25); br.lineTo(5.8, 0); br.closePath();
+            addRoundArchHole(br, 0, 0.08, 4.85, 0.92);
+            addRoundArchHole(br, -3.75, 0.12, 1.35, 0.72);
+            addRoundArchHole(br, 3.75, 0.12, 1.35, 0.72);
+            ctx.wall(makePaperMesh(br, 0.052, paperMats.l4, paperEdgeMat, true), D4, 4);
+            ctx.deck(makeDeckMesh(-4.8, 4.8, D4 - D3, 0.04, paperMats.deck, paperEdgeMat), D3, 1.22, 4);
+
+            // L5 Alpine spruce/pine forest ridges
+            const pines = new THREE.Shape();
+            pines.moveTo(-5.6, 0); pines.lineTo(-5.6, 0.25);
+            [-4.85, -3.95, -3.05, 3.05, 3.95, 4.85].forEach(function (px, i) {
+              addPineProfile(pines, px, 0.22, 0.85, (i === 1 || i === 4) ? 1.85 : 1.38);
+            });
+            pines.lineTo(5.6, 0.25); pines.lineTo(5.6, 0); pines.closePath();
+            ctx.wall(makePaperMesh(pines, 0.048, paperMats.l5, paperEdgeMat, true), D5, 5);
+            ctx.deck(makeDeckMesh(-4.8, -3.0, D5 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.36, 5);
+            ctx.deck(makeDeckMesh(3.0, 4.8, D5 - D4, 0.036, paperMats.deck, paperEdgeMat), D4, 0.36, 5);
+
+            // L6 Title rail
+            ctx.wall(makeTitleRail("BAVARIA", 0.48, 0.36, false), D6, 6);
+            ctx.deck(makeDeckMesh(-4.8, -3.0, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.24, 6);
+            ctx.deck(makeDeckMesh(3.0, 4.8, D6 - D5, 0.036, paperMats.deck, paperEdgeMat), D5, 0.24, 6);
+          }
+        }
+      ];
+
+      // ----------------------------------------------------------
+      // 7.9 GLOBAL RUNTIME REFERENCES & STATE
+      // ----------------------------------------------------------
+      let renderer = null, scene = null, camera = null;
+      let hemiLight, sunLight, rimLight, archGlowLight, archGlowLightL, archGlowLightR;
+      let deskMat, paperEdgeMat, coverFrontMat, coverBackMat, coverSideMat, stackMat;
+      let paperMats = null, layeredPaperMats = [];
+      let edgeLineMat, scoreLineMat, ribLineMat, pathMat;
+      let bookRoot = null, topPageGroup = null;
+      let upperStackMesh = null, lowerStackMesh = null;
+      let flipLeafGroup = null, flipLeafMesh = null, flipLeafGeo = null, flipLeafMat = null;
+      let sharedPaperTex = null, sharedBackAOTex = null;
+
+      // Lazy cache of built 3D landmark spreads (key = index 0..9)
+      const spreadCache = new Map();
+
+      let currentPageIdx = 0; // 0..9
+      let activeSpread = null;
+
+      let foldDeg = 8;
+      let targetFoldDeg = 90;
+      let autoTouring = false;
+      let autoTourTimer = 0;
+
+      // Upward Page-Flip State Machine (single-leaf turn while hardcover stays open)
+      let isFlipping = false;
+      let flipDir = 1; // +1 = next (upward), -1 = prev (downward)
+      let flipTargetIdx = 0;
+      let flipTime = 0;
+      let flipSwapped = false;
+      let flipFromSpread = null;
+      let flipToSpread = null;
+      let flipBaseDeg = 90;
+      const FLIP_DURATION = 1.18; // seconds for single-page turn -> next landmark pop-up
+
+      let currentMood = "morning";
+      let currentCover = "slate";
+      let currentPaperTone = "ivory";
+      let currentGrain = 1.15;
+
+      // Camera orbit state
+      let camYaw = 0.42, targetYaw = 0.42;
+      let camPitch = 0.34, targetPitch = 0.34;
+      let camRadius = 22.8, targetRadius = 22.8;
+      const camTarget = new THREE.Vector3(0, 2.75, 2.55);
+
+      let animFrameId = null, lastTime = 0, isBooted = false;
+
+      // ----------------------------------------------------------
+      // 7.10 BUILD SHARED BOOK HARDWARE (BOARDS, STACKS & FLIP LEAF)
+      // ----------------------------------------------------------
+      function buildBookHardware() {
+        sharedPaperTex = createCottonPaperTextures();
+        sharedBackAOTex = createBackAOTexture();
+
+        function createLayerPaperMat(key, roughOverride) {
+          const mat = new THREE.MeshStandardMaterial({
+            color: PAPER_TONES[currentPaperTone][key],
+            map: sharedPaperTex.colorTex,
+            bumpMap: sharedPaperTex.bumpTex,
+            bumpScale: 0.048 * currentGrain,
+            roughnessMap: sharedPaperTex.roughTex,
+            roughness: roughOverride || 0.94,
+            metalness: 0.015
+          });
+          layeredPaperMats.push({ mat: mat, key: key });
+          return mat;
+        }
+
+        paperMats = {
+          backSheet: createLayerPaperMat("backSheet", 0.96),
+          bottomSheet: createLayerPaperMat("bottomSheet", 0.95),
+          l1: createLayerPaperMat("l1", 0.95),
+          l2: createLayerPaperMat("l2", 0.92),
+          lMid: createLayerPaperMat("lMid", 0.96),
+          l3: createLayerPaperMat("l3", 0.90),
+          l4: createLayerPaperMat("l4", 0.93),
+          l5: createLayerPaperMat("l5", 0.95),
+          l6: createLayerPaperMat("l6", 0.92),
+          deck: createLayerPaperMat("deck", 0.96)
+        };
+
+        paperEdgeMat = new THREE.MeshStandardMaterial({
+          color: PAPER_TONES[currentPaperTone].edge,
+          bumpMap: sharedPaperTex.bumpTex,
+          bumpScale: 0.03 * currentGrain,
+          roughness: 0.98,
+          metalness: 0.0
+        });
+
+        edgeLineMat = new THREE.LineBasicMaterial({
+          color: PAPER_TONES[currentPaperTone].lineColor,
+          transparent: true,
+          opacity: PAPER_TONES[currentPaperTone].lineOpacity
+        });
+        scoreLineMat = new THREE.LineBasicMaterial({
+          color: PAPER_TONES[currentPaperTone].ribColor,
+          transparent: true,
+          opacity: 0.56
+        });
+        ribLineMat = new THREE.LineBasicMaterial({
+          color: PAPER_TONES[currentPaperTone].ribColor,
+          transparent: true,
+          opacity: 0.52
+        });
+        pathMat = new THREE.MeshStandardMaterial({
+          color: PAPER_TONES[currentPaperTone].pathColor,
+          roughness: 0.97
+        });
+
+        const coverInfo = COVERS[currentCover];
+        coverFrontMat = new THREE.MeshStandardMaterial({
+          map: createClothCoverTexture(coverInfo.hex, coverInfo.accent, "10 LANDMARKS COLLECTION"),
+          roughness: 0.88,
+          metalness: 0.06
+        });
+        coverBackMat = new THREE.MeshStandardMaterial({
+          map: createClothCoverTexture(coverInfo.hex, coverInfo.accent, ""),
+          roughness: 0.88,
+          metalness: 0.05
+        });
+        coverSideMat = new THREE.MeshStandardMaterial({
+          color: coverInfo.edgeHex,
+          roughness: 0.92
+        });
+
+        stackMat = new THREE.MeshStandardMaterial({
+          color: PAPER_TONES[currentPaperTone].stackTint,
+          map: createStackEdgeTexture(),
+          roughness: 0.95
+        });
+
+        bookRoot = new THREE.Group();
+        scene.add(bookRoot);
+
+        // Studio desk
+        deskMat = new THREE.MeshStandardMaterial({
+          color: MOODS[currentMood].deskColor,
+          map: createDeskTexture(),
+          roughness: 0.95,
+          metalness: 0.02
+        });
+        const desk = new THREE.Mesh(new THREE.PlaneGeometry(92, 92), deskMat);
+        desk.rotation.x = -Math.PI / 2;
+        desk.position.y = -COVER_THICK - TOTAL_PAGES * STACK_SHEET_H - 0.075;
+        desk.receiveShadow = true;
+        scene.add(desk);
+
+        // Bottom hardcover board
+        const bottomBoardGeo = new THREE.BoxGeometry(PAGE_W + COVER_PAD_X * 2, COVER_THICK, BASE_D + COVER_PAD_Y);
+        const bottomBoard = new THREE.Mesh(bottomBoardGeo, [coverSideMat, coverSideMat, coverBackMat, coverFrontMat, coverSideMat, coverSideMat]);
+        bottomBoard.position.set(0, -TOTAL_PAGES * STACK_SHEET_H - 0.068 - COVER_THICK / 2, (BASE_D + COVER_PAD_Y) / 2 - 0.05);
+        bottomBoard.castShadow = true;
+        bottomBoard.receiveShadow = true;
+        bookRoot.add(bottomBoard);
+
+        // Dynamic LOWER stack of remaining upcoming pages (sits under active floor page)
+        lowerStackMesh = new THREE.Mesh(new THREE.BoxGeometry(PAGE_W - 0.04, 1, BASE_D - 0.04), stackMat);
+        lowerStackMesh.castShadow = true;
+        lowerStackMesh.receiveShadow = true;
+        bookRoot.add(lowerStackMesh);
+
+        // Spine cylinder wrap
+        const spineMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.24, 0.24, PAGE_W + COVER_PAD_X * 2, 18, 1, false, Math.PI * 0.5, Math.PI),
+          coverSideMat
+        );
+        spineMesh.rotation.z = Math.PI / 2;
+        spineMesh.position.set(0, -0.14, -0.06);
+        bookRoot.add(spineMesh);
+
+        // Top hinged hardcover group
+        topPageGroup = new THREE.Group();
+        bookRoot.add(topPageGroup);
+
+        // Dynamic UPPER stack of completed flipped pages (sits behind active back wall)
+        upperStackMesh = new THREE.Mesh(new THREE.BoxGeometry(PAGE_W - 0.04, PAGE_H - 0.04, 1), stackMat);
+        upperStackMesh.castShadow = true;
+        upperStackMesh.receiveShadow = true;
+        topPageGroup.add(upperStackMesh);
+
+        // Top hardcover board attached behind upper stack
+        const topBoardGeo = new THREE.BoxGeometry(PAGE_W + COVER_PAD_X * 2, PAGE_H + COVER_PAD_Y, COVER_THICK);
+        const topBoard = new THREE.Mesh(topBoardGeo, [coverSideMat, coverSideMat, coverSideMat, coverSideMat, coverBackMat, coverFrontMat]);
+        topBoard.name = "topHardcoverBoard";
+        topBoard.position.set(0, (PAGE_H + COVER_PAD_Y) / 2 - 0.04, -0.072 - COVER_THICK / 2);
+        topBoard.castShadow = true;
+        topBoard.receiveShadow = true;
+        topPageGroup.add(topBoard);
+
+        // Subdivided curved flipping cotton cardstock leaf (for realistic upward flip!)
+        flipLeafGroup = new THREE.Group();
+        flipLeafGroup.visible = false;
+        bookRoot.add(flipLeafGroup);
+
+        flipLeafGeo = new THREE.PlaneGeometry(PAGE_W, BASE_D, 14, 18);
+        flipLeafGeo.rotateX(-Math.PI / 2);
+        flipLeafGeo.translate(0, 0, BASE_D / 2);
+        flipLeafMat = new THREE.MeshStandardMaterial({
+          color: PAPER_TONES[currentPaperTone].bottomSheet,
+          map: sharedPaperTex.colorTex,
+          bumpMap: sharedPaperTex.bumpTex,
+          bumpScale: 0.036 * currentGrain,
+          roughness: 0.94,
+          side: THREE.DoubleSide
+        });
+        flipLeafMesh = new THREE.Mesh(flipLeafGeo, flipLeafMat);
+        flipLeafMesh.castShadow = true;
+        flipLeafMesh.receiveShadow = true;
+        flipLeafGroup.add(flipLeafMesh);
+
+        updateDynamicStacks(currentPageIdx);
+      }
+
+      // Visually adjust upper & lower paper stack thickness as you turn pages 1..10
+      function updateDynamicStacks(pageIdx) {
+        const remaining = Math.max(0.15, (TOTAL_PAGES - 1 - pageIdx) * STACK_SHEET_H + 0.08);
+        const flipped = Math.max(0.10, pageIdx * STACK_SHEET_H + 0.06);
+
+        if (lowerStackMesh) {
+          lowerStackMesh.scale.y = remaining;
+          lowerStackMesh.position.set(0, -0.062 - remaining / 2, BASE_D / 2);
+        }
+        if (upperStackMesh) {
+          upperStackMesh.scale.z = flipped;
+          upperStackMesh.position.set(0, PAGE_H / 2, -0.062 - flipped / 2);
+        }
+        if (topPageGroup) {
+          const topBoard = topPageGroup.getObjectByName("topHardcoverBoard");
+          if (topBoard) {
+            topBoard.position.z = -0.066 - flipped - COVER_THICK / 2;
+          }
+        }
+      }
+
+      // Apply curved bow deflection across the flipping leaf vertices
+      function updateFlipLeafCurve(curlAmount) {
+        if (!flipLeafGeo) return;
+        const pos = flipLeafGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const z = pos.getZ(i);
+          const u = Math.max(0, Math.min(1, z / BASE_D));
+          // Outer edge gracefully arcs behind the stiff hinge!
+          const bow = curlAmount * Math.sin(u * Math.PI * 0.85) * Math.pow(u, 1.35);
+          pos.setY(i, bow);
+        }
+        pos.needsUpdate = true;
+        flipLeafGeo.computeVertexNormals();
+      }
+
+      // ----------------------------------------------------------
+      // 7.11 BUILD & CACHE ANY LANDMARK SPREAD ON DEMAND
+      // ----------------------------------------------------------
+      function getOrCreateSpread(idx) {
+        if (spreadCache.has(idx)) {
+          return spreadCache.get(idx);
+        }
+
+        const spec = LANDMARKS[idx];
+        const floorRoot = new THREE.Group();
+        const topRoot = new THREE.Group();
+        floorRoot.visible = false;
+        topRoot.visible = false;
+        bookRoot.add(floorRoot);
+        topPageGroup.add(topRoot);
+
+        const walls = [];
+        const decks = [];
+
+        const ctx = {
+          wall: function (meshOrGroup, d, layerIdx) {
+            const g = new THREE.Group();
+            g.add(meshOrGroup);
+            floorRoot.add(g);
+            walls.push({ group: g, d: d, layerIdx: layerIdx || 1 });
+          },
+          deck: function (mesh, dStart, h, layerIdx) {
+            const g = new THREE.Group();
+            g.add(mesh);
+            floorRoot.add(g);
+            decks.push({ group: g, dStart: dStart, h: h, layerIdx: layerIdx || 1 });
+          },
+          addFloorDeco: function (mesh) {
+            mesh.receiveShadow = true;
+            floorRoot.add(mesh);
+          }
+        };
+
+        // 1. Floor cardstock (with optional recessed pool/river/moat cutout)
+        const fShape = createBaseFloorShape(spec.pool || null);
+        const fGeo = new THREE.ExtrudeGeometry(fShape, {
+          depth: 0.062, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2
+        });
+        fGeo.rotateX(-Math.PI / 2);
+        fGeo.translate(0, -0.062, 0);
+        const floorMesh = new THREE.Mesh(fGeo, [paperMats.bottomSheet, paperEdgeMat]);
+        floorMesh.receiveShadow = true;
+        floorMesh.castShadow = true;
+        floorRoot.add(floorMesh);
+
+        // Floor AO overlay
+        const floorAOGeo = new THREE.ShapeGeometry(fShape, 10);
+        const fPos = floorAOGeo.attributes.position, fUv = floorAOGeo.attributes.uv;
+        for (let i = 0; i < fPos.count; i++) {
+          fUv.setXY(i, (fPos.getX(i) + PAGE_W / 2) / PAGE_W, 1 + fPos.getY(i) / BASE_D);
+        }
+        fUv.needsUpdate = true;
+        floorAOGeo.rotateX(-Math.PI / 2);
+        const bottomAOMat = new THREE.MeshBasicMaterial({
+          map: createFloorAOTexture(spec.aoBands || []),
+          transparent: true, opacity: 0.9, depthWrite: false
+        });
+        const bottomAOMesh = new THREE.Mesh(floorAOGeo, bottomAOMat);
+        bottomAOMesh.position.y = 0.0025;
+        floorRoot.add(bottomAOMesh);
+
+        // Optional recessed water/sand surface inside hole
+        if (spec.pool) {
+          const p = spec.pool;
+          const pMat = new THREE.MeshStandardMaterial({
+            map: createWaterTexture(p.c1, p.c2, p.c3),
+            roughness: spec.id === "colosseum" ? 0.92 : 0.16,
+            metalness: spec.id === "colosseum" ? 0.02 : 0.34
+          });
+          const pMesh = new THREE.Mesh(new THREE.PlaneGeometry(p.w + 0.12, (p.z2 - p.z1) + 0.12), pMat);
+          pMesh.rotation.x = -Math.PI / 2;
+          pMesh.position.set(p.x + p.w / 2, -0.042, (p.z1 + p.z2) / 2);
+          pMesh.receiveShadow = true;
+          floorRoot.add(pMesh);
+        }
+
+        // Front margin engraved architectural caption plate
+        const tone = PAPER_TONES[currentPaperTone];
+        const plateMat = new THREE.MeshBasicMaterial({
+          map: createBottomPlateTexture(spec, tone.plateInk, tone.plateSub),
+          transparent: true
+        });
+        const plateMesh = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 1.8), plateMat);
+        plateMesh.rotation.x = -Math.PI / 2;
+        plateMesh.position.set(0, 0.006, 8.95);
+        floorRoot.add(plateMesh);
+
+        // 2. Upright sky backdrop sheet (pierced stars, sun, moon, clouds!)
+        const skyGlowMat = new THREE.MeshBasicMaterial({
+          color: 0xffdf99, transparent: true, opacity: MOODS[currentMood].starGlowOpacity
+        });
+        const glowPlane = new THREE.Mesh(new THREE.PlaneGeometry(PAGE_W - 0.6, PAGE_H - 0.6), skyGlowMat);
+        glowPlane.position.set(0, PAGE_H / 2, -0.056);
+        topRoot.add(glowPlane);
+
+        const skyShape = createBaseBackShape();
+        if (spec.buildSky) spec.buildSky(skyShape);
+        topRoot.add(makePaperMesh(skyShape, 0.054, paperMats.backSheet, paperEdgeMat, false));
+
+        // Pixel-aligned sky AO decal
+        const tAOGeo = new THREE.ShapeGeometry(skyShape, 20);
+        const tPos = tAOGeo.attributes.position, tUv = tAOGeo.attributes.uv;
+        for (let i = 0; i < tPos.count; i++) {
+          tUv.setXY(i, (tPos.getX(i) + PAGE_W / 2) / PAGE_W, tPos.getY(i) / PAGE_H);
+        }
+        tUv.needsUpdate = true;
+        const topAOMat = new THREE.MeshBasicMaterial({
+          map: sharedBackAOTex, transparent: true, opacity: 0.9, depthWrite: false
+        });
+        const topAOMesh = new THREE.Mesh(tAOGeo, topAOMat);
+        topAOMesh.position.z = 0.003;
+        topRoot.add(topAOMesh);
+
+        // 3. Build landmark's custom multi-layer kirigami walls & fold bridges
+        spec.build(ctx);
+
+        const spread = {
+          spec: spec,
+          floorRoot: floorRoot,
+          topRoot: topRoot,
+          walls: walls,
+          decks: decks,
+          bottomAOMat: bottomAOMat,
+          topAOMat: topAOMat,
+          skyGlowMat: skyGlowMat,
+          plateMat: plateMat
+        };
+        spreadCache.set(idx, spread);
+        return spread;
+      }
+
+      function resetSpreadTransform(spread) {
+        if (!spread) return;
+        spread.floorRoot.rotation.set(0, 0, 0);
+        spread.floorRoot.position.set(0, 0, 0);
+        spread.topRoot.rotation.set(0, 0, 0);
+        spread.topRoot.position.set(0, 0, 0);
+      }
+
+      function activateSpread(idx) {
+        if (activeSpread) {
+          activeSpread.floorRoot.visible = false;
+          activeSpread.topRoot.visible = false;
+          resetSpreadTransform(activeSpread);
+        }
+        currentPageIdx = idx;
+        activeSpread = getOrCreateSpread(idx);
+        resetSpreadTransform(activeSpread);
+        activeSpread.floorRoot.visible = true;
+        activeSpread.topRoot.visible = true;
+
+        // Position warm accent light inside the active landmark's main arch/torch
+        const gp = activeSpread.spec.glowPos || [0, 2.2, 2.2];
+        if (archGlowLight) archGlowLight.position.set(gp[0], gp[1], gp[2]);
+        if (activeSpread.skyGlowMat) {
+          activeSpread.skyGlowMat.opacity = MOODS[currentMood].starGlowOpacity;
+        }
+
+        updateDynamicStacks(idx);
+        applyFoldAngle(foldDeg);
+        syncPageUI();
+      }
+
+      // ----------------------------------------------------------
+      // 7.12 EXACT PARALLEL-FOLD KINEMATIC UPDATE
+      // ----------------------------------------------------------
+      function applySpreadFold(spread, deg) {
+        if (!spread) return;
+        const clampedDeg = Math.max(0, Math.min(115, deg));
+        const theta = THREE.MathUtils.degToRad(clampedDeg);
+        const sy = Math.sin(theta);
+        const cz = Math.cos(theta);
+        const closedLift = Math.pow(Math.max(0, cz), 2);
+
+        const m = MOODS[currentMood] || MOODS.morning;
+        const openShadow = Math.min(1, Math.max(0.08, sy)) * m.aoAlpha;
+        if (spread.bottomAOMat) spread.bottomAOMat.opacity = openShadow;
+        if (spread.topAOMat) spread.topAOMat.opacity = openShadow;
+
+        for (let i = 0; i < spread.walls.length; i++) {
+          const w = spread.walls[i];
+          w.group.rotation.x = Math.PI / 2 - theta;
+          w.group.position.set(0, w.layerIdx * 0.022 * closedLift, w.d);
+        }
+        for (let i = 0; i < spread.decks.length; i++) {
+          const dk = spread.decks[i];
+          dk.group.rotation.x = 0;
+          dk.group.position.set(
+            0,
+            dk.h * sy + dk.layerIdx * 0.022 * closedLift,
+            dk.dStart + dk.h * cz
+          );
+        }
+      }
+
+      function applyFoldAngle(deg) {
+        const clampedDeg = Math.max(0, Math.min(115, deg));
+        const theta = THREE.MathUtils.degToRad(clampedDeg);
+        const cz = Math.cos(theta);
+        const closedLift = Math.pow(Math.max(0, cz), 2);
+
+        if (topPageGroup) {
+          topPageGroup.rotation.x = Math.PI / 2 - theta;
+          topPageGroup.position.set(0, 0.16 * closedLift, 0);
+        }
+
+        if (activeSpread) {
+          resetSpreadTransform(activeSpread);
+          applySpreadFold(activeSpread, clampedDeg);
+        }
+
+        const readout = document.getElementById("fold-readout");
+        const slider = document.getElementById("fold-slider");
+        if (readout) readout.textContent = Math.round(clampedDeg) + "°";
+        if (slider && document.activeElement !== slider) {
+          slider.value = String(clampedDeg);
+        }
+
+        const bClose = document.getElementById("btn-close-book");
+        const bOpen = document.getElementById("btn-open-book");
+        const bWide = document.getElementById("btn-wide-book");
+        if (bClose) bClose.classList.toggle("is-active", Math.abs(targetFoldDeg - 0) < 1 && !isFlipping);
+        if (bOpen) bOpen.classList.toggle("is-active", Math.abs(targetFoldDeg - 90) < 1 && !isFlipping);
+        if (bWide) bWide.classList.toggle("is-active", Math.abs(targetFoldDeg - 115) < 1 && !isFlipping);
+      }
+
+      // ----------------------------------------------------------
+      // 7.13 TRIGGER SINGLE-LEAF UPWARD PAGE-FLIP TRANSITION
+      // ----------------------------------------------------------
+      function startPageFlip(nextIdx) {
+        if (isFlipping || nextIdx < 0 || nextIdx >= TOTAL_PAGES || nextIdx === currentPageIdx) return;
+        audio.ensure();
+        isFlipping = true;
+        flipDir = nextIdx > currentPageIdx ? 1 : -1;
+        flipTargetIdx = nextIdx;
+        flipTime = 0;
+        flipSwapped = false;
+
+        // Keep hardcover boards open at the current angle (open to 90° if closed)
+        if (targetFoldDeg < 45) targetFoldDeg = 90;
+        flipBaseDeg = Math.max(45, Math.min(115, targetFoldDeg));
+        foldDeg = flipBaseDeg;
+        applyFoldAngle(flipBaseDeg);
+
+        flipFromSpread = activeSpread;
+        flipToSpread = getOrCreateSpread(nextIdx);
+        resetSpreadTransform(flipFromSpread);
+        resetSpreadTransform(flipToSpread);
+
+        if (flipLeafGroup) flipLeafGroup.visible = false;
+
+        if (flipDir > 0) {
+          // Turning forward (upward): next page's floor waits directly underneath
+          flipToSpread.floorRoot.visible = true;
+          flipToSpread.floorRoot.position.set(0, -0.022, 0);
+          flipToSpread.topRoot.visible = false;
+          applySpreadFold(flipToSpread, 0);
+        } else {
+          // Turning backward (downward): previous page's sky sheet waits behind current top sheet
+          flipToSpread.topRoot.visible = true;
+          flipToSpread.topRoot.position.set(0, 0, -0.022);
+          flipToSpread.floorRoot.visible = false;
+          if (flipToSpread.skyGlowMat) {
+            flipToSpread.skyGlowMat.opacity = MOODS[currentMood].starGlowOpacity;
+          }
+          applySpreadFold(flipToSpread, 0);
+        }
+
+        audio.pageTurnSwoosh(flipDir);
+
+        const badge = document.getElementById("hud-flip-badge");
+        if (badge) badge.classList.remove("hidden");
+        const catalogDrawer = document.getElementById("catalog-drawer");
+        if (catalogDrawer) catalogDrawer.classList.add("is-closed");
+      }
+
+      // Smooth cubic easing helpers
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+      function easeOutBack(t) {
+        const c1 = 1.15, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+      }
+
+      function updatePageFlip(dt) {
+        flipTime += dt;
+        const p = Math.min(1, flipTime / FLIP_DURATION);
+        const SWAP_P = 0.56;
+        const thetaBook = THREE.MathUtils.degToRad(flipBaseDeg);
+
+        if (p < SWAP_P) {
+          // Phase 1: Hardcover stays open; only the active single sheet turns across the spine
+          const u = easeInOutCubic(p / SWAP_P);
+          const remainDeg = flipBaseDeg * (1 - u);
+          const remainRad = THREE.MathUtils.degToRad(remainDeg);
+          const closedLift = Math.pow(Math.max(0, Math.cos(remainRad)), 2);
+          const lift = 0.18 * closedLift;
+
+          if (flipDir > 0) {
+            // Forward: current floor leaf lifts upward toward the open back wall while its pop-up folds flat
+            if (flipFromSpread) {
+              flipFromSpread.floorRoot.rotation.x = -u * thetaBook;
+              flipFromSpread.floorRoot.position.set(
+                0,
+                -Math.cos(thetaBook) * lift,
+                Math.sin(thetaBook) * lift
+              );
+              applySpreadFold(flipFromSpread, remainDeg);
+            }
+            // Gently awaken the revealed next spread once the turning leaf is high enough
+            if (flipToSpread && u > 0.62) {
+              const wake = (u - 0.62) / 0.38;
+              applySpreadFold(flipToSpread, wake * 10);
+            }
+          } else {
+            // Backward: current top sheet lowers down onto the floor while revealing the previous sky backdrop
+            if (flipFromSpread) {
+              flipFromSpread.topRoot.rotation.x = u * thetaBook;
+              flipFromSpread.topRoot.position.set(
+                0,
+                Math.sin(thetaBook) * lift,
+                -Math.cos(thetaBook) * lift
+              );
+              if (flipFromSpread.skyGlowMat) {
+                flipFromSpread.skyGlowMat.opacity = MOODS[currentMood].starGlowOpacity * (1 - u);
+              }
+              applySpreadFold(flipFromSpread, remainDeg);
+            }
+          }
+        } else {
+          // Swap to the new spread once the single sheet completes its sweep
+          if (!flipSwapped) {
+            flipSwapped = true;
+            if (flipFromSpread) {
+              flipFromSpread.floorRoot.visible = false;
+              flipFromSpread.topRoot.visible = false;
+              resetSpreadTransform(flipFromSpread);
+              if (flipFromSpread.skyGlowMat) {
+                flipFromSpread.skyGlowMat.opacity = MOODS[currentMood].starGlowOpacity;
+              }
+            }
+            currentPageIdx = flipTargetIdx;
+            activeSpread = flipToSpread;
+            if (activeSpread) {
+              resetSpreadTransform(activeSpread);
+              activeSpread.floorRoot.visible = true;
+              activeSpread.topRoot.visible = true;
+              const gp = activeSpread.spec.glowPos || [0, 2.2, 2.2];
+              if (archGlowLight) archGlowLight.position.set(gp[0], gp[1], gp[2]);
+              if (activeSpread.skyGlowMat) {
+                activeSpread.skyGlowMat.opacity = MOODS[currentMood].starGlowOpacity;
+              }
+            }
+            updateDynamicStacks(currentPageIdx);
+            syncPageUI();
+          }
+
+          // Phase 2: Newly revealed landmark springs upright while hardcover remains still
+          const b = Math.min(1, (p - SWAP_P) / (1 - SWAP_P));
+          const springVal = easeOutBack(b);
+          const startDeg = flipDir > 0 ? 10 : 0;
+          const popDeg = Math.max(0, Math.min(115, startDeg + (flipBaseDeg - startDeg) * springVal));
+          applySpreadFold(activeSpread, popDeg);
+        }
+
+        if (p >= 1) {
+          isFlipping = false;
+          flipFromSpread = null;
+          flipToSpread = null;
+          foldDeg = flipBaseDeg;
+          applyFoldAngle(foldDeg);
+          const badge = document.getElementById("hud-flip-badge");
+          if (badge) badge.classList.add("hidden");
+        }
+      }
+
+      // ----------------------------------------------------------
+      // 7.14 UI SYNC (HUD, DOTS, 10-SCENE CATALOG & INFO)
+      // ----------------------------------------------------------
+      function buildCatalogAndDots() {
+        const grid = document.getElementById("catalog-grid");
+        const dots = document.getElementById("page-dots");
+        if (!grid || !dots) return;
+
+        grid.innerHTML = "";
+        dots.innerHTML = "";
+
+        LANDMARKS.forEach(function (lm, idx) {
+          const num = (lm.index < 10 ? "0" : "") + lm.index;
+
+          // Catalog card
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "catalog-item rounded-xl p-2.5 text-left space-y-0.5 bg-black/5 cursor-pointer";
+          card.dataset.page = String(idx);
+          card.innerHTML =
+            '<div class="flex items-center justify-between gap-1">' +
+              '<span class="text-[9.5px] font-bold font-mono opacity-65">' + num + '</span>' +
+              '<span class="cat-sub text-[9px] opacity-55 truncate">' + lm.location.split(",")[1] + '</span>' +
+            '</div>' +
+            '<div class="font-display text-xs font-bold leading-snug truncate">' + lm.nameKo + '</div>' +
+            '<div class="cat-sub text-[9.5px] opacity-65 truncate">' + lm.location.split(",")[0] + '</div>';
+          card.addEventListener("click", function () {
+            audio.tap();
+            autoTouring = false;
+            syncAutoTourUI();
+            startPageFlip(idx);
+          });
+          grid.appendChild(card);
+
+          // Progress dot
+          const dot = document.createElement("button");
+          dot.type = "button";
+          dot.className = "page-dot";
+          dot.dataset.page = String(idx);
+          dot.title = num + ". " + lm.nameKo;
+          dot.setAttribute("aria-label", num + ". " + lm.nameKo + " 장면으로 이동");
+          dot.addEventListener("click", function () {
+            audio.tap();
+            autoTouring = false;
+            syncAutoTourUI();
+            startPageFlip(idx);
+          });
+          dots.appendChild(dot);
+        });
+      }
+
+      function syncPageUI() {
+        const lm = LANDMARKS[currentPageIdx];
+        const num = (lm.index < 10 ? "0" : "") + lm.index;
+
+        document.getElementById("hud-page-tag").textContent = "SCENE " + num + " / 10";
+        document.getElementById("hud-year").textContent = lm.year;
+        document.getElementById("hud-title-ko").textContent = lm.nameKo;
+        document.getElementById("hud-title-en").textContent = lm.nameEn;
+        document.getElementById("hud-location").textContent = lm.location + " · 다층 평행 접힘 · 코튼지 입체 질감";
+
+        document.getElementById("info-landmark-name").textContent = num + ". " + lm.nameKo + " (" + lm.year + ")";
+        document.getElementById("info-landmark-story").textContent = lm.story;
+
+        document.getElementById("btn-prev-page").disabled = currentPageIdx === 0;
+        document.getElementById("btn-next-page").disabled = currentPageIdx === TOTAL_PAGES - 1;
+
+        document.querySelectorAll(".page-dot").forEach(function (dot) {
+          dot.classList.toggle("is-active", Number(dot.dataset.page) === currentPageIdx);
+        });
+        document.querySelectorAll(".catalog-item").forEach(function (item) {
+          item.classList.toggle("is-active", Number(item.dataset.page) === currentPageIdx);
+        });
+      }
+
+      function syncAutoTourUI() {
+        const btn = document.getElementById("btn-auto-tour");
+        const label = document.getElementById("auto-label");
+        const dot = document.getElementById("auto-dot");
+        if (btn) btn.classList.toggle("is-active", autoTouring);
+        if (label) label.textContent = autoTouring ? "투어 정지" : "자동 넘김";
+        if (dot) dot.style.opacity = autoTouring ? "1" : "0.5";
+      }
+
+      // ----------------------------------------------------------
+      // 7.15 LIGHTING MOOD, PAPER TONE & COVER SWITCHERS
+      // ----------------------------------------------------------
+      function syncLayeredPaperColors() {
+        const tone = PAPER_TONES[currentPaperTone] || PAPER_TONES.ivory;
+        const m = MOODS[currentMood] || MOODS.morning;
+        const tint = new THREE.Color(m.paperTint);
+
+        for (let i = 0; i < layeredPaperMats.length; i++) {
+          const entry = layeredPaperMats[i];
+          entry.mat.color.setHex(tone[entry.key]).multiply(tint);
+          entry.mat.emissive.setHex(m.paperEmissive);
+        }
+        if (paperEdgeMat) paperEdgeMat.color.setHex(tone.edge).multiply(tint);
+        if (flipLeafMat) flipLeafMat.color.setHex(tone.bottomSheet).multiply(tint);
+        if (stackMat) stackMat.color.setHex(tone.stackTint).multiply(tint);
+        if (deskMat) deskMat.color.setHex(m.deskColor).multiply(new THREE.Color(tone.deskTint));
+        if (pathMat) pathMat.color.setHex(tone.pathColor).multiply(tint);
+      }
+
+      function applyPaperTone(toneKey) {
+        const tone = PAPER_TONES[toneKey] || PAPER_TONES.ivory;
+        currentPaperTone = toneKey;
+        syncLayeredPaperColors();
+
+        if (edgeLineMat) {
+          edgeLineMat.color.setHex(tone.lineColor);
+          edgeLineMat.opacity = Math.min(0.85, tone.lineOpacity * (0.72 + currentGrain * 0.24));
+        }
+        if (scoreLineMat) scoreLineMat.color.setHex(tone.ribColor);
+        if (ribLineMat) ribLineMat.color.setHex(tone.ribColor);
+
+        // Update bottom margin caption plate inks on all cached pages
+        spreadCache.forEach(function (sp) {
+          if (sp.plateMat) {
+            if (sp.plateMat.map) sp.plateMat.map.dispose();
+            sp.plateMat.map = createBottomPlateTexture(sp.spec, tone.plateInk, tone.plateSub);
+            sp.plateMat.needsUpdate = true;
+          }
+        });
+
+        document.querySelectorAll(".paper-tone-btn").forEach(function (btn) {
+          btn.classList.toggle("is-active", btn.dataset.tone === toneKey);
+        });
+      }
+
+      function applyGrainStrength(val) {
+        currentGrain = Math.max(0.2, Math.min(2.0, val));
+        for (let i = 0; i < layeredPaperMats.length; i++) {
+          layeredPaperMats[i].mat.bumpScale = 0.048 * currentGrain;
+        }
+        if (paperEdgeMat) paperEdgeMat.bumpScale = 0.03 * currentGrain;
+        if (flipLeafMat) flipLeafMat.bumpScale = 0.036 * currentGrain;
+        const tone = PAPER_TONES[currentPaperTone] || PAPER_TONES.ivory;
+        if (edgeLineMat) edgeLineMat.opacity = Math.min(0.85, tone.lineOpacity * (0.72 + currentGrain * 0.24));
+      }
+
+      function applyCoverColor(coverKey) {
+        const c = COVERS[coverKey] || COVERS.slate;
+        currentCover = coverKey;
+
+        if (coverFrontMat) {
+          if (coverFrontMat.map) coverFrontMat.map.dispose();
+          coverFrontMat.map = createClothCoverTexture(c.hex, c.accent, "10 LANDMARKS COLLECTION");
+          coverFrontMat.needsUpdate = true;
+        }
+        if (coverBackMat) {
+          if (coverBackMat.map) coverBackMat.map.dispose();
+          coverBackMat.map = createClothCoverTexture(c.hex, c.accent, "");
+          coverBackMat.needsUpdate = true;
+        }
+        if (coverSideMat) coverSideMat.color.setHex(c.edgeHex);
+
+        document.getElementById("cover-label").textContent = c.name;
+        document.querySelectorAll(".swatch-btn").forEach(function (btn) {
+          btn.classList.toggle("is-active", btn.dataset.cover === coverKey);
+        });
+      }
+
+      function applyMood(moodKey) {
+        const m = MOODS[moodKey] || MOODS.morning;
+        currentMood = moodKey;
+
+        document.body.classList.remove("mood-morning", "mood-sunset", "mood-night");
+        document.body.classList.add("mood-" + moodKey);
+        document.body.style.background = m.bodyBg;
+
+        if (scene) {
+          scene.background = new THREE.Color(m.bg);
+          scene.fog = new THREE.FogExp2(m.fog, 0.012);
+        }
+        if (hemiLight) {
+          hemiLight.color.setHex(m.hemiSky);
+          hemiLight.groundColor.setHex(m.hemiGround);
+          hemiLight.intensity = m.hemiInt;
+        }
+        if (sunLight) {
+          sunLight.color.setHex(m.sunColor);
+          sunLight.intensity = m.sunInt;
+          sunLight.position.set(m.sunPos[0], m.sunPos[1], m.sunPos[2]);
+        }
+        if (rimLight) {
+          rimLight.color.setHex(m.rimColor);
+          rimLight.intensity = m.rimInt;
+          rimLight.position.set(m.rimPos[0], m.rimPos[1], m.rimPos[2]);
+        }
+        if (archGlowLight) archGlowLight.intensity = m.archLightInt;
+        if (archGlowLightL) archGlowLightL.intensity = m.archLightInt * 0.40;
+        if (archGlowLightR) archGlowLightR.intensity = m.archLightInt * 0.40;
+
+        spreadCache.forEach(function (sp) {
+          if (sp.skyGlowMat) sp.skyGlowMat.opacity = m.starGlowOpacity;
+        });
+
+        syncLayeredPaperColors();
+        if (!isFlipping) applyFoldAngle(foldDeg);
+
+        document.querySelectorAll(".mood-btn").forEach(function (btn) {
+          btn.classList.toggle("is-active", btn.dataset.mood === moodKey);
+        });
+      }
+
+      function setCameraPreset(presetKey) {
+        const p = CAMERA_PRESETS[presetKey] || CAMERA_PRESETS.hero;
+        targetYaw = p.yaw;
+        targetPitch = p.pitch;
+        const container = document.getElementById("canvas-container");
+        const aspect = (container.clientWidth || window.innerWidth) / Math.max(1, container.clientHeight || window.innerHeight);
+        const aspectMul = aspect < 0.78 ? 1.32 : (aspect < 1.1 ? 1.14 : 1.0);
+        targetRadius = p.radius * aspectMul;
+        document.querySelectorAll(".view-btn").forEach(function (btn) {
+          btn.classList.toggle("is-active", btn.dataset.view === presetKey);
+        });
+      }
+
+      // ----------------------------------------------------------
+      // 7.16 RESIZE & ALL INTERACTION HANDLERS
+      // ----------------------------------------------------------
+      function handleResize() {
+        if (!renderer || !camera) return;
+        const container = document.getElementById("canvas-container");
+        const w = Math.max(1, container.clientWidth || window.innerWidth);
+        const h = Math.max(1, container.clientHeight || window.innerHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+
+      function bindInteractions() {
+        const container = document.getElementById("canvas-container");
+
+        // Orbit drag (mouse)
+        let dragging = false, lastX = 0, lastY = 0;
+        let pinchStartDist = 0, pinchStartRadius = 22.8;
+
+        container.addEventListener("mousedown", function (e) {
+          dragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+        });
+        window.addEventListener("mousemove", function (e) {
+          if (!dragging) return;
+          const dx = e.clientX - lastX, dy = e.clientY - lastY;
+          lastX = e.clientX; lastY = e.clientY;
+          targetYaw -= dx * 0.0068;
+          targetPitch = Math.max(0.08, Math.min(1.42, targetPitch + dy * 0.0056));
+        });
+        window.addEventListener("mouseup", function () { dragging = false; });
+
+        // Touch orbit & pinch zoom
+        container.addEventListener("touchstart", function (e) {
+          if (e.touches.length === 1) {
+            dragging = true;
+            lastX = e.touches[0].clientX;
+            lastY = e.touches[0].clientY;
+          } else if (e.touches.length === 2) {
+            dragging = false;
+            pinchStartDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            pinchStartRadius = targetRadius;
+          }
+        }, { passive: true });
+
+        container.addEventListener("touchmove", function (e) {
+          if (e.touches.length === 1 && dragging) {
+            const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
+            lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+            targetYaw -= dx * 0.0072;
+            targetPitch = Math.max(0.08, Math.min(1.42, targetPitch + dy * 0.0060));
+          } else if (e.touches.length === 2 && pinchStartDist > 0) {
+            const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+            if (dist > 0) targetRadius = Math.max(10.5, Math.min(44, pinchStartRadius * (pinchStartDist / dist)));
+          }
+        }, { passive: true });
+        container.addEventListener("touchend", function () { dragging = false; pinchStartDist = 0; });
+
+        // Wheel zoom
+        container.addEventListener("wheel", function (e) {
+          e.preventDefault();
+          targetRadius = Math.max(10.5, Math.min(44, targetRadius + e.deltaY * 0.016));
+        }, { passive: false });
+
+        // Keyboard page turn shortcuts
+        window.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+            if (currentPageIdx < TOTAL_PAGES - 1) {
+              autoTouring = false; syncAutoTourUI();
+              startPageFlip(currentPageIdx + 1);
+            }
+          } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+            if (currentPageIdx > 0) {
+              autoTouring = false; syncAutoTourUI();
+              startPageFlip(currentPageIdx - 1);
+            }
+          }
+        });
+
+        // Prev / Next upward flip buttons
+        document.getElementById("btn-prev-page").addEventListener("click", function () {
+          audio.tap();
+          autoTouring = false; syncAutoTourUI();
+          startPageFlip(currentPageIdx - 1);
+        });
+        document.getElementById("btn-next-page").addEventListener("click", function () {
+          audio.tap();
+          autoTouring = false; syncAutoTourUI();
+          startPageFlip(currentPageIdx + 1);
+        });
+
+        // Fold slider & presets
+        document.getElementById("fold-slider").addEventListener("input", function (e) {
+          if (isFlipping) return;
+          autoTouring = false; syncAutoTourUI();
+          targetFoldDeg = Number(e.target.value);
+          audio.ensure();
+        });
+        document.getElementById("btn-close-book").addEventListener("click", function () {
+          audio.tap(); autoTouring = false; syncAutoTourUI(); targetFoldDeg = 0;
+        });
+        document.getElementById("btn-open-book").addEventListener("click", function () {
+          audio.tap(); autoTouring = false; syncAutoTourUI(); targetFoldDeg = 90;
+        });
+        document.getElementById("btn-wide-book").addEventListener("click", function () {
+          audio.tap(); autoTouring = false; syncAutoTourUI(); targetFoldDeg = 115;
+        });
+
+        // Auto-tour (cycles automatically through all 10 upward-flipping scenes!)
+        document.getElementById("btn-auto-tour").addEventListener("click", function () {
+          audio.tap();
+          autoTouring = !autoTouring;
+          autoTourTimer = 0;
+          syncAutoTourUI();
+          if (autoTouring && targetFoldDeg < 75) targetFoldDeg = 90;
+        });
+
+        document.getElementById("btn-side-quick").addEventListener("click", function () {
+          audio.tap(); setCameraPreset("side");
+        });
+
+        // Drawers (mutually exclusive)
+        const dCatalog = document.getElementById("catalog-drawer");
+        const dInfo = document.getElementById("info-drawer");
+        const dStyle = document.getElementById("style-drawer");
+        function closeAllDrawers() {
+          dCatalog.classList.add("is-closed");
+          dInfo.classList.add("is-closed");
+          dStyle.classList.add("is-closed");
+        }
+        document.getElementById("btn-catalog-toggle").addEventListener("click", function () {
+          audio.tap();
+          const willOpen = dCatalog.classList.contains("is-closed");
+          closeAllDrawers();
+          if (willOpen) dCatalog.classList.remove("is-closed");
+        });
+        document.getElementById("btn-info-toggle").addEventListener("click", function () {
+          audio.tap();
+          const willOpen = dInfo.classList.contains("is-closed");
+          closeAllDrawers();
+          if (willOpen) dInfo.classList.remove("is-closed");
+        });
+        document.getElementById("btn-style-toggle").addEventListener("click", function () {
+          audio.tap();
+          const willOpen = dStyle.classList.contains("is-closed");
+          closeAllDrawers();
+          if (willOpen) dStyle.classList.remove("is-closed");
+        });
+        document.getElementById("btn-catalog-close").addEventListener("click", closeAllDrawers);
+        document.getElementById("btn-info-close").addEventListener("click", closeAllDrawers);
+        document.getElementById("btn-style-close").addEventListener("click", closeAllDrawers);
+
+        // Sound toggle
+        const iconOn = document.getElementById("icon-sound-on");
+        const iconOff = document.getElementById("icon-sound-off");
+        document.getElementById("btn-sound-toggle").addEventListener("click", function () {
+          audio.enabled = !audio.enabled;
+          iconOn.classList.toggle("hidden", !audio.enabled);
+          iconOff.classList.toggle("hidden", audio.enabled);
+          if (audio.enabled) audio.tap();
+        });
+
+        // Moods, Covers, Paper Tones, Grain Slider, Camera Views
+        document.querySelectorAll(".mood-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () { audio.tap(); applyMood(btn.dataset.mood); });
+        });
+        document.querySelectorAll(".swatch-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () { audio.tap(); applyCoverColor(btn.dataset.cover); });
+        });
+        document.querySelectorAll(".paper-tone-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () { audio.tap(); applyPaperTone(btn.dataset.tone); });
+        });
+        document.getElementById("grain-slider").addEventListener("input", function (e) {
+          const val = Number(e.target.value);
+          document.getElementById("grain-readout").textContent = Math.round(val * 100) + "%";
+          applyGrainStrength(val);
+        });
+        document.querySelectorAll(".view-btn").forEach(function (btn) {
+          btn.addEventListener("click", function () { audio.tap(); setCameraPreset(btn.dataset.view); });
+        });
+
+        window.addEventListener("resize", handleResize);
+        window.addEventListener("orientationchange", function () { setTimeout(handleResize, 160); });
+        document.getElementById("btn-retry").addEventListener("click", function () { window.location.reload(); });
+      }
+
+      // ----------------------------------------------------------
+      // 7.17 ANIMATION LOOP
+      // ----------------------------------------------------------
+      function animate(now) {
+        animFrameId = requestAnimationFrame(animate);
+        const dt = lastTime ? Math.min(0.05, (now - lastTime) / 1000) : 0.016;
+        lastTime = now;
+
+        if (isFlipping) {
+          updatePageFlip(dt);
+        } else {
+          const prevFold = foldDeg;
+          foldDeg += (targetFoldDeg - foldDeg) * Math.min(1, dt * 7.5);
+          const speed = Math.abs(foldDeg - prevFold) / Math.max(0.001, dt);
+          if (speed > 2.2) audio.rustle(speed);
+          if (Math.abs(foldDeg - prevFold) > 0.005) applyFoldAngle(foldDeg);
+
+          if (autoTouring) {
+            autoTourTimer += dt;
+            if (autoTourTimer > 3.6) {
+              autoTourTimer = 0;
+              const next = (currentPageIdx + 1) % TOTAL_PAGES;
+              startPageFlip(next);
+            }
+          }
+        }
+
+        // Subtle warm flicker on interior sanctuary lights in Sunset / Night modes
+        if (archGlowLight && archGlowLight.intensity > 0.05) {
+          const base = MOODS[currentMood].archLightInt;
+          archGlowLight.intensity = base * (1 + Math.sin(now * 0.004) * 0.045 + Math.cos(now * 0.009) * 0.025);
+        }
+
+        // Smooth camera spherical damping
+        const lerpF = Math.min(1, dt * 7.2);
+        camYaw += (targetYaw - camYaw) * lerpF;
+        camPitch += (targetPitch - camPitch) * lerpF;
+        camRadius += (targetRadius - camRadius) * lerpF;
+
+        const cp = Math.cos(camPitch);
+        camera.position.set(
+          camTarget.x + camRadius * cp * Math.sin(camYaw),
+          camTarget.y + camRadius * Math.sin(camPitch),
+          camTarget.z + camRadius * cp * Math.cos(camYaw)
+        );
+        camera.lookAt(camTarget);
+
+        renderer.render(scene, camera);
+      }
+
+      // ----------------------------------------------------------
+      // 7.18 INITIALIZATION
+      // ----------------------------------------------------------
+      function init() {
+        if (isBooted) return;
+        isBooted = true;
+
+        try {
+          if (typeof THREE === "undefined") {
+            showErrorBox("Three.js 3D 라이브러리를 불러오지 못했습니다. 네트워크 연결을 확인한 뒤 다시 시도해 주세요.");
+            return;
+          }
+
+          const container = document.getElementById("canvas-container");
+          renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          renderer.shadowMap.enabled = true;
+          renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+          renderer.outputEncoding = THREE.sRGBEncoding;
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.00;
+          container.appendChild(renderer.domElement);
+
+          renderer.domElement.addEventListener("webglcontextlost", function (e) {
+            e.preventDefault();
+            showErrorBox("그래픽 컨텍스트(WebGL)가 일시적으로 중단되었습니다. 다시 시도해 주세요.");
+          });
+
+          scene = new THREE.Scene();
+          scene.background = new THREE.Color(MOODS.morning.bg);
+          scene.fog = new THREE.FogExp2(MOODS.morning.fog, 0.012);
+
+          const aspect = (container.clientWidth || window.innerWidth) / Math.max(1, container.clientHeight || window.innerHeight);
+          camera = new THREE.PerspectiveCamera(36, aspect, 0.5, 125);
+          if (aspect < 0.78) { targetRadius = 30.0; camRadius = 30.0; }
+          else if (aspect < 1.12) { targetRadius = 25.2; camRadius = 25.2; }
+
+          hemiLight = new THREE.HemisphereLight(0xfffaf0, 0x9b8870, 0.44);
+          scene.add(hemiLight);
+
+          sunLight = new THREE.DirectionalLight(0xfff0d2, 1.38);
+          sunLight.position.set(17, 11.5, 9.5);
+          sunLight.castShadow = true;
+          sunLight.shadow.mapSize.set(2048, 2048);
+          sunLight.shadow.camera.near = 2;
+          sunLight.shadow.camera.far = 55;
+          const d = 11.4;
+          sunLight.shadow.camera.left = -d;
+          sunLight.shadow.camera.right = d;
+          sunLight.shadow.camera.top = d;
+          sunLight.shadow.camera.bottom = -d;
+          sunLight.shadow.bias = -0.0003;
+          sunLight.shadow.normalBias = 0.025;
+          scene.add(sunLight);
+
+          rimLight = new THREE.DirectionalLight(0xb6cee8, 0.34);
+          rimLight.position.set(-13, 10, -10);
+          scene.add(rimLight);
+
+          archGlowLight = new THREE.PointLight(0xffb454, 0, 10.5, 1.8);
+          archGlowLight.position.set(0, 2.2, 2.0);
+          scene.add(archGlowLight);
+
+          archGlowLightL = new THREE.PointLight(0xffa94d, 0, 7.0, 2.0);
+          archGlowLightL.position.set(-4.5, 1.3, 1.5);
+          scene.add(archGlowLightL);
+
+          archGlowLightR = new THREE.PointLight(0xffa94d, 0, 7.0, 2.0);
+          archGlowLightR.position.set(4.5, 1.3, 1.5);
+          scene.add(archGlowLightR);
+
+          buildBookHardware();
+          buildCatalogAndDots();
+          activateSpread(0);
+          applyPaperTone("ivory");
+          applyMood("morning");
+          bindInteractions();
+          handleResize();
+
+          lastTime = performance.now();
+          animFrameId = requestAnimationFrame(animate);
+        } catch (err) {
+          console.error("10-scene pop-up book init error:", err);
+          showErrorBox("3D 팝업북을 초기화하는 중 오류가 발생했습니다: " + (err && err.message ? err.message : "알 수 없는 오류"));
+        }
+      }
+
+      if (document.readyState === "complete") {
+        init();
+      } else {
+        window.addEventListener("load", init);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,3765 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>3D 컬러 페이퍼 컷 아트북</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --header-h: 72px;
+      --footer-h: 96px;
+      --bg-panel: rgba(14, 11, 9, 0.78);
+      --bg-panel-strong: rgba(14, 11, 9, 0.94);
+      --border-soft: rgba(120, 113, 108, 0.45);
+      --border-amber: rgba(245, 208, 144, 0.65);
+      --text-main: #f5f0ea;
+      --text-muted: #a8a29e;
+      --text-amber: #f6d598;
+      --accent-bg: rgba(245, 208, 144, 0.20);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Noto Sans KR', 'Inter', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #171310;
+      color: var(--text-main);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      touch-action: none;
+      cursor: grab;
+      z-index: 1;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* 알림 / 오류 토스트 */
+    #toast-box {
+      pointer-events: none;
+      position: fixed;
+      top: calc(var(--header-h) + 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      display: none;
+      max-width: min(92vw, 480px);
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: rgba(20, 16, 13, 0.92);
+      color: #fef3c7;
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    #toast-box.show {
+      display: block;
+    }
+
+    /* 공통 버튼 스타일 */
+    .pill-btn {
+      appearance: none;
+      border: 1px solid rgba(87, 83, 78, 0.72);
+      background: rgba(28, 25, 23, 0.88);
+      color: #e7e5e4;
+      border-radius: 11px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease, box-shadow 0.18s ease;
+    }
+
+    .pill-btn:hover:not(:disabled) {
+      border-color: rgba(245, 208, 144, 0.55);
+      color: #fef3c7;
+      background: rgba(41, 37, 36, 0.94);
+    }
+
+    .pill-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+
+    .pill-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .pill-btn.active {
+      background: var(--accent-bg);
+      border-color: var(--border-amber);
+      color: #fde9c4;
+      box-shadow: 0 0 14px rgba(245, 208, 144, 0.18);
+    }
+
+    .pill-btn.accent {
+      background: rgba(245, 208, 144, 0.17);
+      border-color: rgba(245, 208, 144, 0.52);
+      color: #fde9c4;
+      font-weight: 600;
+    }
+
+    .pill-btn.accent:hover:not(:disabled) {
+      background: rgba(245, 208, 144, 0.28);
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #d6d3d1;
+      border-radius: 11px;
+      padding: 6px 12px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.2;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: #fafaf9;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-bg);
+      border-color: var(--border-amber);
+      color: #fde9c4;
+      box-shadow: 0 0 14px rgba(245, 208, 144, 0.16);
+    }
+
+    /* 커스텀 슬라이더 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(168, 162, 158, 0.34);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #f6d598;
+      border: 2px solid #1c1917;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #f6d598;
+      border: 2px solid #1c1917;
+      box-shadow: 0 1px 6px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 상단 헤더 */
+    #app-header {
+      pointer-events: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 6px max(16px, env(safe-area-inset-left));
+    }
+
+    .glass-card {
+      pointer-events: auto;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-panel);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    #header-title-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 14px;
+      border-radius: 16px;
+      min-width: 0;
+    }
+
+    #header-icon {
+      width: 32px;
+      height: 32px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: rgba(245, 208, 144, 0.14);
+      border: 1px solid rgba(245, 208, 144, 0.34);
+      color: var(--text-amber);
+    }
+
+    .title-wrap {
+      min-width: 0;
+    }
+
+    #header-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+      color: #f5f5f4;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #header-subtitle {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .title-short,
+    .label-short {
+      display: none;
+    }
+
+    #header-right-group {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #theme-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 15px;
+    }
+
+    #status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border-radius: 15px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    #pageCounter {
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-amber);
+    }
+
+    #caption-divider {
+      width: 1px;
+      height: 12px;
+      background: rgba(120, 113, 108, 0.55);
+    }
+
+    #layerCaption {
+      max-width: 185px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 11px;
+      color: #d6d3d1;
+    }
+
+    /* 하단 컨트롤 독 */
+    #app-footer {
+      pointer-events: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      padding: 6px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    #footer-dock {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 15px;
+      border-radius: 18px;
+    }
+
+    #primary-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    #pageSlider {
+      flex: 1;
+      min-width: 48px;
+    }
+
+    #btnToggleControls,
+    #popover-header {
+      display: none;
+    }
+
+    #secondary-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      border-top: 1px solid rgba(68, 64, 60, 0.65);
+      padding-top: 8px;
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .controls-label {
+      margin-right: 2px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .controls-sliders {
+      display: flex;
+      flex: 1 1 250px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px 14px;
+    }
+
+    .slider-item {
+      display: flex;
+      flex: 1 1 125px;
+      min-width: 120px;
+      max-width: 190px;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .slider-item label {
+      font-size: 11px;
+      color: #d6d3d1;
+      white-space: nowrap;
+    }
+
+    .slider-item input {
+      flex: 1;
+      min-width: 56px;
+    }
+
+    /* 모바일 세로 · 낮은 가로 공통: 기능 메뉴를 팝오버로 접어 책과 겹침 방지 */
+    @media (max-width: 767px), (orientation: landscape) and (max-height: 540px) {
+      #btnToggleControls {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      #footer-dock {
+        max-width: 100%;
+        padding: 6px 10px;
+        border-radius: 15px;
+      }
+
+      #primary-controls {
+        gap: 6px;
+      }
+
+      #secondary-controls {
+        display: none;
+      }
+
+      #footer-dock.controls-open #secondary-controls {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+        position: fixed;
+        right: max(10px, env(safe-area-inset-right));
+        bottom: calc(var(--footer-h) + 8px);
+        width: min(330px, calc(100vw - 20px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+        max-height: calc(100dvh - var(--header-h) - var(--footer-h) - 18px);
+        overflow-y: auto;
+        border: 1px solid rgba(120, 113, 108, 0.65);
+        border-radius: 16px;
+        padding: 12px;
+        background: var(--bg-panel-strong);
+        box-shadow: 0 20px 46px rgba(0, 0, 0, 0.72);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        z-index: 35;
+      }
+
+      #popover-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid rgba(68, 64, 60, 0.6);
+        padding-bottom: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-amber);
+      }
+
+      .controls-sliders {
+        flex: none;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+
+      .slider-item {
+        max-width: none;
+        min-width: 0;
+      }
+    }
+
+    /* 모바일 세로 */
+    @media (max-width: 767px) and (orientation: portrait) {
+      #app-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 6px;
+        padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+      }
+
+      #header-title-card {
+        grid-column: 1;
+        grid-row: 1;
+        gap: 8px;
+        padding: 5px 10px;
+        border-radius: 12px;
+      }
+
+      #header-icon {
+        width: 24px;
+        height: 24px;
+        border-radius: 8px;
+      }
+
+      #header-title {
+        font-size: 13px;
+      }
+
+      .title-full,
+      .label-full,
+      #header-subtitle,
+      #caption-divider,
+      #layerCaption {
+        display: none;
+      }
+
+      .title-short,
+      .label-short {
+        display: inline;
+      }
+
+      #header-right-group {
+        display: contents;
+      }
+
+      #status-badge {
+        grid-column: 2;
+        grid-row: 1;
+        padding: 6px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+      }
+
+      #theme-tabs {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        padding: 3px;
+        border-radius: 12px;
+        width: 100%;
+      }
+
+      #theme-tabs .tab-btn {
+        flex: 1;
+        text-align: center;
+        padding: 5px 8px;
+        font-size: 12px;
+        border-radius: 9px;
+      }
+
+      #app-footer {
+        padding: 4px max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      }
+
+      #primary-controls .pill-btn {
+        padding: 5px 8px;
+        font-size: 11px;
+        border-radius: 9px;
+      }
+    }
+
+    /* 모바일 가로 (높이 540px 이하) */
+    @media (orientation: landscape) and (max-height: 540px) {
+      #app-header {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 2px max(10px, env(safe-area-inset-left));
+      }
+
+      #header-title-card {
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 11px;
+        flex-shrink: 1;
+      }
+
+      #header-icon {
+        width: 22px;
+        height: 22px;
+        border-radius: 7px;
+      }
+
+      #header-title {
+        font-size: 12px;
+      }
+
+      .title-full,
+      #header-subtitle,
+      #caption-divider,
+      #layerCaption {
+        display: none;
+      }
+
+      .title-short {
+        display: inline;
+      }
+
+      #header-right-group {
+        flex-wrap: nowrap;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      #theme-tabs {
+        padding: 2px;
+        border-radius: 11px;
+      }
+
+      #theme-tabs .tab-btn {
+        padding: 4px 9px;
+        font-size: 11px;
+        border-radius: 8px;
+      }
+
+      #status-badge {
+        padding: 5px 9px;
+        border-radius: 11px;
+        font-size: 11px;
+      }
+
+      #app-footer {
+        padding: 2px max(10px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+      }
+
+      #footer-dock {
+        max-width: min(740px, 100%);
+        padding: 5px 10px;
+        border-radius: 13px;
+      }
+
+      #primary-controls .pill-btn {
+        padding: 4px 9px;
+        font-size: 11px;
+        border-radius: 8px;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 540px) and (max-width: 580px) {
+      #header-title {
+        display: none;
+      }
+
+      #header-title-card {
+        padding: 4px 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Three.js 3D 캔버스 영역 -->
+  <div id="canvas-container"></div>
+
+  <!-- 알림 / 오류 안내 -->
+  <div id="toast-box" role="status" aria-live="polite"></div>
+
+  <!-- 상단 헤더 HUD -->
+  <header id="app-header">
+    <div id="header-title-card" class="glass-card">
+      <div id="header-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2V6Z"/>
+          <path d="M22 6a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2V6Z"/>
+        </svg>
+      </div>
+      <div class="title-wrap">
+        <h1 id="header-title">
+          <span class="title-full">3D 컬러 페이퍼 컷 아트북</span>
+          <span class="title-short">3D 페이퍼 아트북</span>
+        </h1>
+        <p id="header-subtitle">32레이어 · 드래그 회전 · 휠 줌 · 오른쪽 책장 클릭 넘김</p>
+      </div>
+    </div>
+
+    <div id="header-right-group">
+      <div id="theme-tabs" class="glass-card" role="tablist" aria-label="작품 테마 선택">
+        <button type="button" data-theme="forest" class="tab-btn active">깊은 숲의 사슴</button>
+        <button type="button" data-theme="ocean" class="tab-btn">심해의 고래 협곡</button>
+      </div>
+
+      <div id="status-badge" class="glass-card">
+        <span id="pageCounter">0 / 32장</span>
+        <span id="caption-divider"></span>
+        <span id="layerCaption">책장을 넘겨 쌓아보세요</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 하단 컨트롤 독 -->
+  <footer id="app-footer">
+    <div id="footer-dock" class="glass-card">
+      <div id="primary-controls">
+        <button type="button" id="btnReset" class="pill-btn" title="처음으로 (0장)">
+          <span class="label-full">처음부터</span><span class="label-short">처음</span>
+        </button>
+        <button type="button" id="btnPrev" class="pill-btn">이전</button>
+        <input id="pageSlider" type="range" min="0" max="32" step="1" value="0" aria-label="페이지 진행 슬라이더" />
+        <button type="button" id="btnNext" class="pill-btn accent">다음</button>
+        <button type="button" id="btnAuto" class="pill-btn">
+          <span class="label-full">자동 넘김</span><span class="label-short">자동</span>
+        </button>
+        <button type="button" id="btnToggleControls" class="pill-btn" aria-expanded="false" aria-controls="secondary-controls">기능</button>
+      </div>
+
+      <div id="secondary-controls">
+        <div id="popover-header">
+          <span>보기 및 조명 기능</span>
+          <button type="button" id="btnCloseControls" class="pill-btn" style="padding:3px 9px;font-size:11px;">닫기</button>
+        </div>
+
+        <div class="controls-group">
+          <button type="button" id="btnColorStyle" class="pill-btn">풍부한 컬러</button>
+          <button type="button" id="btnMood" class="pill-btn">순백 갤러리</button>
+          <button type="button" id="btnSound" class="pill-btn active">종이 소리</button>
+        </div>
+
+        <div class="controls-group">
+          <span class="controls-label">시점</span>
+          <button type="button" data-cam="iso" class="pill-btn active" style="padding:5px 9px;font-size:11px;">기본</button>
+          <button type="button" data-cam="side" class="pill-btn" style="padding:5px 9px;font-size:11px;">측면</button>
+          <button type="button" data-cam="top" class="pill-btn" style="padding:5px 9px;font-size:11px;">위에서 보기</button>
+          <button type="button" data-cam="spread" class="pill-btn" style="padding:5px 9px;font-size:11px;">전체 펼침</button>
+        </div>
+
+        <div class="controls-sliders">
+          <div class="slider-item">
+            <label for="lightSlider">조명 각도</label>
+            <input id="lightSlider" type="range" min="-80" max="80" step="1" value="38" />
+          </div>
+          <div class="slider-item">
+            <label for="spacingSlider">종이 간격</label>
+            <input id="spacingSlider" type="range" min="0.010" max="0.050" step="0.001" value="0.022" />
+          </div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Three.js r128 (CORS 허용) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // =======================================================================
+      // 1. CONSTANTS & CONFIGURATION
+      // =======================================================================
+      const NUM_PAGES = 32;
+      const PAGE_W = 2.65;
+      const PAGE_H = 3.45;
+      const SEG_X = 20;
+      const SEG_Z = 4;
+      const TEX_W = 512;
+      const TEX_H = 666;
+      const FLIP_DURATION = 1.25;   // 차분하고 여유로운 책장 넘김 시간(초)
+      const AUTO_INTERVAL = 850;    // 자동 넘김 간격(ms)
+
+      const COLOR_STYLES = [
+        { id: "rich", label: "풍부한 컬러" },
+        { id: "pastel", label: "파스텔 톤" },
+        { id: "white", label: "순백 페이퍼" }
+      ];
+
+      const THEME_META = {
+        forest: {
+          title: "깊은 숲의 사슴",
+          eyebrow: "THEME 01 · DEEP FOREST",
+          subtitle: "3D 페이퍼 컷 아트북 · 32 레이어",
+          richBgTop: "#eef4eb",
+          richBgBot: "#dce7da",
+          richInk: "#17423c",
+          richAccent: "#a47e3c",
+          pastelBgTop: "#f5f8f2",
+          pastelBgBot: "#e7efe6",
+          pastelInk: "#355d55",
+          pastelAccent: "#8fa899",
+          coverColor: 0x20332b
+        },
+        ocean: {
+          title: "심해의 고래 협곡",
+          eyebrow: "THEME 02 · ABYSS OCEAN",
+          subtitle: "3D 페이퍼 컷 아트북 · 32 레이어",
+          richBgTop: "#eaf5f8",
+          richBgBot: "#d4e9f0",
+          richInk: "#0e3b56",
+          richAccent: "#3f87a3",
+          pastelBgTop: "#f2fafc",
+          pastelBgBot: "#e2f1f6",
+          pastelInk: "#2d5c76",
+          pastelAccent: "#6fa1b8",
+          coverColor: 0x16293d
+        }
+      };
+
+      const MOODS = [
+        {
+          id: "gallery",
+          label: "순백 갤러리",
+          bgHex: 0x1d1814,
+          deskColor: 0x5c4330,
+          hemiSky: 0xfffdf8,
+          hemiGround: 0x5e4a38,
+          hemiInt: 0.72,
+          keyColor: 0xfffaf0,
+          keyInt: 1.05,
+          rimColor: 0xcbe4f7,
+          rimInt: 0.34,
+          backColor: 0xffe4b5,
+          backInt: 0.10
+        },
+        {
+          id: "lamp",
+          label: "따뜻한 램프",
+          bgHex: 0x15100c,
+          deskColor: 0x452f1e,
+          hemiSky: 0xffd7a3,
+          hemiGround: 0x2a1c12,
+          hemiInt: 0.50,
+          keyColor: 0xffc67c,
+          keyInt: 1.25,
+          rimColor: 0x8eaad1,
+          rimInt: 0.24,
+          backColor: 0xffa94d,
+          backInt: 0.18
+        },
+        {
+          id: "backlight",
+          label: "은은한 백라이트",
+          bgHex: 0x0b1016,
+          deskColor: 0x232830,
+          hemiSky: 0xb6d9ff,
+          hemiGround: 0x192029,
+          hemiInt: 0.42,
+          keyColor: 0xffe9cc,
+          keyInt: 0.78,
+          rimColor: 0x6dd5fa,
+          rimInt: 0.62,
+          backColor: 0x90e0ff,
+          backInt: 0.85
+        }
+      ];
+
+      // 32장 고유 캡션 (배경 1 · 풍경 17 · 주인공 5 · 확장 프레임 4 · 조형 프레임 5)
+      const LAYER_CAPTIONS = {
+        forest: [
+          "보름달과 별자리 하늘",
+          "쌍봉 알프스 능선",
+          "먼 소나무 숲 능선",
+          "안개 언덕과 바람 띠",
+          "은빛 폭포의 협곡",
+          "고요한 계단식 언덕",
+          "구름 걸린 비탈길",
+          "고목과 바위 절벽",
+          "달빛 연못과 징검다리",
+          "편백 숲과 나는 새",
+          "참나무와 작은 버섯",
+          "자작나무 기둥 숲",
+          "수양버들과 덩굴",
+          "꽃이 피는 초원 언덕",
+          "펼쳐진 고사리 정원",
+          "이끼 통나무와 반딧불",
+          "소나무와 돌 아치 언덕",
+          "숲길 조약돌과 풀잎",
+          "위풍당당한 큰 수사슴",
+          "우아한 암사슴",
+          "어미를 따르는 아기 사슴",
+          "가지 위의 숲속 부엉이",
+          "숲을 거니는 작은 여우",
+          "스캘럽 잎맥 창",
+          "회오리 바람길 창",
+          "마름모 별빛 격자 창",
+          "초승달과 덩굴 창",
+          "둥근 아치의 숲속 창",
+          "엇갈린 대각 언덕 페이지",
+          "팔각 극장 포털 페이지",
+          "물결 잎새 테두리 페이지",
+          "숲의 인장 액자 표지"
+        ],
+        ocean: [
+          "수면에서 쏟아지는 햇살",
+          "쌍둥이 열수 협곡",
+          "파도 윤슬과 해저 능선",
+          "해류가 그린 모래 언덕",
+          "바다 밑 주상절리",
+          "깊은 해저 동굴 비탈",
+          "가라앉은 고대 기둥 유적",
+          "쌍둥이 바위 아치",
+          "진주 구멍 산호 단구",
+          "가지 뻗은 부채산호",
+          "뇌산호와 말미잘",
+          "리본 해초와 열대어 떼",
+          "부유하는 심해 해파리",
+          "사슴뿔 산호와 조개 밭",
+          "흔들리는 해초 부채",
+          "불가사리와 앵무조개",
+          "산호 기포 기둥",
+          "심해 암초와 작은 물고기",
+          "심해를 유영하는 어미 고래",
+          "어미 곁의 아기 고래",
+          "날개 펼친 만타 가오리",
+          "푸른 바다거북",
+          "물결 뛰는 돌고래 한 쌍",
+          "조개 물결 창",
+          "해류 곡선 바람길 창",
+          "잠수정 원형 현창",
+          "앵무조개와 산호 창",
+          "잠수정 타원 아치 창",
+          "엇갈린 해류 능선 페이지",
+          "팔각 심해 수정 문 페이지",
+          "파도 스캘럽 테두리 페이지",
+          "고래 꼬리 인장 액자 표지"
+        ]
+      };
+
+      // =======================================================================
+      // 2. COLOR PALETTES (32 STEPS — ATMOSPHERIC PERSPECTIVE)
+      // =======================================================================
+      function lerpColor(hexA, hexB, t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        const rA = (hexA >> 16) & 255;
+        const gA = (hexA >> 8) & 255;
+        const bA = hexA & 255;
+        const rB = (hexB >> 16) & 255;
+        const gB = (hexB >> 8) & 255;
+        const bB = hexB & 255;
+        const r = Math.round(rA + (rB - rA) * clamped);
+        const g = Math.round(gA + (gB - gA) * clamped);
+        const b = Math.round(bA + (bB - bA) * clamped);
+        return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+      }
+
+      function sampleStops(stops, t) {
+        const clamped = Math.max(0, Math.min(1, t));
+        for (let i = 0; i < stops.length - 1; i++) {
+          const [p0, c0] = stops[i];
+          const [p1, c1] = stops[i + 1];
+          if (clamped >= p0 && clamped <= p1) {
+            return lerpColor(c0, c1, (clamped - p0) / Math.max(0.0001, p1 - p0));
+          }
+        }
+        return "#" + stops[stops.length - 1][1].toString(16).padStart(6, "0");
+      }
+
+      function getLayerColors(theme, styleId, idx) {
+        const t = idx / (NUM_PAGES - 1);
+
+        if (styleId === "white") {
+          const top = lerpColor(0xfcfaf4, 0xede7dc, t * 0.72);
+          const bot = lerpColor(0xf3eee4, 0xe2dacd, t * 0.78);
+          return { top, bot, accent: "#b8aa96" };
+        }
+
+        if (theme === "forest") {
+          if (styleId === "pastel") {
+            const topStops = [
+              [0.00, 0xfff8e4],
+              [0.25, 0xdfefe6],
+              [0.54, 0x9ac6b8],
+              [0.64, 0xfff0d4],
+              [0.75, 0x89aba9],
+              [1.00, 0x527579]
+            ];
+            const botStops = [
+              [0.00, 0xeaf2de],
+              [0.25, 0xbcdbcc],
+              [0.54, 0x76a89a],
+              [0.64, 0xe9cfa4],
+              [0.75, 0x6c8e90],
+              [1.00, 0x3f5e64]
+            ];
+            if (idx >= 18 && idx <= 22) {
+              const heroT = (idx - 18) / 4;
+              return {
+                top: lerpColor(0xfff5e0, 0xf2d9b8, heroT),
+                bot: lerpColor(0xf4dec1, 0xd9b38c, heroT),
+                accent: "#9f7e58"
+              };
+            }
+            return { top: sampleStops(topStops, t), bot: sampleStops(botStops, t), accent: "#c7d4ca" };
+          }
+
+          // rich forest
+          if (idx === 0) return { top: "#fef7d8", bot: "#cce8d4", accent: "#e8ca74" };
+          if (idx === 18) return { top: "#fff2ce", bot: "#e5c686", accent: "#f8e2a3" };
+          if (idx === 19) return { top: "#fae7c3", bot: "#d8ad78", accent: "#f2cf96" };
+          if (idx === 20) return { top: "#f5dec0", bot: "#cf9d6b", accent: "#edc797" };
+          if (idx === 21) return { top: "#d7e89b", bot: "#7ca869", accent: "#e8be53" };
+          if (idx === 22) return { top: "#f3c79e", bot: "#c87d4b", accent: "#f6d7b8" };
+
+          const topStops = [
+            [0.03, 0xbde2d2],
+            [0.22, 0x74b5a0],
+            [0.42, 0x3d8270],
+            [0.55, 0x245d50],
+            [0.74, 0x1e5652],
+            [0.88, 0x164148],
+            [1.00, 0x102b33]
+          ];
+          const botStops = [
+            [0.03, 0x92cbb8],
+            [0.22, 0x4d927e],
+            [0.42, 0x286355],
+            [0.55, 0x18433c],
+            [0.74, 0x133e40],
+            [0.88, 0x0e2d34],
+            [1.00, 0x091d24]
+          ];
+          return {
+            top: sampleStops(topStops, t),
+            bot: sampleStops(botStops, t),
+            accent: idx >= 23 ? "#c9ab6f" : "#9bd1be"
+          };
+        }
+
+        // ocean theme
+        if (styleId === "pastel") {
+          if (idx >= 18 && idx <= 22) {
+            const heroT = (idx - 18) / 4;
+            return {
+              top: lerpColor(0xf2fbff, 0xffe4d9, heroT * 0.65),
+              bot: lerpColor(0xccebf6, 0xf1c2b8, heroT * 0.55),
+              accent: "#7ea8be"
+            };
+          }
+          const topStops = [
+            [0.00, 0xebfcff],
+            [0.25, 0xb8ecf4],
+            [0.54, 0x7bbad0],
+            [0.75, 0x6c9fbe],
+            [1.00, 0x4b7496]
+          ];
+          const botStops = [
+            [0.00, 0xc9f2f9],
+            [0.25, 0x8fd2e4],
+            [0.54, 0x579ab8],
+            [0.75, 0x4d7fa0],
+            [1.00, 0x35587a]
+          ];
+          return { top: sampleStops(topStops, t), bot: sampleStops(botStops, t), accent: "#bdd9e6" };
+        }
+
+        // rich ocean
+        if (idx === 0) return { top: "#eafcff", bot: "#96e7f2", accent: "#c7f5ff" };
+        if (idx === 18) return { top: "#dff8ff", bot: "#82cfe6", accent: "#e8fbff" };
+        if (idx === 19) return { top: "#d0f3fb", bot: "#6cbcd8", accent: "#dff6fc" };
+        if (idx === 20) return { top: "#cdeef4", bot: "#5f9fc2", accent: "#e4f6f9" };
+        if (idx === 21) return { top: "#d8f2d8", bot: "#58a895", accent: "#dcf7de" };
+        if (idx === 22) return { top: "#ffe8dc", bot: "#e09a89", accent: "#fff0e8" };
+
+        const topStops = [
+          [0.03, 0x7bd8e6],
+          [0.22, 0x38a3bc],
+          [0.42, 0x1f7396],
+          [0.55, 0x145075],
+          [0.74, 0x114970],
+          [0.88, 0x0c3455],
+          [1.00, 0x082038]
+        ];
+        const botStops = [
+          [0.03, 0x4ab9ce],
+          [0.22, 0x207f9e],
+          [0.42, 0x125477],
+          [0.55, 0x0b3959],
+          [0.74, 0x0a3252],
+          [0.88, 0x07213b],
+          [1.00, 0x041426]
+        ];
+        return {
+          top: sampleStops(topStops, t),
+          bot: sampleStops(botStops, t),
+          accent: idx >= 23 ? "#9ed9e8" : "#7fd2e2"
+        };
+      }
+
+      // =======================================================================
+      // 3. APP STATE
+      // =======================================================================
+      const state = {
+        theme: "forest",
+        colorStyleIndex: 0,
+        targetPage: 0,
+        currentPreset: "iso",
+        layerSpacing: 0.022,
+        rightSpacing: 0.0040,
+        lightAngle: 38,
+        moodIndex: 0,
+        soundEnabled: true,
+        autoPlayTimer: null,
+        // Camera orbit state
+        camTheta: 0.10,
+        camPhi: 0.42,
+        camRadius: 7.4,
+        targetCamTheta: 0.10,
+        targetCamPhi: 0.42,
+        targetCamRadius: 7.4,
+        lookAt: null,
+        targetLookAt: null,
+        // Pointer interaction
+        isDragging: false,
+        dragDist: 0,
+        lastX: 0,
+        lastY: 0,
+        pinchDist: 0
+      };
+
+      // =======================================================================
+      // 4. SHARED HELPERS & TOAST
+      // =======================================================================
+      let toastTimer = null;
+      function showToast(msg, durationMs) {
+        const el = document.getElementById("toast-box");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        if (durationMs !== 0) {
+          toastTimer = setTimeout(() => el.classList.remove("show"), durationMs || 3200);
+        }
+      }
+
+      // 공용 오프스크린 캔버스 (GC 최소화)
+      const alphaCanvas = document.createElement("canvas");
+      alphaCanvas.width = TEX_W;
+      alphaCanvas.height = TEX_H;
+      const alphaCtx = alphaCanvas.getContext("2d");
+
+      const workCanvas = document.createElement("canvas");
+      workCanvas.width = TEX_W;
+      workCanvas.height = TEX_H;
+      const workCtx = workCanvas.getContext("2d");
+
+      // 세로 골 코튼 페이퍼 텍스처
+      const paperGrainCanvas = document.createElement("canvas");
+      paperGrainCanvas.width = TEX_W;
+      paperGrainCanvas.height = TEX_H;
+      (function generatePaperGrain() {
+        const ctx = paperGrainCanvas.getContext("2d");
+        ctx.fillStyle = "#808080";
+        ctx.fillRect(0, 0, TEX_W, TEX_H);
+
+        // 미세 세로 골(laid paper ribs)
+        for (let x = 0; x < TEX_W; x += 4) {
+          ctx.fillStyle = x % 8 === 0 ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.12)";
+          ctx.fillRect(x, 0, 2, TEX_H);
+        }
+        // 미세 코튼 섬유 노이즈
+        let seed = 1337;
+        const rand = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+        for (let i = 0; i < 4200; i++) {
+          const x = rand() * TEX_W;
+          const y = rand() * TEX_H;
+          const w = 1 + rand() * 3;
+          ctx.fillStyle = rand() > 0.5 ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.07)";
+          ctx.fillRect(x, y, w, 1);
+        }
+      })();
+
+      // 기본 도형 헬퍼
+      function drawDiamond(ctx, cx, cy, rx, ry) {
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - ry);
+        ctx.lineTo(cx + rx, cy);
+        ctx.lineTo(cx, cy + ry);
+        ctx.lineTo(cx - rx, cy);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawFourPointStar(ctx, cx, cy, r) {
+        const inner = r * 0.28;
+        ctx.beginPath();
+        for (let i = 0; i < 8; i++) {
+          const a = (i * Math.PI) / 4 - Math.PI / 2;
+          const rad = i % 2 === 0 ? r : inner;
+          const px = cx + Math.cos(a) * rad;
+          const py = cy + Math.sin(a) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function drawCircle(ctx, cx, cy, r) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawRoundRectPath(ctx, x, y, w, h, r) {
+        const rad = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
+      }
+
+      function fillRoundedRectHole(ctx, x, y, w, h, r) {
+        drawRoundRectPath(ctx, x, y, w, h, r);
+        ctx.fill();
+      }
+
+      // 얇은 책 외곽 테두리를 항상 보호 (모든 장이 실제 책 페이지 형태로 쌓임)
+      function addOuterPageRim(ctx, rimW) {
+        ctx.save();
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, TEX_W, rimW);
+        ctx.fillRect(0, TEX_H - rimW, TEX_W, rimW);
+        ctx.fillRect(0, 0, rimW, TEX_H);
+        ctx.fillRect(TEX_W - rimW, 0, rimW, TEX_H);
+        ctx.restore();
+      }
+
+      function drawPineTree(ctx, bx, by, w, h, tiers) {
+        for (let i = 0; i < tiers; i++) {
+          const frac = i / Math.max(1, tiers - 1);
+          const tw = w * (1 - frac * 0.62);
+          const th = h * 0.42;
+          const ty = by - frac * h * 0.68;
+          ctx.beginPath();
+          ctx.moveTo(bx, ty - th);
+          ctx.lineTo(bx + tw * 0.5, ty);
+          ctx.lineTo(bx - tw * 0.5, ty);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.fillRect(bx - w * 0.08, by - h * 0.06, w * 0.16, h * 0.20);
+      }
+
+      function drawBird(ctx, cx, cy, s) {
+        ctx.save();
+        ctx.lineWidth = Math.max(2, s * 0.28);
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(cx - s, cy + s * 0.25);
+        ctx.quadraticCurveTo(cx - s * 0.45, cy - s * 0.5, cx, cy);
+        ctx.quadraticCurveTo(cx + s * 0.45, cy - s * 0.5, cx + s, cy + s * 0.25);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawFish(ctx, cx, cy, s, dir) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(dir || 1, 1);
+        ctx.beginPath();
+        ctx.moveTo(s, 0);
+        ctx.quadraticCurveTo(s * 0.2, -s * 0.65, -s * 0.65, -s * 0.12);
+        ctx.lineTo(-s * 1.15, -s * 0.48);
+        ctx.lineTo(-s * 0.95, 0);
+        ctx.lineTo(-s * 1.15, s * 0.48);
+        ctx.lineTo(-s * 0.65, s * 0.12);
+        ctx.quadraticCurveTo(s * 0.2, s * 0.65, s, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // =======================================================================
+      // 5. HERO SILHOUETTES (FOREST & OCEAN)
+      // =======================================================================
+      function drawDeerSilhouette(ctx, cx, cy, s, dir, withAntlers) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(dir || 1, 1);
+
+        // 몸통
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s * 0.52, s * 0.26, -0.05, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 목 & 머리
+        ctx.beginPath();
+        ctx.moveTo(s * 0.22, -s * 0.10);
+        ctx.quadraticCurveTo(s * 0.44, -s * 0.34, s * 0.46, -s * 0.64);
+        ctx.lineTo(s * 0.66, -s * 0.68);
+        ctx.quadraticCurveTo(s * 0.78, -s * 0.66, s * 0.76, -s * 0.54);
+        ctx.lineTo(s * 0.54, -s * 0.44);
+        ctx.quadraticCurveTo(s * 0.46, -s * 0.20, s * 0.40, s * 0.08);
+        ctx.closePath();
+        ctx.fill();
+
+        // 귀
+        ctx.beginPath();
+        ctx.ellipse(s * 0.44, -s * 0.72, s * 0.07, s * 0.14, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 꼬리
+        ctx.beginPath();
+        ctx.ellipse(-s * 0.52, -s * 0.08, s * 0.08, s * 0.14, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 네 다리 (자연스럽게 아래 지면까지 연결)
+        const legs = [
+          [-s * 0.36, s * 0.14, -s * 0.42, s * 0.88, s * 0.08],
+          [-s * 0.18, s * 0.14, -s * 0.10, s * 0.88, s * 0.07],
+          [s * 0.20, s * 0.14, s * 0.16, s * 0.88, s * 0.07],
+          [s * 0.36, s * 0.14, s * 0.44, s * 0.88, s * 0.08]
+        ];
+        ctx.lineCap = "round";
+        ctx.strokeStyle = ctx.fillStyle;
+        legs.forEach(([x1, y1, x2, y2, w]) => {
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.quadraticCurveTo((x1 + x2) * 0.5, (y1 + y2) * 0.5, x2, y2);
+          ctx.stroke();
+        });
+
+        // 우아한 뿔 (큰 수사슴)
+        if (withAntlers) {
+          ctx.lineCap = "round";
+          ctx.lineWidth = s * 0.05;
+          ctx.beginPath();
+          ctx.moveTo(s * 0.46, -s * 0.70);
+          ctx.quadraticCurveTo(s * 0.30, -s * 0.96, s * 0.10, -s * 1.12);
+          ctx.moveTo(s * 0.36, -s * 0.85);
+          ctx.lineTo(s * 0.34, -s * 1.14);
+          ctx.moveTo(s * 0.24, -s * 0.98);
+          ctx.lineTo(s * 0.10, -s * 1.24);
+          ctx.moveTo(s * 0.52, -s * 0.69);
+          ctx.quadraticCurveTo(s * 0.62, -s * 0.94, s * 0.78, -s * 1.10);
+          ctx.moveTo(s * 0.60, -s * 0.85);
+          ctx.lineTo(s * 0.56, -s * 1.15);
+          ctx.moveTo(s * 0.70, -s * 0.98);
+          ctx.lineTo(s * 0.82, -s * 1.20);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawOwlOnBranch(ctx, bx, by, s) {
+        // 오른쪽 테두리에서 뻗어 나오는 나뭇가지
+        ctx.save();
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = s * 0.22;
+        ctx.beginPath();
+        ctx.moveTo(TEX_W - 14, by + s * 0.36);
+        ctx.quadraticCurveTo(bx + s * 0.75, by + s * 0.56, bx - s * 0.85, by + s * 0.46);
+        ctx.stroke();
+
+        // 잔가지 & 잎
+        ctx.lineWidth = s * 0.08;
+        ctx.beginPath();
+        ctx.moveTo(bx + s * 0.60, by + s * 0.48);
+        ctx.lineTo(bx + s * 0.90, by + s * 0.16);
+        ctx.moveTo(bx - s * 0.55, by + s * 0.48);
+        ctx.lineTo(bx - s * 0.80, by + s * 0.74);
+        ctx.stroke();
+
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.ellipse(bx - s * 0.85, by + s * 0.42, s * 0.18, s * 0.08, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(bx + s * 0.92, by + s * 0.12, s * 0.18, s * 0.08, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 부엉이 몸통
+        ctx.beginPath();
+        ctx.ellipse(bx, by + s * 0.05, s * 0.48, s * 0.56, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // 머리
+        drawCircle(ctx, bx, by - s * 0.38, s * 0.40);
+        // 귀 깃
+        ctx.beginPath();
+        ctx.moveTo(bx - s * 0.34, by - s * 0.56);
+        ctx.lineTo(bx - s * 0.42, by - s * 0.90);
+        ctx.lineTo(bx - s * 0.10, by - s * 0.70);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(bx + s * 0.34, by - s * 0.56);
+        ctx.lineTo(bx + s * 0.42, by - s * 0.90);
+        ctx.lineTo(bx + s * 0.10, by - s * 0.70);
+        ctx.closePath();
+        ctx.fill();
+        // 꼬리
+        ctx.beginPath();
+        ctx.moveTo(bx - s * 0.18, by + s * 0.46);
+        ctx.lineTo(bx - s * 0.06, by + s * 0.82);
+        ctx.lineTo(bx + s * 0.08, by + s * 0.82);
+        ctx.lineTo(bx + s * 0.18, by + s * 0.46);
+        ctx.closePath();
+        ctx.fill();
+        // 깃털 날개 굴곡
+        ctx.beginPath();
+        ctx.ellipse(bx - s * 0.40, by + s * 0.10, s * 0.18, s * 0.40, 0.22, 0, Math.PI * 2);
+        ctx.ellipse(bx + s * 0.40, by + s * 0.10, s * 0.18, s * 0.40, -0.22, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 배 깃털 무늬 오려내기 (입체감)
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.lineWidth = s * 0.05;
+        ctx.strokeStyle = "#000";
+        for (let r = 0; r < 2; r++) {
+          for (let c = -1; c <= 1; c++) {
+            ctx.beginPath();
+            ctx.arc(bx + c * s * 0.18, by + s * (0.04 + r * 0.18), s * 0.075, 0.1 * Math.PI, 0.9 * Math.PI);
+            ctx.stroke();
+          }
+        }
+        // 눈 구멍 (뒷장 밝은 숲이 반짝이게 투과)
+        drawCircle(ctx, bx - s * 0.16, by - s * 0.36, s * 0.11);
+        drawCircle(ctx, bx + s * 0.16, by - s * 0.36, s * 0.11);
+        ctx.restore();
+      }
+
+      function drawFoxSilhouette(ctx, cx, cy, s) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.fillStyle = "#000";
+
+        // 둥근 바위 받침 (왼쪽 테두리 연결)
+        ctx.beginPath();
+        ctx.moveTo(-cx + 12, TEX_H - cy - 12);
+        ctx.lineTo(-cx + 12, s * 0.48);
+        ctx.quadraticCurveTo(0, s * 0.34, s * 0.85, s * 0.62);
+        ctx.lineTo(s * 0.96, TEX_H - cy - 12);
+        ctx.closePath();
+        ctx.fill();
+
+        // 풍성한 꼬리
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.16, s * 0.34);
+        ctx.quadraticCurveTo(-s * 0.92, s * 0.22, -s * 0.72, -s * 0.20);
+        ctx.quadraticCurveTo(-s * 0.42, -s * 0.16, -s * 0.36, s * 0.16);
+        ctx.quadraticCurveTo(-s * 0.20, s * 0.22, -s * 0.10, s * 0.34);
+        ctx.closePath();
+        ctx.fill();
+
+        // 앉은 몸통
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.28, s * 0.44);
+        ctx.quadraticCurveTo(-s * 0.24, -s * 0.12, 0, -s * 0.34);
+        ctx.quadraticCurveTo(s * 0.28, -s * 0.10, s * 0.24, s * 0.46);
+        ctx.closePath();
+        ctx.fill();
+
+        // 머리 & 뾰족한 주둥이
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.18, -s * 0.30);
+        ctx.lineTo(-s * 0.22, -s * 0.66);
+        ctx.lineTo(-s * 0.04, -s * 0.48);
+        ctx.lineTo(s * 0.14, -s * 0.68);
+        ctx.lineTo(s * 0.20, -s * 0.40);
+        ctx.lineTo(s * 0.44, -s * 0.32);
+        ctx.lineTo(s * 0.16, -s * 0.18);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawWhaleSilhouette(ctx, cx, cy, s, dir) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(dir || 1, 1);
+
+        // 혹등고래 유선형 몸통
+        ctx.beginPath();
+        ctx.moveTo(s * 0.92, s * 0.06);
+        ctx.bezierCurveTo(s * 0.68, -s * 0.36, -s * 0.06, -s * 0.38, -s * 0.56, -s * 0.06);
+        ctx.bezierCurveTo(-s * 0.78, -s * 0.02, -s * 0.94, -s * 0.26, -s * 1.12, -s * 0.38);
+        ctx.quadraticCurveTo(-s * 1.00, -s * 0.04, -s * 1.02, s * 0.04);
+        ctx.quadraticCurveTo(-s * 1.04, s * 0.22, -s * 0.92, s * 0.36);
+        ctx.quadraticCurveTo(-s * 0.76, s * 0.12, -s * 0.56, s * 0.10);
+        ctx.bezierCurveTo(-s * 0.04, s * 0.38, s * 0.62, s * 0.38, s * 0.92, s * 0.06);
+        ctx.closePath();
+        ctx.fill();
+
+        // 긴 가슴지느러미
+        ctx.beginPath();
+        ctx.moveTo(s * 0.24, s * 0.18);
+        ctx.bezierCurveTo(s * 0.06, s * 0.42, -s * 0.16, s * 0.66, -s * 0.38, s * 0.60);
+        ctx.bezierCurveTo(-s * 0.24, s * 0.44, -s * 0.04, s * 0.28, s * 0.06, s * 0.16);
+        ctx.closePath();
+        ctx.fill();
+
+        // 등지느러미
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.24, -s * 0.16);
+        ctx.quadraticCurveTo(-s * 0.34, -s * 0.30, -s * 0.42, -s * 0.14);
+        ctx.closePath();
+        ctx.fill();
+
+        // 눈 & 배 주름 오려내기
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        drawCircle(ctx, s * 0.60, s * 0.04, s * 0.036);
+        ctx.strokeStyle = "#000";
+        ctx.lineWidth = Math.max(1.6, s * 0.02);
+        for (let i = 0; i < 3; i++) {
+          ctx.beginPath();
+          ctx.moveTo(s * (0.28 + i * 0.06), s * (0.24 - i * 0.04));
+          ctx.quadraticCurveTo(s * 0.56, s * (0.22 - i * 0.04), s * 0.80, s * (0.11 - i * 0.02));
+          ctx.stroke();
+        }
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawMantaRay(ctx, cx, cy, s) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-0.24);
+        ctx.beginPath();
+        ctx.moveTo(s * 0.80, 0);
+        ctx.bezierCurveTo(s * 0.38, -s * 0.18, s * 0.10, -s * 0.88, -s * 0.42, -s * 0.72);
+        ctx.bezierCurveTo(-s * 0.26, -s * 0.24, -s * 0.34, -s * 0.10, -s * 0.52, -s * 0.05);
+        ctx.lineTo(-s * 1.18, 0);
+        ctx.lineTo(-s * 0.52, s * 0.05);
+        ctx.bezierCurveTo(-s * 0.34, s * 0.10, -s * 0.26, s * 0.24, -s * 0.42, s * 0.72);
+        ctx.bezierCurveTo(s * 0.10, s * 0.88, s * 0.38, s * 0.18, s * 0.80, 0);
+        ctx.closePath();
+        ctx.fill();
+        // 머리 뿔 지느러미
+        ctx.beginPath();
+        ctx.moveTo(s * 0.66, -s * 0.12);
+        ctx.lineTo(s * 0.98, -s * 0.22);
+        ctx.lineTo(s * 0.76, -s * 0.04);
+        ctx.closePath();
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(s * 0.66, s * 0.12);
+        ctx.lineTo(s * 0.98, s * 0.22);
+        ctx.lineTo(s * 0.76, s * 0.04);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawSeaTurtle(ctx, cx, cy, s) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(0.18);
+        // 등껍질
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s * 0.52, s * 0.38, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // 머리
+        ctx.beginPath();
+        ctx.ellipse(s * 0.66, -s * 0.02, s * 0.22, s * 0.15, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // 앞지느러미
+        ctx.beginPath();
+        ctx.ellipse(s * 0.18, -s * 0.52, s * 0.16, s * 0.38, 0.55, 0, Math.PI * 2);
+        ctx.ellipse(s * 0.18, s * 0.52, s * 0.16, s * 0.38, -0.55, 0, Math.PI * 2);
+        ctx.fill();
+        // 뒷지느러미
+        ctx.beginPath();
+        ctx.ellipse(-s * 0.44, -s * 0.30, s * 0.12, s * 0.20, -0.65, 0, Math.PI * 2);
+        ctx.ellipse(-s * 0.44, s * 0.30, s * 0.12, s * 0.20, 0.65, 0, Math.PI * 2);
+        ctx.fill();
+        // 등껍질 육각 무늬 절개
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.lineWidth = Math.max(2, s * 0.05);
+        ctx.strokeStyle = "#000";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s * 0.24, s * 0.16, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        drawCircle(ctx, s * 0.72, -s * 0.06, s * 0.036);
+        ctx.restore();
+        ctx.restore();
+      }
+
+      function drawDolphin(ctx, cx, cy, s, dir) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(dir || 1, 1);
+        ctx.beginPath();
+        ctx.moveTo(s * 0.78, -s * 0.02);
+        ctx.quadraticCurveTo(s * 0.46, -s * 0.48, -s * 0.18, -s * 0.22);
+        ctx.quadraticCurveTo(-s * 0.58, -s * 0.02, -s * 0.80, s * 0.28);
+        ctx.lineTo(-s * 1.00, s * 0.14);
+        ctx.lineTo(-s * 0.86, s * 0.36);
+        ctx.lineTo(-s * 0.94, s * 0.56);
+        ctx.quadraticCurveTo(-s * 0.72, s * 0.42, -s * 0.64, s * 0.26);
+        ctx.quadraticCurveTo(-s * 0.36, -s * 0.02, s * 0.24, -s * 0.10);
+        ctx.quadraticCurveTo(s * 0.54, s * 0.08, s * 0.78, -s * 0.02);
+        ctx.closePath();
+        ctx.fill();
+        // 등지느러미
+        ctx.beginPath();
+        ctx.moveTo(s * 0.04, -s * 0.26);
+        ctx.quadraticCurveTo(-s * 0.10, -s * 0.58, -s * 0.22, -s * 0.20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // =======================================================================
+      // 6. EXPANDING & SCULPTED FRAMES (LAYERS 23..31)
+      //    Strict outward stepping so NO frame blocks hero/earlier apertures!
+      // =======================================================================
+      const FRAME_MARGINS = [
+        { mx: 88, myT: 74, myB: 98 },  // 23 확장1
+        { mx: 80, myT: 67, myB: 89 },  // 24 확장2
+        { mx: 72, myT: 60, myB: 80 },  // 25 확장3
+        { mx: 64, myT: 53, myB: 71 },  // 26 확장4
+        { mx: 56, myT: 46, myB: 62 },  // 27 조형1
+        { mx: 49, myT: 40, myB: 54 },  // 28 조형2
+        { mx: 42, myT: 34, myB: 46 },  // 29 조형3
+        { mx: 35, myT: 28, myB: 38 },  // 30 조형4
+        { mx: 28, myT: 22, myB: 30 }   // 31 시그니처 표지
+      ];
+
+      function carveFrameLayer(ctx, theme, layerIdx) {
+        const idx = layerIdx - 23;
+        const m = FRAME_MARGINS[idx];
+        const x = m.mx;
+        const y = m.myT;
+        const w = TEX_W - m.mx * 2;
+        const h = TEX_H - m.myT - m.myB;
+        const cx = TEX_W / 2;
+        const cy = y + h / 2;
+
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "#000";
+
+        if (idx === 0) {
+          // 24장: 스캘럽 잎맥 / 조개 물결 창
+          fillRoundedRectHole(ctx, x, y, w, h, 86);
+          const waves = 9;
+          for (let i = 0; i < waves; i++) {
+            const wy = y + 66 + (h - 132) * (i / (waves - 1));
+            drawCircle(ctx, x, wy, 13);
+            drawCircle(ctx, x + w, wy, 13);
+          }
+          for (let i = 0; i < 6; i++) {
+            const wx = x + 48 + (w - 96) * (i / 5);
+            drawCircle(ctx, wx, y, 11);
+            drawCircle(ctx, wx, y + h, 11);
+          }
+        } else if (idx === 1) {
+          // 25장: 회오리 바람길 / 해류 곡선 창
+          fillRoundedRectHole(ctx, x, y, w, h, 98);
+          ctx.lineWidth = 6;
+          ctx.lineCap = "round";
+          ctx.strokeStyle = "#000";
+          ctx.beginPath();
+          ctx.moveTo(28, y + h * 0.25);
+          ctx.quadraticCurveTo(x - 18, y + h * 0.16, x - 6, y + 48);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(TEX_W - 28, y + h * 0.72);
+          ctx.quadraticCurveTo(x + w + 18, y + h * 0.80, x + w + 6, y + h - 48);
+          ctx.stroke();
+          if (theme === "forest") {
+            drawCircle(ctx, x - 24, y + 26, 7);
+            drawCircle(ctx, x + w + 24, y + h - 26, 7);
+          } else {
+            drawCircle(ctx, x - 24, y + h * 0.56, 7);
+            drawCircle(ctx, x + w + 24, y + h * 0.34, 7);
+          }
+        } else if (idx === 2) {
+          // 26장: 마름모 별빛 격자 / 잠수정 원형 현창
+          if (theme === "forest") {
+            fillRoundedRectHole(ctx, x, y, w, h, 64);
+            const pts = [
+              [36, 36], [TEX_W - 36, 36],
+              [36, TEX_H - 42], [TEX_W - 36, TEX_H - 42],
+              [cx, 26], [cx, TEX_H - 30]
+            ];
+            pts.forEach(([px, py]) => drawFourPointStar(ctx, px, py, 12));
+          } else {
+            // 둥근 아치 포털 + 모서리 볼트 현창 구멍
+            fillRoundedRectHole(ctx, x, y, w, h, 148);
+            for (let i = 0; i < 6; i++) {
+              const py = y + 90 + (h - 180) * (i / 5);
+              drawCircle(ctx, x - 26, py, 8);
+              drawCircle(ctx, x + w + 26, py, 8);
+            }
+          }
+        } else if (idx === 3) {
+          // 27장: 초승달과 덩굴 / 앵무조개와 산호 창
+          fillRoundedRectHole(ctx, x, y, w, h, 76);
+          [
+            [x - 16, y + h * 0.24],
+            [x + w + 16, y + h * 0.24],
+            [x - 16, y + h * 0.76],
+            [x + w + 16, y + h * 0.76]
+          ].forEach(([px, py]) => drawDiamond(ctx, px, py, 10, 14));
+          // 상단 초승달 / 기포 포인트
+          drawCircle(ctx, cx, y - 22, 13);
+        } else if (idx === 4) {
+          // 28장: 둥근 아치의 숲속 창 / 잠수정 타원 아치 창
+          ctx.beginPath();
+          ctx.moveTo(x, y + h);
+          ctx.lineTo(x, y + w * 0.44);
+          ctx.quadraticCurveTo(x, y, cx, y);
+          ctx.quadraticCurveTo(x + w, y, x + w, y + w * 0.44);
+          ctx.lineTo(x + w, y + h);
+          ctx.closePath();
+          ctx.fill();
+          // 하단 좌우 절제된 투각 슬릿
+          fillRoundedRectHole(ctx, 22, TEX_H - 36, 92, 10, 5);
+          fillRoundedRectHole(ctx, TEX_W - 114, TEX_H - 36, 92, 10, 5);
+        } else if (idx === 5) {
+          // 29장: 엇갈린 대각 언덕 / 해류 능선 페이지
+          ctx.beginPath();
+          ctx.moveTo(x + 28, y);
+          ctx.lineTo(x + w, y);
+          ctx.lineTo(x + w, y + h - 34);
+          ctx.quadraticCurveTo(x + w * 0.75, y + h + 6, x + w * 0.45, y + h);
+          ctx.lineTo(x, y + h);
+          ctx.lineTo(x, y + 36);
+          ctx.quadraticCurveTo(x + 4, y, x + 28, y);
+          ctx.closePath();
+          ctx.fill();
+          // 대각 모서리 슬릿
+          drawRoundRectPath(ctx, x - 20, y + 18, 8, 90, 4);
+          ctx.fill();
+          drawRoundRectPath(ctx, x + w + 12, y + h - 108, 8, 90, 4);
+          ctx.fill();
+        } else if (idx === 6) {
+          // 30장: 팔각 극장 포털 / 팔각 심해 수정 문 페이지
+          const cut = 54;
+          ctx.beginPath();
+          ctx.moveTo(x + cut, y);
+          ctx.lineTo(x + w - cut, y);
+          ctx.lineTo(x + w, y + cut);
+          ctx.lineTo(x + w, y + h - cut);
+          ctx.lineTo(x + w - cut, y + h);
+          ctx.lineTo(x + cut, y + h);
+          ctx.lineTo(x, y + h - cut);
+          ctx.lineTo(x, y + cut);
+          ctx.closePath();
+          ctx.fill();
+          // 네 모서리 다이아몬드 포인트
+          drawDiamond(ctx, 26, 26, 9, 9);
+          drawDiamond(ctx, TEX_W - 26, 26, 9, 9);
+          drawDiamond(ctx, 26, TEX_H - 28, 9, 9);
+          drawDiamond(ctx, TEX_W - 26, TEX_H - 28, 9, 9);
+        } else if (idx === 7) {
+          // 31장: 물결 잎새 테두리 / 파도 스캘럽 테두리 페이지
+          fillRoundedRectHole(ctx, x, y, w, h, 34);
+          const count = 11;
+          for (let i = 0; i < count; i++) {
+            const py = y + 32 + (h - 64) * (i / (count - 1));
+            drawCircle(ctx, x, py, 9);
+            drawCircle(ctx, x + w, py, 9);
+          }
+          for (let i = 0; i < 8; i++) {
+            const px = x + 30 + (w - 60) * (i / 7);
+            drawCircle(ctx, px, y, 8);
+            drawCircle(ctx, px, y + h, 8);
+          }
+        } else {
+          // 32장: 시그니처 인장 액자 표지 (두툼하고 단정한 최종 북 프레임)
+          fillRoundedRectHole(ctx, x, y, w, h, 24);
+          // 안쪽 모서리 클래식 노치
+          [
+            [x, y], [x + w, y],
+            [x, y + h], [x + w, y + h]
+          ].forEach(([cxp, cyp]) => drawCircle(ctx, cxp, cyp, 18));
+        }
+
+        ctx.restore();
+        addOuterPageRim(ctx, 16);
+      }
+
+      // =======================================================================
+      // 7. 32-LAYER ALPHA MASK GENERATOR
+      // =======================================================================
+      function drawThemeLayerMask(ctx, theme, i) {
+        ctx.clearRect(0, 0, TEX_W, TEX_H);
+        ctx.fillStyle = "#000";
+        ctx.fillRect(0, 0, TEX_W, TEX_H);
+
+        // Layer 0 (01장): 완전한 배경지 (하늘 / 햇살)
+        if (i === 0) return;
+
+        // Layers 23..31: 확장 4장 + 조형 5장
+        if (i >= 23) {
+          carveFrameLayer(ctx, theme, i);
+          return;
+        }
+
+        // Layers 1..22: 풍경 17장 + 주인공 5장
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "#000";
+        ctx.strokeStyle = "#000";
+
+        if (theme === "forest") {
+          switch (i) {
+            case 1: {
+              // 쌍봉 알프스 능선
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 330);
+              ctx.lineTo(410, 232);
+              ctx.lineTo(340, 290);
+              ctx.lineTo(256, 200);
+              ctx.lineTo(176, 292);
+              ctx.lineTo(106, 224);
+              ctx.lineTo(0, 326);
+              ctx.closePath(); ctx.fill();
+              break;
+            }
+            case 2: {
+              // 먼 소나무 숲 능선
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 358);
+              for (let x = TEX_W; x >= 0; x -= 22) {
+                const py = 330 + Math.sin(x * 0.018) * 18 - (x % 44 === 0 ? 22 : 4);
+                ctx.lineTo(x, py);
+              }
+              ctx.closePath(); ctx.fill();
+              break;
+            }
+            case 3: {
+              // 안개 언덕과 바람 띠
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 376);
+              ctx.bezierCurveTo(380, 332, 270, 396, 150, 344);
+              ctx.quadraticCurveTo(60, 314, 0, 368);
+              ctx.closePath(); ctx.fill();
+              // 안개 슬릿 2개
+              fillRoundedRectHole(ctx, 64, 412, 160, 12, 6);
+              fillRoundedRectHole(ctx, 290, 428, 152, 10, 5);
+              break;
+            }
+            case 4: {
+              // 은빛 폭포의 협곡
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 394);
+              ctx.lineTo(350, 350);
+              ctx.lineTo(286, 404);
+              ctx.lineTo(226, 404);
+              ctx.lineTo(158, 344);
+              ctx.lineTo(0, 390);
+              ctx.closePath(); ctx.fill();
+              // 중앙 폭포 물줄기 오려내기
+              fillRoundedRectHole(ctx, 238, 398, 36, 134, 16);
+              break;
+            }
+            case 5: {
+              // 고요한 계단식 언덕
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 410);
+              ctx.lineTo(366, 410); ctx.lineTo(328, 384);
+              ctx.lineTo(190, 384); ctx.lineTo(150, 416);
+              ctx.lineTo(0, 416);
+              ctx.closePath(); ctx.fill();
+              break;
+            }
+            case 6: {
+              // 구름 걸린 비탈길
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 424);
+              ctx.quadraticCurveTo(340, 376, 210, 434);
+              ctx.quadraticCurveTo(96, 466, 0, 410);
+              ctx.closePath(); ctx.fill();
+              // 둥근 구름
+              ctx.globalCompositeOperation = "source-over";
+              drawCircle(ctx, 118, 224, 24);
+              drawCircle(ctx, 146, 216, 30);
+              drawCircle(ctx, 178, 226, 20);
+              ctx.fillRect(0, 222, 160, 14);
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 7: {
+              // 고목과 바위 절벽
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 456);
+              ctx.quadraticCurveTo(370, 426, 256, 458);
+              ctx.quadraticCurveTo(140, 470, 0, 420);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              // 좌측 절벽 & 마른 고목
+              ctx.beginPath();
+              ctx.moveTo(0, 470); ctx.lineTo(0, 248);
+              ctx.lineTo(86, 276); ctx.lineTo(112, 344);
+              ctx.lineTo(128, 470); ctx.closePath(); ctx.fill();
+              ctx.lineWidth = 10; ctx.lineCap = "round"; ctx.strokeStyle = "#000";
+              ctx.beginPath();
+              ctx.moveTo(56, 278); ctx.quadraticCurveTo(66, 198, 92, 160);
+              ctx.moveTo(68, 222); ctx.lineTo(114, 198);
+              ctx.stroke();
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 8: {
+              // 달빛 연못과 징검다리
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 468);
+              ctx.quadraticCurveTo(256, 496, 0, 466);
+              ctx.closePath(); ctx.fill();
+              // 연못 수면 오려내기
+              ctx.beginPath();
+              ctx.ellipse(256, 540, 174, 42, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              // 징검다리 돌
+              ctx.beginPath(); ctx.ellipse(166, 536, 22, 9, -0.1, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.ellipse(238, 546, 26, 10, 0.08, 0, Math.PI * 2); ctx.fill();
+              ctx.beginPath(); ctx.ellipse(314, 534, 24, 9, -0.06, 0, Math.PI * 2); ctx.fill();
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 9: {
+              // 편백 숲과 나는 새
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 492);
+              ctx.quadraticCurveTo(256, 506, 0, 488);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              drawPineTree(ctx, 76, 486, 84, 210, 4);
+              drawPineTree(ctx, 134, 494, 62, 146, 3);
+              drawPineTree(ctx, 434, 486, 88, 220, 4);
+              drawPineTree(ctx, 378, 496, 58, 138, 3);
+              drawBird(ctx, 200, 166, 16);
+              drawBird(ctx, 246, 148, 11);
+              drawBird(ctx, 286, 176, 13);
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 10: {
+              // 참나무와 작은 버섯
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 502);
+              ctx.quadraticCurveTo(256, 520, 0, 498);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              // 좌측 참나무 수관
+              ctx.fillRect(58, 280, 26, 232);
+              drawCircle(ctx, 64, 250, 56);
+              drawCircle(ctx, 112, 268, 42);
+              drawCircle(ctx, 26, 228, 44);
+              // 우측 작은 버섯 2개
+              ctx.fillRect(410, 488, 10, 22);
+              ctx.beginPath(); ctx.arc(415, 490, 22, Math.PI, 0); ctx.fill();
+              ctx.fillRect(448, 498, 7, 16);
+              ctx.beginPath(); ctx.arc(451, 500, 15, Math.PI, 0); ctx.fill();
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 11: {
+              // 자작나무 기둥 숲
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 518); ctx.lineTo(0, 518);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              [[38, 18], [94, 13], [418, 14], [468, 20]].forEach(([tx, tw]) => {
+                ctx.fillRect(tx, 0, tw, TEX_H);
+              });
+              // 자작나무 껍질 홈
+              ctx.globalCompositeOperation = "destination-out";
+              [[38, 90], [94, 170], [418, 130], [468, 240], [38, 340], [468, 410]].forEach(([tx, ty]) => {
+                ctx.fillRect(tx + 3, ty, 9, 4);
+              });
+              break;
+            }
+            case 12: {
+              // 수양버들과 덩굴
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 530); ctx.lineTo(0, 530);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              ctx.lineWidth = 5; ctx.strokeStyle = "#000"; ctx.lineCap = "round";
+              [42, 74, 108, 404, 438, 470].forEach((vx, idx) => {
+                const len = 160 + (idx % 3) * 60;
+                ctx.beginPath();
+                ctx.moveTo(vx, 0);
+                ctx.quadraticCurveTo(vx + (idx < 3 ? 16 : -16), len * 0.5, vx, len);
+                ctx.stroke();
+                for (let ly = 42; ly < len; ly += 32) {
+                  ctx.beginPath();
+                  ctx.ellipse(vx + (ly % 64 === 0 ? 7 : -7), ly, 6, 12, 0.35, 0, Math.PI * 2);
+                  ctx.fill();
+                }
+              });
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 13: {
+              // 꽃이 피는 초원 언덕
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 536);
+              ctx.quadraticCurveTo(360, 502, 256, 536);
+              ctx.quadraticCurveTo(130, 566, 0, 524);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              // 꽃줄기와 꽃잎
+              [[72, 488], [110, 496], [148, 508], [380, 502], [420, 492], [454, 482]].forEach(([fx, fy]) => {
+                ctx.fillRect(fx - 2, fy, 4, 62);
+                drawCircle(ctx, fx, fy, 9);
+              });
+              ctx.globalCompositeOperation = "destination-out";
+              [[72, 488], [110, 496], [148, 508], [380, 502], [420, 492], [454, 482]].forEach(([fx, fy]) => {
+                drawCircle(ctx, fx, fy, 3.5);
+              });
+              break;
+            }
+            case 14: {
+              // 펼쳐진 고사리 정원
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 548); ctx.lineTo(0, 548);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              const drawFern = (bx, by, angle, len) => {
+                ctx.save();
+                ctx.translate(bx, by);
+                ctx.rotate(angle);
+                ctx.lineWidth = 4; ctx.strokeStyle = "#000";
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(14, -len * 0.5, 0, -len); ctx.stroke();
+                for (let k = 1; k <= 6; k++) {
+                  const ly = -(len * k) / 7;
+                  const lw = (7 - k) * 4.5 + 8;
+                  ctx.beginPath(); ctx.ellipse(-lw * 0.5, ly, lw * 0.6, 5, -0.3, 0, Math.PI * 2); ctx.fill();
+                  ctx.beginPath(); ctx.ellipse(lw * 0.5, ly, lw * 0.6, 5, 0.3, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.restore();
+              };
+              drawFern(56, 560, 0.45, 165);
+              drawFern(112, 566, 0.72, 120);
+              drawFern(456, 560, -0.45, 165);
+              drawFern(402, 566, -0.72, 120);
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 15: {
+              // 이끼 통나무와 반딧불
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 558); ctx.lineTo(0, 558);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              // 좌측/우측 통나무 끝자락
+              drawRoundRectPath(ctx, -10, 514, 152, 42, 18); ctx.fill();
+              drawRoundRectPath(ctx, TEX_W - 142, 526, 152, 38, 18); ctx.fill();
+              // 반딧불 구멍
+              ctx.globalCompositeOperation = "destination-out";
+              [[72, 534, 5], [102, 528, 4], [408, 542, 5], [442, 536, 4]].forEach(([x, y, r]) => drawCircle(ctx, x, y, r));
+              break;
+            }
+            case 16: {
+              // 소나무와 돌 아치 언덕
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 552); ctx.lineTo(0, 552);
+              ctx.closePath(); ctx.fill();
+              // 중앙 하단 아치형 돌다리 구멍
+              ctx.beginPath();
+              ctx.arc(256, 594, 118, Math.PI, 0);
+              ctx.lineTo(374, 616);
+              ctx.lineTo(138, 616);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              drawPineTree(ctx, 48, 546, 76, 184, 4);
+              drawPineTree(ctx, 464, 546, 76, 184, 4);
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 17: {
+              // 숲길 조약돌과 풀잎
+              fillRoundedRectHole(ctx, 26, 26, TEX_W - 52, 530, 32);
+              ctx.globalCompositeOperation = "source-over";
+              for (let x = 26; x <= TEX_W - 26; x += 24) {
+                const bh = 18 + (x % 48 === 0 ? 22 : 10);
+                ctx.beginPath();
+                ctx.moveTo(x - 10, 560);
+                ctx.quadraticCurveTo(x - 4, 560 - bh, x + 6, 560 - bh * 1.1);
+                ctx.quadraticCurveTo(x + 2, 560 - bh * 0.4, x + 10, 560);
+                ctx.closePath(); ctx.fill();
+              }
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 18: {
+              // 주인공1: 위풍당당한 큰 수사슴 (중앙 좌측)
+              fillRoundedRectHole(ctx, 24, 24, TEX_W - 48, TEX_H - 48, 22);
+              ctx.globalCompositeOperation = "source-over";
+              drawDeerSilhouette(ctx, 206, 392, 92, 1, true);
+              // 바닥 연결 언덕 띠
+              ctx.beginPath();
+              ctx.moveTo(20, 470);
+              ctx.quadraticCurveTo(210, 456, 310, 484);
+              ctx.lineTo(24, TEX_H - 22);
+              ctx.lineTo(20, 470);
+              ctx.closePath();
+              ctx.fill();
+              break;
+            }
+            case 19: {
+              // 주인공2: 우아한 암사슴 (중앙 우측)
+              fillRoundedRectHole(ctx, 24, 24, TEX_W - 48, TEX_H - 48, 22);
+              ctx.globalCompositeOperation = "source-over";
+              drawDeerSilhouette(ctx, 318, 408, 72, -1, false);
+              ctx.beginPath();
+              ctx.moveTo(TEX_W - 20, 466);
+              ctx.quadraticCurveTo(320, 458, 252, 488);
+              ctx.lineTo(TEX_W - 20, TEX_H - 22);
+              ctx.closePath();
+              ctx.fill();
+              break;
+            }
+            case 20: {
+              // 주인공3: 어미를 따르는 아기 사슴 (중앙 하단)
+              fillRoundedRectHole(ctx, 24, 24, TEX_W - 48, TEX_H - 48, 22);
+              ctx.globalCompositeOperation = "source-over";
+              drawDeerSilhouette(ctx, 260, 444, 48, -1, false);
+              ctx.fillRect(190, 482, 140, 20);
+              ctx.beginPath();
+              ctx.moveTo(20, 502); ctx.quadraticCurveTo(256, 480, TEX_W - 20, 502);
+              ctx.lineTo(TEX_W - 20, TEX_H - 20); ctx.lineTo(20, TEX_H - 20);
+              ctx.closePath(); ctx.fill();
+              break;
+            }
+            case 21: {
+              // 주인공4: 가지 위의 숲속 부엉이 (우측 상단 — 첨부 사진 오마주)
+              fillRoundedRectHole(ctx, 24, 24, TEX_W - 48, TEX_H - 48, 22);
+              ctx.globalCompositeOperation = "source-over";
+              drawOwlOnBranch(ctx, 344, 232, 56);
+              break;
+            }
+            case 22: {
+              // 주인공5: 숲을 거니는 작은 여우 (좌측 하단)
+              fillRoundedRectHole(ctx, 24, 24, TEX_W - 48, TEX_H - 48, 22);
+              ctx.globalCompositeOperation = "source-over";
+              drawFoxSilhouette(ctx, 152, 440, 52);
+              break;
+            }
+          }
+        } else {
+          // OCEAN THEME (0..22)
+          switch (i) {
+            case 1: {
+              // 쌍둥이 열수 협곡
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 300);
+              ctx.lineTo(394, 238); ctx.lineTo(322, 346);
+              ctx.lineTo(192, 346); ctx.lineTo(118, 234);
+              ctx.lineTo(0, 304);
+              ctx.closePath(); ctx.fill();
+              break;
+            }
+            case 2: {
+              // 파도 윤슬과 해저 능선
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 356);
+              ctx.bezierCurveTo(366, 314, 250, 386, 120, 336);
+              ctx.quadraticCurveTo(44, 316, 0, 360);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              // 상단 파도 윤슬 리본
+              ctx.lineWidth = 8; ctx.strokeStyle = "#000"; ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(0, 96);
+              ctx.quadraticCurveTo(128, 128, 256, 94);
+              ctx.quadraticCurveTo(384, 60, TEX_W, 98);
+              ctx.stroke();
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 3: {
+              // 해류가 그린 모래 언덕
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 384);
+              ctx.bezierCurveTo(360, 344, 220, 412, 0, 370);
+              ctx.closePath(); ctx.fill();
+              fillRoundedRectHole(ctx, 74, 416, 148, 10, 5);
+              fillRoundedRectHole(ctx, 294, 434, 142, 10, 5);
+              break;
+            }
+            case 4: {
+              // 바다 밑 주상절리
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 420); ctx.lineTo(0, 420);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              const cols = [[22, 34, 326], [58, 30, 356], [90, 26, 388], [396, 26, 384], [424, 30, 346], [456, 34, 318]];
+              cols.forEach(([cx, cw, cy]) => ctx.fillRect(cx, cy, cw, TEX_H - cy));
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 5: {
+              // 깊은 해저 동굴 비탈
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 432);
+              ctx.quadraticCurveTo(340, 380, 256, 444);
+              ctx.quadraticCurveTo(160, 466, 0, 404);
+              ctx.closePath(); ctx.fill();
+              drawCircle(ctx, 96, 496, 26);
+              drawCircle(ctx, 412, 488, 22);
+              break;
+            }
+            case 6: {
+              // 가라앉은 고대 기둥 유적
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 466); ctx.lineTo(0, 466);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              // 좌측 부러진 기둥 & 우측 아치 기둥
+              ctx.fillRect(46, 306, 32, 174);
+              ctx.fillRect(38, 296, 48, 16);
+              ctx.fillRect(432, 264, 32, 214);
+              ctx.fillRect(424, 254, 48, 16);
+              ctx.fillRect(384, 366, 28, 112);
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 7: {
+              // 쌍둥이 바위 아치
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 476); ctx.lineTo(0, 476);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              ctx.beginPath();
+              ctx.moveTo(0, 492); ctx.lineTo(0, 356);
+              ctx.quadraticCurveTo(106, 338, 134, 492); ctx.closePath(); ctx.fill();
+              ctx.beginPath();
+              ctx.moveTo(TEX_W, 492); ctx.lineTo(TEX_W, 352);
+              ctx.quadraticCurveTo(400, 332, 376, 492); ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "destination-out";
+              drawCircle(ctx, 56, 444, 34);
+              drawCircle(ctx, 456, 444, 34);
+              break;
+            }
+            case 8: {
+              // 진주 구멍 산호 단구
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 490);
+              ctx.quadraticCurveTo(256, 458, 0, 494);
+              ctx.closePath(); ctx.fill();
+              [[84, 520, 14], [142, 542, 10], [220, 528, 12], [296, 538, 11], [374, 524, 15], [430, 544, 9]].forEach(([x, y, r]) => drawCircle(ctx, x, y, r));
+              break;
+            }
+            case 9: {
+              // 가지 뻗은 부채산호
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 502); ctx.lineTo(0, 502);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              const drawCoralFan = (bx, by, dir) => {
+                ctx.lineWidth = 7; ctx.strokeStyle = "#000"; ctx.lineCap = "round";
+                for (let k = -2; k <= 2; k++) {
+                  const tx = bx + dir * (k * 20 + 18);
+                  const ty = by - 120 + Math.abs(k) * 18;
+                  ctx.beginPath();
+                  ctx.moveTo(bx, by);
+                  ctx.quadraticCurveTo(bx + dir * k * 14, by - 58, tx, ty);
+                  ctx.stroke();
+                  drawCircle(ctx, tx, ty, 6);
+                }
+              };
+              drawCoralFan(68, 514, 1);
+              drawCoralFan(444, 514, -1);
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 10: {
+              // 뇌산호와 말미잘
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 516); ctx.lineTo(0, 516);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              ctx.beginPath(); ctx.arc(92, 526, 60, Math.PI, 0); ctx.fill();
+              ctx.beginPath(); ctx.arc(416, 528, 54, Math.PI, 0); ctx.fill();
+              ctx.globalCompositeOperation = "destination-out";
+              ctx.lineWidth = 5; ctx.strokeStyle = "#000";
+              ctx.beginPath(); ctx.arc(92, 526, 40, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+              ctx.beginPath(); ctx.arc(92, 526, 24, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+              ctx.beginPath(); ctx.arc(416, 528, 34, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+              break;
+            }
+            case 11: {
+              // 리본 해초와 열대어 떼
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 526); ctx.lineTo(0, 526);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              [42, 74, 434, 466].forEach((kx, idx) => {
+                ctx.lineWidth = 10; ctx.strokeStyle = "#000"; ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(kx, 550);
+                ctx.bezierCurveTo(kx + (idx % 2 === 0 ? 22 : -22), 420, kx - (idx % 2 === 0 ? 22 : -22), 300, kx + 8, 220 + idx * 14);
+                ctx.stroke();
+              });
+              drawFish(ctx, 166, 220, 14, 1);
+              drawFish(ctx, 204, 248, 10, 1);
+              drawFish(ctx, 354, 186, 13, -1);
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 12: {
+              // 부유하는 심해 해파리
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 536); ctx.lineTo(0, 536);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              const drawJelly = (jx, jy, jr) => {
+                ctx.beginPath(); ctx.arc(jx, jy, jr, Math.PI, 0); ctx.closePath(); ctx.fill();
+                ctx.lineWidth = 3; ctx.strokeStyle = "#000";
+                for (let k = -2; k <= 2; k++) {
+                  ctx.beginPath();
+                  ctx.moveTo(jx + k * jr * 0.34, jy);
+                  ctx.quadraticCurveTo(jx + k * jr * 0.34 + 10, jy + jr * 1.1, jx + k * jr * 0.34 - 4, jy + jr * 2.1);
+                  ctx.stroke();
+                }
+              };
+              drawJelly(128, 174, 26);
+              drawJelly(394, 150, 22);
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 13: {
+              // 사슴뿔 산호와 조개 밭
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 540); ctx.lineTo(0, 540);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              drawCircle(ctx, 256, 548, 34);
+              ctx.lineWidth = 8; ctx.strokeStyle = "#000"; ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(92, 548); ctx.lineTo(66, 466); ctx.moveTo(80, 506); ctx.lineTo(118, 476);
+              ctx.moveTo(420, 548); ctx.lineTo(446, 466); ctx.moveTo(432, 506); ctx.lineTo(394, 476);
+              ctx.stroke();
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 14: {
+              // 흔들리는 해초 부채
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 550); ctx.lineTo(0, 550);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              for (let k = 0; k < 5; k++) {
+                ctx.beginPath();
+                ctx.ellipse(38 + k * 22, 512 - k * 8, 12, 48, -0.35 + k * 0.16, 0, Math.PI * 2);
+                ctx.ellipse(474 - k * 22, 512 - k * 8, 12, 48, 0.35 - k * 0.16, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 15: {
+              // 불가사리와 앵무조개
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 554); ctx.lineTo(0, 554);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              // 좌측 불가사리
+              ctx.save();
+              ctx.translate(104, 536);
+              ctx.beginPath();
+              for (let k = 0; k < 10; k++) {
+                const a = (k * Math.PI) / 5 - Math.PI / 2;
+                const r = k % 2 === 0 ? 34 : 13;
+                if (k === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+              }
+              ctx.closePath(); ctx.fill();
+              ctx.restore();
+              // 우측 앵무조개
+              drawCircle(ctx, 408, 538, 28);
+              ctx.globalCompositeOperation = "destination-out";
+              drawCircle(ctx, 408, 538, 10);
+              break;
+            }
+            case 16: {
+              // 산호 기포 기둥
+              ctx.beginPath();
+              ctx.moveTo(0, 0); ctx.lineTo(TEX_W, 0);
+              ctx.lineTo(TEX_W, 558); ctx.lineTo(0, 558);
+              ctx.closePath(); ctx.fill();
+              ctx.globalCompositeOperation = "source-over";
+              [[52, 480, 12], [64, 434, 15], [50, 386, 10], [456, 470, 14], [444, 420, 11], [462, 374, 13]].forEach(([x, y, r]) => drawCircle(ctx, x, y, r));
+              ctx.globalCompositeOperation = "destination-out";
+              [[52, 480, 6], [64, 434, 8], [456, 470, 7], [462, 374, 6]].forEach(([x, y, r]) => drawCircle(ctx, x, y, r));
+              break;
+            }
+            case 17: {
+              // 심해 암초와 작은 물고기
+              fillRoundedRectHole(ctx, 26, 26, TEX_W - 52, 532, 32);
+              ctx.globalCompositeOperation = "source-over";
+              drawFish(ctx, 138, 514, 12, 1);
+              drawFish(ctx, 178, 526, 9, 1);
+              drawFish(ctx, 374, 516, 12, -1);
+              ctx.globalCompositeOperation = "destination-out";
+              break;
+            }
+            case 18: {
+              // 주인공1: 심해를 유영하는 어미 고래 (중앙 상-중)
+              fillRoundedRectHole(ctx, 24, 24, TEX_W - 48, TEX_H - 48, 22);
+              ctx.globalCompositeOperation = "source-over";
+              drawWhaleSilhouette(ctx, 232, 286, 112, 1);
+              // 좌측 해류 리본으로 종이 테두리와 자연스럽게 연결
+              ctx.lineWidth = 10; ctx.strokeStyle = "#000"; ctx.lineCap = "round";
+              ctx.beginPath(); ctx.moveTo(20, 290); ctx.quadraticCurveTo(86, 304, 126, 286); ctx.stroke();
+              break;
+            }
+            case 19: {
+              // 주인공2: 어미 곁의 아기 고래 (우측 하단)
+              fillRoundedRectHole(ctx, 24, 24, TEX_W - 48, TEX_H - 48, 22);
+              ctx.globalCompositeOperation = "source-over";
+              drawWhaleSilhouette(ctx, 312, 376, 62, 1);
+              ctx.lineWidth = 7; ctx.strokeStyle = "#000"; ctx.lineCap = "round";
+              ctx.beginPath(); ctx.moveTo(TEX_W - 20, 392); ctx.quadraticCurveTo(432, 386, 368, 378); ctx.stroke();
+              break;
+            }
+            case 20: {
+              // 주인공3: 날개 펼친 만타 가오리 (우측 상단)
+              fillRoundedRectHole(ctx, 24, 24, TEX_W - 48, TEX_H - 48, 22);
+              ctx.globalCompositeOperation = "source-over";
+              drawMantaRay(ctx, 336, 206, 54);
+              ctx.lineWidth = 6; ctx.strokeStyle = "#000";
+              ctx.beginPath(); ctx.moveTo(TEX_W - 20, 174); ctx.quadraticCurveTo(426, 198, 376, 204); ctx.stroke();
+              break;
+            }
+            case 21: {
+              // 주인공4: 푸른 바다거북 (좌측 중단)
+              fillRoundedRectHole(ctx, 24, 24, TEX_W - 48, TEX_H - 48, 22);
+              ctx.globalCompositeOperation = "source-over";
+              drawSeaTurtle(ctx, 152, 344, 48);
+              ctx.lineWidth = 7; ctx.strokeStyle = "#000";
+              ctx.beginPath(); ctx.moveTo(20, 356); ctx.quadraticCurveTo(72, 360, 118, 348); ctx.stroke();
+              break;
+            }
+            case 22: {
+              // 주인공5: 물결 뛰는 돌고래 한 쌍 (하단 중앙)
+              fillRoundedRectHole(ctx, 24, 24, TEX_W - 48, TEX_H - 48, 22);
+              ctx.globalCompositeOperation = "source-over";
+              drawDolphin(ctx, 208, 456, 48, 1);
+              drawDolphin(ctx, 298, 468, 42, -1);
+              ctx.beginPath();
+              ctx.moveTo(20, 496); ctx.quadraticCurveTo(256, 474, TEX_W - 20, 496);
+              ctx.lineTo(TEX_W - 20, TEX_H - 20); ctx.lineTo(20, TEX_H - 20);
+              ctx.closePath(); ctx.fill();
+              break;
+            }
+          }
+        }
+
+        ctx.restore();
+        addOuterPageRim(ctx, i >= 18 ? 22 : 18);
+      }
+
+      // =======================================================================
+      // 8. TEXTURE BUILDERS (TITLE PAGE & 32 LAYERS)
+      // =======================================================================
+      function createConfiguredTexture(canvas) {
+        const tex = new THREE.CanvasTexture(canvas);
+        if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.anisotropy = renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 1;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function buildTitlePageTexture(theme, styleId) {
+        const meta = THEME_META[theme] || THEME_META.forest;
+        const c = document.createElement("canvas");
+        c.width = TEX_W;
+        c.height = TEX_H;
+        const ctx = c.getContext("2d");
+
+        let bgTop = meta.richBgTop;
+        let bgBot = meta.richBgBot;
+        let ink = meta.richInk;
+        let accent = meta.richAccent;
+
+        if (styleId === "pastel") {
+          bgTop = meta.pastelBgTop;
+          bgBot = meta.pastelBgBot;
+          ink = meta.pastelInk;
+          accent = meta.pastelAccent;
+        } else if (styleId === "white") {
+          bgTop = "#fcfaf5";
+          bgBot = "#f0ebe1";
+          ink = "#2c2621";
+          accent = "#8c7b67";
+        }
+
+        const grad = ctx.createLinearGradient(0, 0, 0, TEX_H);
+        grad.addColorStop(0, bgTop);
+        grad.addColorStop(1, bgBot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, TEX_W, TEX_H);
+
+        ctx.save();
+        ctx.globalAlpha = 0.16;
+        ctx.globalCompositeOperation = "overlay";
+        ctx.drawImage(paperGrainCanvas, 0, 0);
+        ctx.restore();
+
+        // 이중 테두리
+        ctx.save();
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.42;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(28, 28, TEX_W - 56, TEX_H - 56);
+        ctx.globalAlpha = 0.24;
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(38, 38, TEX_W - 76, TEX_H - 76);
+        ctx.globalAlpha = 0.48;
+        ctx.fillStyle = accent;
+        [[38, 38], [TEX_W - 38, 38], [38, TEX_H - 38], [TEX_W - 38, TEX_H - 38]].forEach(([cx, cy]) => {
+          drawDiamond(ctx, cx, cy, 5, 5);
+        });
+        ctx.restore();
+
+        // 상단 미니멀 워터마크
+        ctx.save();
+        ctx.translate(TEX_W * 0.5, TEX_H * 0.40);
+        if (theme === "forest") {
+          ctx.strokeStyle = ink;
+          ctx.globalAlpha = 0.13;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(0, -10, 68, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = ink;
+          ctx.globalAlpha = 0.08;
+          ctx.beginPath();
+          ctx.moveTo(-110, 86);
+          ctx.lineTo(-42, 16);
+          ctx.lineTo(0, 56);
+          ctx.lineTo(52, 8);
+          ctx.lineTo(112, 86);
+          ctx.closePath();
+          ctx.fill();
+          ctx.globalAlpha = 0.18;
+          drawFourPointStar(ctx, 0, -24, 18);
+        } else {
+          ctx.strokeStyle = ink;
+          ctx.globalAlpha = 0.12;
+          ctx.lineWidth = 2;
+          [44, 72, 98].forEach((r, i) => {
+            ctx.beginPath();
+            ctx.arc(0, -16, r, Math.PI * (1.1 + i * 0.03), Math.PI * (1.9 - i * 0.03));
+            ctx.stroke();
+          });
+          ctx.fillStyle = ink;
+          ctx.globalAlpha = 0.14;
+          [[-36, 18, 7], [28, 6, 5], [44, 34, 4], [-18, -36, 5]].forEach(([bx, by, r]) => drawCircle(ctx, bx, by, r));
+          ctx.strokeStyle = ink;
+          ctx.globalAlpha = 0.14;
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(-108, 62);
+          ctx.quadraticCurveTo(-54, 42, 0, 62);
+          ctx.quadraticCurveTo(54, 82, 108, 62);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        // 하단 주제 타이틀
+        ctx.save();
+        const divY = TEX_H * 0.685;
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.45;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(TEX_W * 0.24, divY);
+        ctx.lineTo(TEX_W * 0.46, divY);
+        ctx.moveTo(TEX_W * 0.54, divY);
+        ctx.lineTo(TEX_W * 0.76, divY);
+        ctx.stroke();
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = 0.78;
+        drawDiamond(ctx, TEX_W * 0.5, divY, 5.5, 5.5);
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = accent;
+        ctx.globalAlpha = 0.92;
+        ctx.font = "600 13px 'Inter', sans-serif";
+        ctx.fillText(meta.eyebrow, TEX_W * 0.5, TEX_H * 0.742);
+
+        ctx.fillStyle = ink;
+        ctx.globalAlpha = 0.96;
+        ctx.font = "700 42px 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+        ctx.fillText(meta.title, TEX_W * 0.5, TEX_H * 0.812);
+
+        ctx.fillStyle = ink;
+        ctx.globalAlpha = 0.66;
+        ctx.font = "500 15px 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+        ctx.fillText(meta.subtitle, TEX_W * 0.5, TEX_H * 0.875);
+        ctx.restore();
+
+        return createConfiguredTexture(c);
+      }
+
+      function buildLayerTexture(theme, styleId, layerIdx) {
+        const pal = getLayerColors(theme, styleId, layerIdx);
+
+        // 1) 알파 마스크 생성
+        drawThemeLayerMask(alphaCtx, theme, layerIdx);
+
+        // 2) 페이지 전용 캔버스에 컬러 & 질감 채색
+        const c = document.createElement("canvas");
+        c.width = TEX_W;
+        c.height = TEX_H;
+        const ctx = c.getContext("2d");
+
+        const grad = ctx.createLinearGradient(0, 0, 0, TEX_H);
+        grad.addColorStop(0, pal.top);
+        grad.addColorStop(1, pal.bot);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, TEX_W, TEX_H);
+
+        // 세로 골 코튼 질감 오버레이
+        ctx.save();
+        ctx.globalAlpha = styleId === "white" ? 0.22 : 0.16;
+        ctx.globalCompositeOperation = "overlay";
+        ctx.drawImage(paperGrainCanvas, 0, 0);
+        ctx.restore();
+
+        // 3) 레이어별 특별한 아트워크 디테일
+        if (layerIdx === 0) {
+          if (theme === "forest") {
+            // 보름달과 발광 헤일로
+            const moonX = TEX_W * 0.50;
+            const moonY = TEX_H * 0.24;
+            const halo = ctx.createRadialGradient(moonX, moonY, 18, moonX, moonY, 165);
+            halo.addColorStop(0, styleId === "white" ? "rgba(255,255,255,0.6)" : "rgba(255,250,214,0.88)");
+            halo.addColorStop(0.5, styleId === "white" ? "rgba(255,255,255,0.18)" : "rgba(255,244,196,0.28)");
+            halo.addColorStop(1, "rgba(255,250,214,0)");
+            ctx.fillStyle = halo;
+            ctx.fillRect(0, 0, TEX_W, TEX_H);
+
+            ctx.fillStyle = styleId === "white" ? "#ffffff" : "#fffce8";
+            drawCircle(ctx, moonX, moonY, 46);
+
+            // 반짝이는 별자리
+            ctx.fillStyle = styleId === "white" ? "rgba(180,170,152,0.5)" : "rgba(255,249,210,0.85)";
+            [[116, 128, 7], [156, 98, 4], [362, 108, 6], [404, 164, 5], [298, 84, 4], [192, 146, 3.5]].forEach(([sx, sy, sr]) => {
+              drawFourPointStar(ctx, sx, sy, sr);
+            });
+          } else {
+            // 수면에서 쏟아지는 햇살
+            const sunX = TEX_W * 0.50;
+            const sunY = TEX_H * 0.08;
+            ctx.save();
+            for (let k = -4; k <= 4; k++) {
+              ctx.fillStyle = styleId === "white" ? "rgba(255,255,255,0.22)" : "rgba(234,254,255,0.24)";
+              ctx.beginPath();
+              ctx.moveTo(sunX - 10 + k * 8, sunY);
+              ctx.lineTo(sunX + 10 + k * 8, sunY);
+              ctx.lineTo(sunX + k * 76 + 34, TEX_H * 0.72);
+              ctx.lineTo(sunX + k * 76 - 34, TEX_H * 0.72);
+              ctx.closePath();
+              ctx.fill();
+            }
+            const glow = ctx.createRadialGradient(sunX, sunY, 10, sunX, sunY, 210);
+            glow.addColorStop(0, "rgba(255,255,255,0.72)");
+            glow.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, 0, TEX_W, TEX_H * 0.6);
+            ctx.restore();
+          }
+
+          // 1번 레이어 하단 여백 주제 타이틀 각인
+          const meta = THEME_META[theme] || THEME_META.forest;
+          const ink = styleId === "white"
+            ? "rgba(56, 48, 40, 0.68)"
+            : (theme === "forest" ? "rgba(23, 66, 60, 0.80)" : "rgba(14, 59, 86, 0.80)");
+          ctx.save();
+          ctx.strokeStyle = ink;
+          ctx.globalAlpha = 0.36;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(TEX_W * 0.30, TEX_H * 0.794);
+          ctx.lineTo(TEX_W * 0.70, TEX_H * 0.794);
+          ctx.stroke();
+
+          ctx.fillStyle = ink;
+          ctx.globalAlpha = 0.92;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.font = "600 12px 'Inter', sans-serif";
+          ctx.fillText(meta.eyebrow, TEX_W * 0.5, TEX_H * 0.822);
+          ctx.font = "700 32px 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif";
+          ctx.fillText(meta.title, TEX_W * 0.5, TEX_H * 0.868);
+          ctx.restore();
+        }
+
+        // 부엉이 황금빛 눈 링 강조 (첨부 사진 포인트!)
+        if (theme === "forest" && layerIdx === 21 && styleId !== "white") {
+          ctx.save();
+          const bx = 344, by = 232, s = 56;
+          ctx.fillStyle = "#e6ae3c";
+          drawCircle(ctx, bx - s * 0.16, by - s * 0.36, s * 0.165);
+          drawCircle(ctx, bx + s * 0.16, by - s * 0.36, s * 0.165);
+          ctx.restore();
+        }
+
+        // 시그니처 표지(31번) 미세한 금박/은박 프레임 선
+        if (layerIdx === 31) {
+          ctx.save();
+          ctx.strokeStyle = styleId === "white" ? "rgba(140,124,104,0.45)" : pal.accent;
+          ctx.globalAlpha = 0.55;
+          ctx.lineWidth = 2;
+          drawRoundRectPath(ctx, 14, 14, TEX_W - 28, TEX_H - 28, 18);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // 주인공 18번(큰 수사슴/어미 고래) 은은한 발광 하이라이트
+        if (layerIdx === 18 && styleId !== "white") {
+          const glow = ctx.createRadialGradient(TEX_W * 0.48, TEX_H * 0.50, 22, TEX_W * 0.48, TEX_H * 0.50, TEX_W * 0.48);
+          glow.addColorStop(0, "rgba(255, 252, 234, 0.28)");
+          glow.addColorStop(1, "rgba(255, 252, 234, 0)");
+          ctx.fillStyle = glow;
+          ctx.fillRect(0, 0, TEX_W, TEX_H);
+        }
+
+        // 4) 알파 마스크 적용 (destination-in)
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-in";
+        ctx.drawImage(alphaCanvas, 0, 0);
+        ctx.restore();
+
+        // 5) 절단면 종이 두께감 하이라이트 (약간의 엣지 림 효과)
+        workCtx.clearRect(0, 0, TEX_W, TEX_H);
+        workCtx.drawImage(alphaCanvas, 0, 0);
+        workCtx.globalCompositeOperation = "source-in";
+        workCtx.fillStyle = styleId === "white" ? "#fffef9" : pal.accent;
+        workCtx.fillRect(0, 0, TEX_W, TEX_H);
+        workCtx.globalCompositeOperation = "source-over";
+
+        ctx.save();
+        ctx.globalAlpha = 0.22;
+        ctx.globalCompositeOperation = "source-atop";
+        ctx.drawImage(workCanvas, 1.5, 1.5);
+        ctx.restore();
+
+        return createConfiguredTexture(c);
+      }
+
+      // =======================================================================
+      // 9. THREE.JS SCENE, BOOK & PAGE MESHES
+      // =======================================================================
+      let scene, camera, renderer, raycaster;
+      let hemiLight, keyLight, rimLight, backLight;
+      let deskMesh, bookGroup, leftCoverMesh, rightCoverMesh, spineMesh, leftTitlePageMesh, rightHitbox, leftHitbox;
+      let headerEl, footerEl, footerDockEl, btnToggleControlsEl, btnCloseControlsEl;
+      let layoutRafId = null;
+      const safeMetrics = { top: 72, bottom: 96, safeH: 600, viewW: 1280, viewH: 768 };
+      const pages = []; // { mesh, geo, restX, restZ, material, depthMat, texture, progress, dirty }
+
+      function createDeskTexture() {
+        const c = document.createElement("canvas");
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = "#c9b39c";
+        ctx.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y += 3) {
+          const wave = Math.sin(y * 0.06) * 8;
+          ctx.fillStyle = y % 6 === 0 ? "rgba(62,40,22,0.14)" : "rgba(255,238,215,0.09)";
+          ctx.fillRect(0, y, 512, 2);
+          ctx.fillStyle = "rgba(42,26,14,0.06)";
+          ctx.fillRect((y * 7 + wave + 512) % 512, y, 90, 1);
+        }
+        const tex = createConfiguredTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(3, 3);
+        return tex;
+      }
+
+      function createPageGeometry() {
+        const geo = new THREE.PlaneGeometry(PAGE_W, PAGE_H, SEG_X, SEG_Z);
+        const pos = geo.attributes.position;
+        const uv = geo.attributes.uv;
+        const restX = new Float32Array(pos.count);
+        const restZ = new Float32Array(pos.count);
+
+        for (let k = 0; k < pos.count; k++) {
+          // PlaneGeometry 원래 x ∈ [-PAGE_W/2, PAGE_W/2], y ∈ [-PAGE_H/2, PAGE_H/2]
+          // 오른쪽 기준 좌표계로 이동: spine x = 0, 외곽 x = +PAGE_W
+          const lx = pos.getX(k) + PAGE_W * 0.5;
+          const lz = -pos.getY(k);
+          restX[k] = lx;
+          restZ[k] = lz;
+          pos.setXYZ(k, lx, 0, lz);
+
+          // 왼쪽 페이지에 펼쳐졌을 때 정방향(좌→우, 위→아래)으로 보이도록 U 반전
+          const u = 1.0 - lx / PAGE_W;
+          const v = 0.5 - lz / PAGE_H;
+          uv.setXY(k, u, v);
+        }
+        pos.needsUpdate = true;
+        uv.needsUpdate = true;
+        geo.computeVertexNormals();
+        return { geo, restX, restZ };
+      }
+
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
+
+      function updatePageGeometry(pObj, idx) {
+        const { geo, restX, restZ, progress } = pObj;
+        const pos = geo.attributes.position;
+        const norm = geo.attributes.normal;
+
+        const rightY = 0.012 + (NUM_PAGES - 1 - idx) * state.rightSpacing;
+        const leftY = 0.018 + idx * state.layerSpacing;
+        const baseY = rightY + (leftY - rightY) * progress;
+
+        if (progress <= 0.0001) {
+          for (let k = 0; k < pos.count; k++) {
+            pos.setXYZ(k, restX[k], rightY, restZ[k]);
+            norm.setXYZ(k, 0, 1, 0);
+          }
+          pos.needsUpdate = true;
+          norm.needsUpdate = true;
+          pObj.dirty = false;
+          return;
+        }
+
+        if (progress >= 0.9999) {
+          for (let k = 0; k < pos.count; k++) {
+            pos.setXYZ(k, -restX[k], leftY, restZ[k]);
+            norm.setXYZ(k, 0, -1, 0);
+          }
+          pos.needsUpdate = true;
+          norm.needsUpdate = true;
+          pObj.dirty = false;
+          return;
+        }
+
+        // 부드러운 포물선 휘어짐 애니메이션
+        const eased = easeInOutCubic(progress);
+        const theta = eased * Math.PI;
+        const cosT = Math.cos(theta);
+        const sinT = Math.sin(theta);
+        const arch = Math.sin(progress * Math.PI);
+        const liftY = arch * 0.24;
+
+        for (let k = 0; k < pos.count; k++) {
+          const lx = restX[k];
+          const lz = restZ[k];
+          const s = lx / PAGE_W;
+          // 페이지 중앙이 살짝 부풀며 자연스럽게 휘어지는 곡률
+          const lagAngle = theta - arch * 0.28 * Math.sin(s * Math.PI * 0.9);
+          const wx = lx * Math.cos(lagAngle);
+          const wy = baseY + lx * Math.sin(lagAngle) + liftY * s;
+          pos.setXYZ(k, wx, wy, lz);
+        }
+        pos.needsUpdate = true;
+        geo.computeVertexNormals();
+        pObj.dirty = true;
+        void cosT;
+        void sinT;
+      }
+
+      function markAllPagesDirty() {
+        for (let i = 0; i < pages.length; i++) {
+          pages[i].dirty = true;
+          updatePageGeometry(pages[i], i);
+        }
+        updateHitboxes();
+      }
+
+      function updateHitboxes() {
+        if (leftHitbox) {
+          leftHitbox.position.y = Math.max(0.06, 0.018 + state.targetPage * state.layerSpacing);
+        }
+        if (rightHitbox) {
+          rightHitbox.position.y = Math.max(0.06, 0.012 + (NUM_PAGES - state.targetPage) * state.rightSpacing);
+        }
+      }
+
+      function createPageMeshes() {
+        for (let i = 0; i < NUM_PAGES; i++) {
+          const { geo, restX, restZ } = createPageGeometry();
+
+          const material = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 0.88,
+            metalness: 0.02,
+            alphaTest: 0.5,
+            transparent: false,
+            side: THREE.DoubleSide
+          });
+
+          const depthMat = new THREE.MeshDepthMaterial({
+            depthPacking: THREE.RGBADepthPacking,
+            alphaTest: 0.5,
+            side: THREE.DoubleSide
+          });
+
+          const mesh = new THREE.Mesh(geo, material);
+          mesh.customDepthMaterial = depthMat;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.frustumCulled = false;
+          bookGroup.add(mesh);
+
+          pages.push({
+            mesh,
+            geo,
+            restX,
+            restZ,
+            material,
+            depthMat,
+            texture: null,
+            progress: 0,
+            dirty: true
+          });
+        }
+      }
+
+      function buildThemePages(theme, resetToStart) {
+        const styleId = COLOR_STYLES[state.colorStyleIndex].id;
+
+        if (resetToStart) {
+          stopAutoPlay();
+          state.targetPage = 0;
+        }
+
+        const coverColor = (THEME_META[theme] || THEME_META.forest).coverColor;
+        if (leftCoverMesh) leftCoverMesh.material.color.setHex(coverColor);
+        if (rightCoverMesh) rightCoverMesh.material.color.setHex(coverColor);
+        if (spineMesh) spineMesh.material.color.setHex(coverColor);
+
+        if (leftTitlePageMesh) {
+          const oldTitleTex = leftTitlePageMesh.material.map;
+          const newTitleTex = buildTitlePageTexture(theme, styleId);
+          leftTitlePageMesh.material.map = newTitleTex;
+          leftTitlePageMesh.material.needsUpdate = true;
+          if (oldTitleTex) oldTitleTex.dispose();
+        }
+
+        for (let i = 0; i < NUM_PAGES; i++) {
+          const pObj = pages[i];
+          if (!pObj) continue;
+          const oldTex = pObj.texture;
+          const newTex = buildLayerTexture(theme, styleId, i);
+          pObj.texture = newTex;
+          pObj.material.map = newTex;
+          pObj.material.needsUpdate = true;
+          pObj.depthMat.map = newTex;
+          pObj.depthMat.needsUpdate = true;
+          if (oldTex) oldTex.dispose();
+
+          if (resetToStart) {
+            pObj.progress = 0;
+          }
+          pObj.dirty = true;
+          updatePageGeometry(pObj, i);
+        }
+
+        updateHitboxes();
+        updateUI();
+      }
+
+      function applyMood(moodIdx) {
+        const m = MOODS[moodIdx] || MOODS[0];
+        if (!scene) return;
+        scene.background = new THREE.Color(m.bgHex);
+        scene.fog = new THREE.FogExp2(m.bgHex, 0.042);
+
+        if (deskMesh) deskMesh.material.color.setHex(m.deskColor);
+        hemiLight.color.setHex(m.hemiSky);
+        hemiLight.groundColor.setHex(m.hemiGround);
+        hemiLight.intensity = m.hemiInt;
+        keyLight.color.setHex(m.keyColor);
+        keyLight.intensity = m.keyInt;
+        rimLight.color.setHex(m.rimColor);
+        rimLight.intensity = m.rimInt;
+        backLight.color.setHex(m.backColor);
+        backLight.intensity = m.backInt;
+
+        const btn = document.getElementById("btnMood");
+        if (btn) btn.textContent = m.label;
+      }
+
+      function updateLightPosition() {
+        if (!keyLight) return;
+        const rad = (state.lightAngle * Math.PI) / 180;
+        const dist = 6.2;
+        keyLight.position.set(
+          -0.9 + Math.sin(rad) * dist,
+          6.8,
+          Math.cos(rad) * 3.8 + 0.6
+        );
+      }
+
+      function initScene() {
+        headerEl = document.getElementById("app-header");
+        footerEl = document.getElementById("app-footer");
+        footerDockEl = document.getElementById("footer-dock");
+        btnToggleControlsEl = document.getElementById("btnToggleControls");
+        btnCloseControlsEl = document.getElementById("btnCloseControls");
+
+        state.lookAt = new THREE.Vector3(-PAGE_W * 0.5, 0.24, 0.04);
+        state.targetLookAt = new THREE.Vector3(-PAGE_W * 0.5, 0.24, 0.04);
+
+        const container = document.getElementById("canvas-container");
+        scene = new THREE.Scene();
+
+        camera = new THREE.PerspectiveCamera(38, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 60);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "default" });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        if (THREE.sRGBEncoding) renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        container.appendChild(renderer.domElement);
+
+        renderer.domElement.addEventListener("webglcontextlost", (e) => {
+          e.preventDefault();
+          showToast("그래픽 컨텍스트가 일시 중단되었습니다. 페이지를 새로고침해 주세요.", 0);
+        });
+
+        raycaster = new THREE.Raycaster();
+
+        // 조명 구성
+        hemiLight = new THREE.HemisphereLight(0xfffdf8, 0x5e4a38, 0.72);
+        scene.add(hemiLight);
+
+        keyLight = new THREE.DirectionalLight(0xfffaf0, 1.05);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 2048;
+        keyLight.shadow.mapSize.height = 2048;
+        keyLight.shadow.camera.near = 1.0;
+        keyLight.shadow.camera.far = 22.0;
+        const d = 4.6;
+        keyLight.shadow.camera.left = -d;
+        keyLight.shadow.camera.right = d;
+        keyLight.shadow.camera.top = d;
+        keyLight.shadow.camera.bottom = -d;
+        keyLight.shadow.bias = -0.0005;
+        keyLight.shadow.normalBias = 0.015;
+        scene.add(keyLight);
+        updateLightPosition();
+
+        rimLight = new THREE.DirectionalLight(0xcbe4f7, 0.34);
+        rimLight.position.set(-4.2, 3.6, -4.5);
+        scene.add(rimLight);
+
+        backLight = new THREE.PointLight(0xffe4b5, 0.12, 8);
+        backLight.position.set(-PAGE_W * 0.5, 0.06, 0);
+        scene.add(backLight);
+
+        // 원목 작업대
+        const deskGeo = new THREE.PlaneGeometry(34, 24);
+        const deskMat = new THREE.MeshStandardMaterial({
+          map: createDeskTexture(),
+          color: 0x5c4330,
+          roughness: 0.9,
+          metalness: 0.02
+        });
+        deskMesh = new THREE.Mesh(deskGeo, deskMat);
+        deskMesh.rotation.x = -Math.PI / 2;
+        deskMesh.position.y = -0.08;
+        deskMesh.receiveShadow = true;
+        scene.add(deskMesh);
+
+        // 하드커버 아트북 본체
+        bookGroup = new THREE.Group();
+        scene.add(bookGroup);
+
+        const boardW = PAGE_W + 0.16;
+        const boardH = PAGE_H + 0.18;
+        const boardThickness = 0.07;
+        const coverMatLeft = new THREE.MeshStandardMaterial({ color: 0x20332b, roughness: 0.78, metalness: 0.06 });
+        const coverMatRight = new THREE.MeshStandardMaterial({ color: 0x20332b, roughness: 0.78, metalness: 0.06 });
+        const spineMat = new THREE.MeshStandardMaterial({ color: 0x16241f, roughness: 0.75, metalness: 0.08 });
+
+        leftCoverMesh = new THREE.Mesh(new THREE.BoxGeometry(boardW, boardThickness, boardH), coverMatLeft);
+        leftCoverMesh.position.set(-boardW * 0.5 - 0.02, -boardThickness * 0.5, 0);
+        leftCoverMesh.castShadow = true;
+        leftCoverMesh.receiveShadow = true;
+        bookGroup.add(leftCoverMesh);
+
+        rightCoverMesh = new THREE.Mesh(new THREE.BoxGeometry(boardW, boardThickness, boardH), coverMatRight);
+        rightCoverMesh.position.set(boardW * 0.5 + 0.02, -boardThickness * 0.5, 0);
+        rightCoverMesh.castShadow = true;
+        rightCoverMesh.receiveShadow = true;
+        bookGroup.add(rightCoverMesh);
+
+        spineMesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, boardThickness + 0.015, boardH + 0.02), spineMat);
+        spineMesh.position.set(0, -boardThickness * 0.5 + 0.005, 0);
+        spineMesh.receiveShadow = true;
+        bookGroup.add(spineMesh);
+
+        // 책등 금박 띠
+        const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xc9a059, roughness: 0.45, metalness: 0.55 });
+        const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.012, boardH + 0.02), ribbonMat);
+        ribbon.position.set(0, 0.002, 0);
+        bookGroup.add(ribbon);
+
+        // '처음부터' 왼쪽 내표지 주제 페이지
+        const titlePageGeo = new THREE.PlaneGeometry(PAGE_W, PAGE_H);
+        const titlePageMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.88,
+          metalness: 0.02
+        });
+        leftTitlePageMesh = new THREE.Mesh(titlePageGeo, titlePageMat);
+        leftTitlePageMesh.rotation.x = -Math.PI / 2;
+        leftTitlePageMesh.position.set(-PAGE_W * 0.5, 0.006, 0);
+        leftTitlePageMesh.receiveShadow = true;
+        bookGroup.add(leftTitlePageMesh);
+
+        // 클릭 판정용 투명 히트박스
+        const hitGeo = new THREE.PlaneGeometry(PAGE_W + 0.16, PAGE_H + 0.16);
+        const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+        rightHitbox = new THREE.Mesh(hitGeo, hitMat);
+        rightHitbox.rotation.x = -Math.PI / 2;
+        rightHitbox.position.set(PAGE_W * 0.5, 0.08, 0);
+        bookGroup.add(rightHitbox);
+
+        leftHitbox = new THREE.Mesh(hitGeo, hitMat);
+        leftHitbox.rotation.x = -Math.PI / 2;
+        leftHitbox.position.set(-PAGE_W * 0.5, 0.08, 0);
+        bookGroup.add(leftHitbox);
+
+        createPageMeshes();
+        buildThemePages(state.theme, true);
+        applyMood(state.moodIndex);
+        updateSafeLayout(true);
+      }
+
+      // =======================================================================
+      // 10. RESPONSIVE CAMERA & SAFE LAYOUT
+      // =======================================================================
+      // 3D 바운딩 박스 8개 꼭짓점이 상·하단 UI 사이 안전 영역에 꽉 차도록 최적 거리 계산
+      function fitBoxRadius(bounds, look, theta, phi, aspect, safeFrac, pad) {
+        const tanHalfV = Math.tan(((camera ? camera.fov : 38) * Math.PI) / 360);
+        const limY = Math.max(0.05, tanHalfV * safeFrac * pad);
+        const limX = Math.max(0.05, tanHalfV * aspect * pad);
+
+        const sinP = Math.sin(phi);
+        const cosP = Math.cos(phi);
+        const sinT = Math.sin(theta);
+        const cosT = Math.cos(theta);
+
+        // 카메라 기준 전방·우측·상단 직교 기저 벡터
+        const fx = -sinP * sinT, fy = -cosP, fz = -sinP * cosT;
+        const rx = cosT, ry = 0, rz = -sinT;
+        const ux = -cosP * sinT, uy = sinP, uz = -cosP * cosT;
+
+        let reqR = 3.8;
+        const xs = [bounds.minX, bounds.maxX];
+        const ys = [bounds.minY, bounds.maxY];
+        const zs = [bounds.minZ, bounds.maxZ];
+
+        for (let xi = 0; xi < 2; xi++) {
+          for (let yi = 0; yi < 2; yi++) {
+            for (let zi = 0; zi < 2; zi++) {
+              const dx = xs[xi] - look.x;
+              const dy = ys[yi] - look.y;
+              const dz = zs[zi] - look.z;
+              const df = dx * fx + dy * fy + dz * fz;
+              const px = Math.abs(dx * rx + dy * ry + dz * rz);
+              const py = Math.abs(dx * ux + dy * uy + dz * uz);
+              reqR = Math.max(reqR, px / limX - df, py / limY - df);
+            }
+          }
+        }
+
+        return Math.max(3.8, Math.min(24.0, reqR));
+      }
+
+      function computePresetCamera(preset) {
+        const viewW = Math.max(1, safeMetrics.viewW || window.innerWidth || 1280);
+        const viewH = Math.max(1, safeMetrics.viewH || window.innerHeight || 720);
+        const aspect = viewW / viewH;
+        const safeFrac = Math.max(0.32, Math.min(0.92, safeMetrics.safeH / viewH));
+        const isPortraitNarrow = aspect < 0.85;
+
+        // 왼쪽 하드커버 및 32장 적층 영역
+        const leftBounds = {
+          minX: -(PAGE_W + 0.18),
+          maxX: 0.04,
+          minY: -0.05,
+          maxY: 0.72,
+          minZ: -(PAGE_H * 0.5 + 0.09),
+          maxZ: PAGE_H * 0.5 + 0.09
+        };
+
+        let theta = isPortraitNarrow ? 0.08 : 0.10;
+        let phi = 0.42;
+        let lookX = -PAGE_W * 0.5;
+        let lookY = 0.24;
+        let lookZ = 0.04;
+        let bounds = leftBounds;
+        let pad = 0.96;
+
+        if (preset === "side") {
+          theta = -0.78;
+          phi = 0.98;
+          lookX = -PAGE_W * 0.5;
+          lookY = 0.30;
+          lookZ = 0.0;
+          pad = 0.94;
+        } else if (preset === "top") {
+          theta = 0.0;
+          phi = 0.08;
+          lookX = -PAGE_W * 0.5;
+          lookY = 0.24;
+          lookZ = 0.0;
+          pad = 0.96;
+        } else if (preset === "spread") {
+          theta = 0.14;
+          phi = 0.66;
+          lookX = 0.0;
+          lookY = 0.22;
+          lookZ = 0.06;
+          bounds = {
+            minX: -(PAGE_W + 0.20),
+            maxX: PAGE_W + 0.20,
+            minY: -0.07,
+            maxY: 0.72,
+            minZ: -(PAGE_H * 0.5 + 0.09),
+            maxZ: PAGE_H * 0.5 + 0.09
+          };
+          pad = 0.93;
+        }
+
+        const radius = fitBoxRadius(bounds, { x: lookX, y: lookY, z: lookZ }, theta, phi, aspect, safeFrac, pad);
+        return { theta, phi, radius, lookX, lookY, lookZ };
+      }
+
+      function applyPresetTargets(preset, immediate) {
+        if (!state.targetLookAt) return;
+        const cam = computePresetCamera(preset);
+        state.targetCamTheta = cam.theta;
+        state.targetCamPhi = cam.phi;
+        state.targetCamRadius = cam.radius;
+        state.targetLookAt.set(cam.lookX, cam.lookY, cam.lookZ);
+        if (immediate) updateCameraImmediate();
+      }
+
+      function updateCameraImmediate() {
+        if (!camera || !state.lookAt) return;
+        state.camTheta = state.targetCamTheta;
+        state.camPhi = state.targetCamPhi;
+        state.camRadius = state.targetCamRadius;
+        state.lookAt.copy(state.targetLookAt);
+        const sinP = Math.sin(state.camPhi);
+        camera.position.set(
+          state.lookAt.x + state.camRadius * sinP * Math.sin(state.camTheta),
+          state.lookAt.y + state.camRadius * Math.cos(state.camPhi),
+          state.lookAt.z + state.camRadius * sinP * Math.cos(state.camTheta)
+        );
+        camera.lookAt(state.lookAt);
+      }
+
+      function updateSafeLayout(immediate) {
+        const viewW = Math.max(1, window.innerWidth || 1280);
+        const viewH = Math.max(1, window.innerHeight || 720);
+        const headerRect = headerEl ? headerEl.getBoundingClientRect() : { height: 72 };
+        const footerRect = footerEl ? footerEl.getBoundingClientRect() : { height: 96 };
+
+        const topPx = Math.max(0, Math.ceil(headerRect.height));
+        const bottomPx = Math.max(0, Math.ceil(footerRect.height));
+
+        document.documentElement.style.setProperty("--header-h", `${topPx}px`);
+        document.documentElement.style.setProperty("--footer-h", `${bottomPx}px`);
+
+        const pad = viewH < 520 ? 8 : 12;
+        const safeTop = Math.min(viewH * 0.40, topPx + pad);
+        const safeBottom = Math.min(viewH * 0.40, bottomPx + pad);
+        const safeH = Math.max(120, viewH - safeTop - safeBottom);
+        const safeCenterY = safeTop + safeH * 0.5;
+        const clampedOffsetY = Math.max(-viewH * 0.24, Math.min(viewH * 0.24, viewH * 0.5 - safeCenterY));
+
+        safeMetrics.top = safeTop;
+        safeMetrics.bottom = safeBottom;
+        safeMetrics.safeH = safeH;
+        safeMetrics.viewW = viewW;
+        safeMetrics.viewH = viewH;
+
+        if (camera && isFinite(clampedOffsetY)) {
+          camera.aspect = viewW / viewH;
+          camera.setViewOffset(viewW, viewH, 0, clampedOffsetY, viewW, viewH);
+          camera.updateProjectionMatrix();
+        }
+
+        if (renderer) {
+          renderer.setSize(viewW, viewH);
+        }
+
+        applyPresetTargets(state.currentPreset, Boolean(immediate));
+      }
+
+      function scheduleSafeLayout(immediate) {
+        if (layoutRafId !== null) cancelAnimationFrame(layoutRafId);
+        layoutRafId = requestAnimationFrame(() => {
+          layoutRafId = null;
+          updateSafeLayout(Boolean(immediate));
+        });
+      }
+
+      function setCameraPreset(preset) {
+        state.currentPreset = preset;
+        document.querySelectorAll("[data-cam]").forEach((b) => {
+          b.classList.toggle("active", b.dataset.cam === preset);
+        });
+        applyPresetTargets(preset, false);
+      }
+
+      // =======================================================================
+      // 11. AUDIO & PAGE NAVIGATION
+      // =======================================================================
+      let audioCtx = null;
+      function playPaperSound(forward) {
+        if (!state.soundEnabled) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+
+          const dur = 0.26;
+          const sampleRate = audioCtx.sampleRate;
+          const buffer = audioCtx.createBuffer(1, Math.floor(sampleRate * dur), sampleRate);
+          const data = buffer.getChannelData(0);
+          let prev = 0;
+          for (let i = 0; i < data.length; i++) {
+            const env = Math.sin((i / data.length) * Math.PI);
+            const white = Math.random() * 2 - 1;
+            prev = prev * 0.65 + white * 0.35;
+            data[i] = prev * env * 0.28;
+          }
+
+          const src = audioCtx.createBufferSource();
+          src.buffer = buffer;
+
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "bandpass";
+          filter.frequency.setValueAtTime(forward ? 1200 : 950, audioCtx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(forward ? 2400 : 1700, audioCtx.currentTime + dur);
+          filter.Q.value = 1.1;
+
+          const gain = audioCtx.createGain();
+          gain.gain.setValueAtTime(0.01, audioCtx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.24, audioCtx.currentTime + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(audioCtx.destination);
+          src.start();
+        } catch (_err) {
+          // 오디오 차단 환경에서는 조용히 무시
+        }
+      }
+
+      function setPage(nextIdx, withSound) {
+        const clamped = Math.max(0, Math.min(NUM_PAGES, nextIdx));
+        if (clamped === state.targetPage) return;
+        const forward = clamped > state.targetPage;
+        state.targetPage = clamped;
+        updateHitboxes();
+        updateUI();
+        if (withSound) playPaperSound(forward);
+      }
+
+      function stopAutoPlay() {
+        if (state.autoPlayTimer !== null) {
+          clearInterval(state.autoPlayTimer);
+          state.autoPlayTimer = null;
+        }
+        const btn = document.getElementById("btnAuto");
+        if (btn) btn.classList.remove("active");
+      }
+
+      function toggleAutoPlay() {
+        if (state.autoPlayTimer !== null) {
+          stopAutoPlay();
+          return;
+        }
+        if (state.targetPage >= NUM_PAGES) {
+          setPage(0, false);
+        }
+        const btn = document.getElementById("btnAuto");
+        if (btn) btn.classList.add("active");
+        state.autoPlayTimer = setInterval(() => {
+          if (state.targetPage < NUM_PAGES) {
+            setPage(state.targetPage + 1, true);
+          } else {
+            stopAutoPlay();
+          }
+        }, AUTO_INTERVAL);
+      }
+
+      function updateUI() {
+        const p = state.targetPage;
+        const counterEl = document.getElementById("pageCounter");
+        const captionEl = document.getElementById("layerCaption");
+        const sliderEl = document.getElementById("pageSlider");
+        const btnPrev = document.getElementById("btnPrev");
+        const btnNext = document.getElementById("btnNext");
+
+        if (counterEl) counterEl.textContent = `${p} / ${NUM_PAGES}장`;
+        if (sliderEl) sliderEl.value = String(p);
+        if (btnPrev) btnPrev.disabled = p <= 0;
+        if (btnNext) btnNext.disabled = p >= NUM_PAGES;
+
+        const captions = LAYER_CAPTIONS[state.theme] || LAYER_CAPTIONS.forest;
+        if (captionEl) {
+          captionEl.textContent = p === 0
+            ? `${THEME_META[state.theme].title} · 책장을 넘겨보세요`
+            : `${String(p).padStart(2, "0")} · ${captions[p - 1] || ""}`;
+        }
+      }
+
+      // =======================================================================
+      // 12. INPUT & EVENT BINDING
+      // =======================================================================
+      function handleCanvasTap(clientX, clientY) {
+        if (!renderer || !camera || !raycaster) return;
+        const rect = renderer.domElement.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+
+        const ndc = new THREE.Vector2(
+          ((clientX - rect.left) / rect.width) * 2 - 1,
+          -((clientY - rect.top) / rect.height) * 2 + 1
+        );
+        raycaster.setFromCamera(ndc, camera);
+
+        const hitsRight = rightHitbox ? raycaster.intersectObject(rightHitbox) : [];
+        if (hitsRight.length > 0 && state.targetPage < NUM_PAGES) {
+          stopAutoPlay();
+          setPage(state.targetPage + 1, true);
+          return;
+        }
+        const hitsLeft = leftHitbox ? raycaster.intersectObject(leftHitbox) : [];
+        if (hitsLeft.length > 0 && state.targetPage > 0) {
+          stopAutoPlay();
+          setPage(state.targetPage - 1, true);
+        }
+      }
+
+      function bindEvents() {
+        const container = document.getElementById("canvas-container");
+
+        // 테마 전환 (항상 0 / 32장 처음 화면에서 시작)
+        document.querySelectorAll("[data-theme]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const nextTheme = btn.dataset.theme;
+            if (!nextTheme || nextTheme === state.theme) return;
+            state.theme = nextTheme;
+            document.querySelectorAll("[data-theme]").forEach((b) => {
+              b.classList.toggle("active", b.dataset.theme === nextTheme);
+            });
+            buildThemePages(nextTheme, true);
+          });
+        });
+
+        // 페이지 이동
+        document.getElementById("btnReset").addEventListener("click", () => {
+          stopAutoPlay();
+          setPage(0, true);
+        });
+        document.getElementById("btnPrev").addEventListener("click", () => {
+          stopAutoPlay();
+          setPage(state.targetPage - 1, true);
+        });
+        document.getElementById("btnNext").addEventListener("click", () => {
+          stopAutoPlay();
+          setPage(state.targetPage + 1, true);
+        });
+        document.getElementById("btnAuto").addEventListener("click", toggleAutoPlay);
+        document.getElementById("pageSlider").addEventListener("input", (e) => {
+          stopAutoPlay();
+          setPage(parseInt(e.target.value, 10) || 0, false);
+        });
+
+        // 색채 스타일 전환 (현재 페이지 유지)
+        document.getElementById("btnColorStyle").addEventListener("click", (e) => {
+          state.colorStyleIndex = (state.colorStyleIndex + 1) % COLOR_STYLES.length;
+          e.currentTarget.textContent = COLOR_STYLES[state.colorStyleIndex].label;
+          buildThemePages(state.theme, false);
+        });
+
+        // 조명 분위기 전환
+        document.getElementById("btnMood").addEventListener("click", () => {
+          state.moodIndex = (state.moodIndex + 1) % MOODS.length;
+          applyMood(state.moodIndex);
+        });
+
+        // 종이 소리 토글
+        document.getElementById("btnSound").addEventListener("click", (e) => {
+          state.soundEnabled = !state.soundEnabled;
+          e.currentTarget.classList.toggle("active", state.soundEnabled);
+        });
+
+        // 시점 프리셋
+        document.querySelectorAll("[data-cam]").forEach((btn) => {
+          btn.addEventListener("click", () => setCameraPreset(btn.dataset.cam));
+        });
+
+        // 조명 각도 & 종이 간격 슬라이더
+        document.getElementById("lightSlider").addEventListener("input", (e) => {
+          state.lightAngle = parseFloat(e.target.value) || 0;
+          updateLightPosition();
+        });
+        document.getElementById("spacingSlider").addEventListener("input", (e) => {
+          state.layerSpacing = parseFloat(e.target.value) || 0.022;
+          markAllPagesDirty();
+        });
+
+        // 모바일 기능 팝오버
+        const setControlsOpen = (open) => {
+          if (!footerDockEl || !btnToggleControlsEl) return;
+          footerDockEl.classList.toggle("controls-open", open);
+          btnToggleControlsEl.classList.toggle("active", open);
+          btnToggleControlsEl.setAttribute("aria-expanded", String(open));
+        };
+        if (btnToggleControlsEl) {
+          btnToggleControlsEl.addEventListener("click", () => {
+            setControlsOpen(!footerDockEl.classList.contains("controls-open"));
+          });
+        }
+        if (btnCloseControlsEl) {
+          btnCloseControlsEl.addEventListener("click", () => setControlsOpen(false));
+        }
+
+        // 키보드 단축키
+        window.addEventListener("keydown", (e) => {
+          if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+          if (e.key === "ArrowRight") {
+            stopAutoPlay();
+            setPage(state.targetPage + 1, true);
+          } else if (e.key === "ArrowLeft") {
+            stopAutoPlay();
+            setPage(state.targetPage - 1, true);
+          } else if (e.key === " ") {
+            e.preventDefault();
+            toggleAutoPlay();
+          } else if (e.key === "Escape") {
+            setControlsOpen(false);
+          }
+        });
+
+        // 마우스 드래그 회전 & 클릭 넘김
+        container.addEventListener("mousedown", (e) => {
+          state.isDragging = true;
+          state.dragDist = 0;
+          state.lastX = e.clientX;
+          state.lastY = e.clientY;
+        });
+        window.addEventListener("mousemove", (e) => {
+          if (!state.isDragging) return;
+          const dx = e.clientX - state.lastX;
+          const dy = e.clientY - state.lastY;
+          state.dragDist += Math.hypot(dx, dy);
+          state.lastX = e.clientX;
+          state.lastY = e.clientY;
+          state.targetCamTheta -= dx * 0.0065;
+          state.targetCamPhi = Math.max(0.08, Math.min(1.42, state.targetCamPhi - dy * 0.006));
+        });
+        window.addEventListener("mouseup", (e) => {
+          if (!state.isDragging) return;
+          if (state.dragDist < 8) {
+            handleCanvasTap(e.clientX, e.clientY);
+          }
+          state.isDragging = false;
+        });
+
+        container.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          state.targetCamRadius = Math.max(3.6, Math.min(24.0, state.targetCamRadius + e.deltaY * 0.005));
+        }, { passive: false });
+
+        // 터치 회전 및 핀치 줌
+        container.addEventListener("touchstart", (e) => {
+          if (e.touches.length === 1) {
+            state.isDragging = true;
+            state.dragDist = 0;
+            state.lastX = e.touches[0].clientX;
+            state.lastY = e.touches[0].clientY;
+            state.pinchDist = 0;
+          } else if (e.touches.length === 2) {
+            state.isDragging = false;
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            state.pinchDist = Math.hypot(dx, dy);
+          }
+        }, { passive: true });
+
+        container.addEventListener("touchmove", (e) => {
+          if (e.touches.length === 1 && state.isDragging) {
+            const dx = e.touches[0].clientX - state.lastX;
+            const dy = e.touches[0].clientY - state.lastY;
+            state.dragDist += Math.hypot(dx, dy);
+            state.lastX = e.touches[0].clientX;
+            state.lastY = e.touches[0].clientY;
+            state.targetCamTheta -= dx * 0.007;
+            state.targetCamPhi = Math.max(0.08, Math.min(1.42, state.targetCamPhi - dy * 0.0065));
+          } else if (e.touches.length === 2) {
+            const dx = e.touches[0].clientX - e.touches[1].clientX;
+            const dy = e.touches[0].clientY - e.touches[1].clientY;
+            const dist = Math.hypot(dx, dy);
+            if (state.pinchDist > 0) {
+              const delta = state.pinchDist - dist;
+              state.targetCamRadius = Math.max(3.6, Math.min(24.0, state.targetCamRadius + delta * 0.015));
+            }
+            state.pinchDist = dist;
+          }
+        }, { passive: true });
+
+        container.addEventListener("touchend", (e) => {
+          if (state.isDragging && state.dragDist < 10 && e.changedTouches.length === 1) {
+            handleCanvasTap(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+          }
+          if (e.touches.length < 2) state.pinchDist = 0;
+          state.isDragging = false;
+        }, { passive: true });
+
+        // 화면 회전 · 리사이즈 대응 (ResizeObserver 루프 방지용 rAF 적용)
+        let resizeTimer = null;
+        const onResize = () => {
+          scheduleSafeLayout(false);
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(() => scheduleSafeLayout(false), 160);
+        };
+        window.addEventListener("resize", onResize);
+        window.addEventListener("orientationchange", onResize);
+
+        if (typeof ResizeObserver !== "undefined") {
+          const ro = new ResizeObserver(() => scheduleSafeLayout(false));
+          if (headerEl) ro.observe(headerEl);
+          if (footerEl) ro.observe(footerEl);
+        }
+
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready
+            .then(() => {
+              if (pages.length === NUM_PAGES) {
+                buildThemePages(state.theme, false);
+              }
+              scheduleSafeLayout(false);
+            })
+            .catch(() => {});
+        }
+      }
+
+      // =======================================================================
+      // 13. ANIMATION LOOP
+      // =======================================================================
+      let lastTime = 0;
+      function animate(now) {
+        requestAnimationFrame(animate);
+        const dt = lastTime ? Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000)) : 0.016;
+        lastTime = now;
+
+        // 페이지 넘김 진행
+        const step = dt / FLIP_DURATION;
+        for (let i = 0; i < pages.length; i++) {
+          const pObj = pages[i];
+          const target = i < state.targetPage ? 1 : 0;
+          if (Math.abs(pObj.progress - target) > 0.0001) {
+            if (pObj.progress < target) {
+              pObj.progress = Math.min(target, pObj.progress + step);
+            } else {
+              pObj.progress = Math.max(target, pObj.progress - step);
+            }
+            updatePageGeometry(pObj, i);
+          } else if (pObj.dirty) {
+            pObj.progress = target;
+            updatePageGeometry(pObj, i);
+          }
+        }
+
+        // 카메라 부드러운 보간
+        if (camera && state.lookAt && state.targetLookAt) {
+          const damp = 1 - Math.exp(-dt * 8.5);
+          state.camTheta += (state.targetCamTheta - state.camTheta) * damp;
+          state.camPhi += (state.targetCamPhi - state.camPhi) * damp;
+          state.camRadius += (state.targetCamRadius - state.camRadius) * damp;
+          state.lookAt.lerp(state.targetLookAt, damp);
+
+          const sinP = Math.sin(state.camPhi);
+          camera.position.set(
+            state.lookAt.x + state.camRadius * sinP * Math.sin(state.camTheta),
+            state.lookAt.y + state.camRadius * Math.cos(state.camPhi),
+            state.lookAt.z + state.camRadius * sinP * Math.cos(state.camTheta)
+          );
+          camera.lookAt(state.lookAt);
+        }
+
+        if (renderer && scene && camera) {
+          renderer.render(scene, camera);
+        }
+      }
+
+      // =======================================================================
+      // 14. SAFE BOOTSTRAP
+      // =======================================================================
+      function boot() {
+        if (typeof THREE === "undefined") {
+          showToast("3D 엔진(Three.js)을 불러오지 못했습니다. 네트워크 연결을 확인한 뒤 새로고침해 주세요.", 0);
+          return;
+        }
+        try {
+          initScene();
+          bindEvents();
+          requestAnimationFrame(animate);
+        } catch (err) {
+          showToast("초기화 중 오류가 발생했습니다: " + (err && err.message ? err.message : "WebGL을 확인해 주세요."), 0);
+          console.error(err);
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
