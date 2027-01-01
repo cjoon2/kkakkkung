@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>자동차 나라</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;background:#1d1410;color:#2b1d12;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+canvas#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas#gl:active{cursor:grabbing}
+#panel{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(620px,calc(100% - 20px));background:#f7efdc;border:1px solid #c9b48a;border-radius:14px;padding:12px 16px;box-shadow:0 10px 30px #0008}
+#dots{display:flex;gap:4px;margin-bottom:8px}
+#dots button{flex:1;height:6px;border:0;border-radius:3px;background:#dccba6;cursor:pointer}
+#dots button.on{background:#b3201a}
+#name{font-size:17px;font-weight:800}
+#num{font-size:12px;color:#8a6d45;margin-right:8px}
+#desc{font-size:13.5px;line-height:1.5;margin-top:4px;min-height:41px;word-break:keep-all}
+.row{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap;align-items:center}
+.row button{font:inherit;font-size:13.5px;font-weight:700;padding:8px 14px;border-radius:9px;border:1px solid #a8895a;background:#fffaf0;color:#2b1d12;cursor:pointer}
+.row button.main{background:#b3201a;border-color:#8d1611;color:#fff}
+.row button.on{background:#2b1d12;color:#fff}
+.row button:disabled{opacity:.4;cursor:default}
+button:focus-visible,input:focus-visible{outline:3px solid #1976d2;outline-offset:2px}
+#extra:not(.show){display:none}
+#extra label{font-size:13px;font-weight:700;display:flex;gap:6px;align-items:center;flex:1;min-width:150px}
+#extra input{flex:1;accent-color:#b3201a;min-width:60px}
+#hint{position:fixed;top:12px;left:0;right:0;text-align:center;color:#e8d9bb;font-size:12.5px;pointer-events:none;text-shadow:0 1px 3px #000;padding:0 10px}
+button,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* 휴대폰 세로 */
+@media (max-width:600px) and (orientation:portrait){
+  #panel{width:calc(100% - 12px);bottom:calc(6px + env(safe-area-inset-bottom));padding:10px 12px}
+  #name{font-size:16px}
+  #desc{font-size:13px;min-height:58px}
+  .row{gap:6px;margin-top:8px}
+  .row button{flex:1 1 auto;padding:11px 6px;font-size:13px;white-space:nowrap}
+  #extra label{flex:1 1 100%}
+  #extra input{height:30px}
+}
+/* 휴대폰 가로: 안내판을 오른쪽에 세로로 */
+@media (orientation:landscape) and (max-height:540px){
+  #panel{left:auto;transform:none;right:calc(6px + env(safe-area-inset-right));top:6px;bottom:6px;width:clamp(210px,32vw,290px);padding:10px 12px;overflow-y:auto;touch-action:pan-y}
+  #name{font-size:15px}
+  #desc{font-size:12.5px;min-height:0;line-height:1.45}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  .row button{padding:8px 4px;font-size:12.5px}
+  #extra label{grid-column:1/-1;min-width:0;font-size:12px}
+  #extra button{grid-column:1/-1}
+  #hint{display:none}
+}
+#err{position:fixed;inset:0;display:none;place-items:center;color:#fff;text-align:center;padding:24px}
+#pages{display:flex;gap:5px;overflow-x:auto;margin-bottom:8px;padding:2px;scrollbar-width:thin;position:relative;touch-action:pan-x}
+#pages button{flex:0 0 auto;font:inherit;font-size:12px;font-weight:700;padding:5px 9px;border-radius:20px;border:1px solid #c9b48a;background:#fffaf0;color:#5a3d24;cursor:pointer;white-space:nowrap}
+#pages button.on{background:#14315c;border-color:#14315c;color:#fff}
+#panel{width:min(660px,calc(100% - 20px))}
+#dots{min-height:6px}
+#extra.show{max-height:30vh;overflow-y:auto;touch-action:pan-y}
+@media (max-width:600px) and (orientation:portrait){#panel{width:calc(100% - 12px)}#extra label{flex:1 1 45%;min-width:0;flex-direction:column;align-items:stretch;gap:0}#extra input{width:100%;flex:none}}
+@media (orientation:landscape) and (max-height:540px){#panel{width:clamp(220px,33vw,300px)}#pages{flex:0 0 auto}#extra.show{max-height:none;overflow:visible}#extra label{flex-direction:column;align-items:stretch;gap:0}#extra input{width:100%}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="자동차 나라 3D 팝업북"></canvas>
+<div id="hint">끌어서 돌려 보기 · 휠/두 손가락으로 확대 · ← → 키로 넘기기</div>
+<div id="panel">
+  <div id="pages"></div>
+  <div id="dots"></div>
+  <div><span id="num"></span><span id="name"></span></div>
+  <div id="desc" aria-live="polite"></div>
+  <div class="row">
+    <button id="prev">이전</button>
+    <button id="next" class="main">책 펼치기</button>
+    <button id="auto">자동 재생</button>
+    <button id="reset">표지로</button>
+  </div>
+  <div class="row" id="extra"></div>
+</div>
+<div id="err">3D 화면을 불러오지 못했습니다. 인터넷 연결을 확인하고, 최신 브라우저에서 다시 열어 주세요.</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+if(!window.THREE){document.getElementById('err').style.display='grid';return;}
+const T=THREE, $=id=>document.getElementById(id);
+const canvas=$('gl');
+let renderer;
+try{renderer=new T.WebGLRenderer({canvas,antialias:true});}catch(e){$('err').style.display='grid';return;}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=T.sRGBEncoding;
+renderer.toneMapping=T.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.08;
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=T.PCFSoftShadowMap;
+
+const scene=new T.Scene();
+scene.background=new T.Color(0x1d1410);
+const camera=new T.PerspectiveCamera(36,1,.1,200);
+
+/* 반사 환경 (스튜디오 조명) */
+(function(){
+  const env=new T.Scene();
+  env.add(new T.Mesh(new T.BoxGeometry(40,30,40),new T.MeshBasicMaterial({color:0x6d6660,side:T.BackSide})));
+  const panel=(w,h,x,y,z,c)=>{const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));m.position.set(x,y,z);m.lookAt(0,0,0);env.add(m);};
+  panel(16,10,0,14,0,0xffffff);panel(10,6,-18,4,8,0xfff1dc);panel(10,6,18,5,-6,0xdbe8ff);panel(24,3,0,3,19,0xeeeeee);
+  const p=new T.PMREMGenerator(renderer);
+  scene.environment=p.fromScene(env,.04).texture;p.dispose();
+})();
+
+scene.add(new T.HemisphereLight(0xfff4e4,0x3a2a1c,.35));
+const sun=new T.DirectionalLight(0xfff0da,1.5);
+sun.position.set(7,14,9);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:40});
+sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;
+scene.add(sun);
+const rim=new T.DirectionalLight(0xbcd4ff,.45);rim.position.set(-10,7,-10);scene.add(rim);
+
+/* ---------- 텍스처 ---------- */
+function tex(w,h,draw,rx,ry){
+  const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=renderer.capabilities.getMaxAnisotropy();
+  if(rx){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rx,ry);}
+  return t;
+}
+const std=(o)=>new T.MeshStandardMaterial(o);
+const M={
+  red:new T.MeshPhysicalMaterial({color:0xb80f0a,roughness:.32,metalness:.25,clearcoat:1,clearcoatRoughness:.08}),
+  dred:std({color:0x7a0b08,roughness:.45,metalness:.3}),
+  white:new T.MeshPhysicalMaterial({color:0xf2f0ea,roughness:.35,clearcoat:.8}),
+  black:std({color:0x141414,roughness:.6,metalness:.2}),
+  rubber:std({color:0x161616,roughness:.92}),
+  chrome:std({color:0xe6e9ec,roughness:.14,metalness:1}),
+  alu:std({color:0xb9bec3,roughness:.38,metalness:.9}),
+  steel:std({color:0x4a4e54,roughness:.45,metalness:.85}),
+  brass:std({color:0xc9a04a,roughness:.3,metalness:1}),
+  glass:new T.MeshPhysicalMaterial({color:0x0d1a26,roughness:.04,metalness:.6,clearcoat:1,envMapIntensity:1.5}),
+  yellow:std({color:0xf3d21b,roughness:.35,metalness:.3,emissive:0x302800}),
+  hose:std({color:0xd9c7a0,roughness:.85}),
+  hoseR:std({color:0x9e2a1e,roughness:.8}),
+  lamp:std({color:0xfff6d5,roughness:.1,emissive:0x333022}),
+  amber:std({color:0xff9a1a,roughness:.2,emissive:0x331a00}),
+  tail:std({color:0xc40000,roughness:.2,emissive:0x2a0000})
+};
+const plateTex=tex(128,128,(g,w,h)=>{
+  g.fillStyle='#9aa0a6';g.fillRect(0,0,w,h);
+  for(let y=0;y<4;y++)for(let x=0;x<4;x++){
+    g.save();g.translate(x*32+16,y*32+16);g.rotate((x+y)%2?Math.PI/4:-Math.PI/4);
+    g.fillStyle='#e8ebee';g.fillRect(-12,-3,24,5);g.fillStyle='#666c72';g.fillRect(-12,2,24,2);g.restore();
+  }},3,1);
+M.plate=std({map:plateTex,roughness:.35,metalness:.8});
+const shutterTex=tex(64,256,(g,w,h)=>{
+  for(let y=0;y<h;y+=16){const gr=g.createLinearGradient(0,y,0,y+16);gr.addColorStop(0,'#eef1f3');gr.addColorStop(.6,'#aab0b6');gr.addColorStop(1,'#5d6369');g.fillStyle=gr;g.fillRect(0,y,w,16);}
+});
+M.shutter=std({map:shutterTex,roughness:.35,metalness:.75});
+
+/* ---------- 도형 도우미 ---------- */
+function mesh(geo,mat,parent,x,y,z){
+  const m=new T.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=m.receiveShadow=true;parent.add(m);return m;
+}
+const box=(p,w,h,d,mat,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),mat,p,x,y,z);
+function cyl(p,r,len,mat,x,y,z,axis,seg,r2){
+  const m=mesh(new T.CylinderGeometry(r,r2===undefined?r:r2,len,seg||28),mat,p,x,y,z);
+  if(axis==='x')m.rotation.z=Math.PI/2; if(axis==='z')m.rotation.x=Math.PI/2; return m;
+}
+function extrude(p,shape,depth,mat,z,bevel){
+  const b=bevel===undefined?.07:bevel;
+  const g=new T.ExtrudeGeometry(shape,{depth:depth-2*b,bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelOffset:-b,bevelSegments:4,curveSegments:24});
+  g.translate(0,0,-(depth-2*b)/2);
+  return mesh(g,mat,p,0,0,z||0);
+}
+function poly(pts){const s=new T.Shape();s.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],pts[i][1]);s.closePath();return s;}
+function rbox(p,w,h,d,mat,x,y,z,r){
+  r=r||.06;const m=extrude(p,poly([[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]]),d,mat,0,Math.min(r,w/2.1,h/2.1,d/2.1));
+  m.position.set(x,y,z);return m;
+}
+function tube(p,pts,r,mat){
+  const c=new T.CatmullRomCurve3(pts.map(a=>new T.Vector3(a[0],a[1],a[2])));
+  return mesh(new T.TubeGeometry(c,Math.max(16,pts.length*10),r,10,false),mat,p);
+}
+function decal(p,w,h,texture,x,y,z,ry,extra){
+  const m=mesh(new T.PlaneGeometry(w,h),std(Object.assign({map:texture,transparent:true,roughness:.35,metalness:.1,polygonOffset:true,polygonOffsetFactor:-2},extra||{})),p,x,y,z);
+  m.rotation.y=ry||0;m.castShadow=false;return m;
+}
+const textTex=(txt,w,h,color,size,bg)=>tex(w,h,(g)=>{
+  if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h);}
+  g.fillStyle=color;g.font='900 '+size+'px "Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif';
+  g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,h/2);
+});
+
+const woodTex=tex(1024,1024,(g,w,h)=>{
+  g.fillStyle='#4a2f1d';g.fillRect(0,0,w,h);
+  for(let i=0;i<900;i++){g.strokeStyle=`rgba(${Math.random()<.5?'20,10,4':'130,88,52'},${Math.random()*.22})`;g.lineWidth=Math.random()*3+.5;
+    const y=Math.random()*h;g.beginPath();g.moveTo(0,y);g.bezierCurveTo(w*.3,y+Math.random()*16-8,w*.6,y+Math.random()*16-8,w,y);g.stroke();}
+},7,7);
+const table=mesh(new T.PlaneGeometry(300,300),std({map:woodTex,roughness:.85,envMapIntensity:.2}),scene,0,-.72,0);
+table.rotation.x=-Math.PI/2;table.castShadow=false;
+/* ---------- 공통 부품 ---------- */
+const sides=[1,-1];
+const paint=(c,o)=>new T.MeshPhysicalMaterial(Object.assign({color:c,roughness:.3,metalness:.25,clearcoat:1,clearcoatRoughness:.08},o||{}));
+const P_={orange:paint(0xf07012),blue:paint(0x1455b8),navy:paint(0x0c2a63),green:paint(0x1d8a4c),yellow:paint(0xf2b705,{metalness:.15,roughness:.4}),silver:paint(0xc4c9cf,{metalness:.7}),white:M.white,red:M.red};
+function arch(sh,cx,y0,r,cy){const dy=y0-cy,dx=Math.sqrt(r*r-dy*dy),a=Math.asin(dy/r);sh.lineTo(cx-dx,y0);sh.absarc(cx,cy,r,Math.PI-a,a,true);}
+/* 옆모습: 아래쪽에 바퀴집(arches)을 파고 위쪽 점(top)을 이어 만듦 */
+function body(g,x0,x1,y0,arches,r,cy,top,depth,mat,z,bev){
+  const sh=new T.Shape();sh.moveTo(x0,y0);
+  arches.slice().sort((a,b)=>a-b).forEach(cx=>arch(sh,cx,y0,r,cy));
+  sh.lineTo(x1,y0);top.forEach(p=>sh.lineTo(p[0],p[1]));sh.closePath();
+  return extrude(g,sh,depth,mat,z||0,bev===undefined?.08:bev);
+}
+const tireCache={};
+function wheel(g,x,s,R,z,W){
+  W=W||.55;
+  const key=R+'_'+W;
+  if(!tireCache[key])tireCache[key]=new T.LatheGeometry([[R*.64,-W/2],[R*.84,-W/2-.01],[R*.95,-W*.43],[R,-W*.31],[R,W*.31],[R*.95,W*.43],[R*.84,W/2+.01],[R*.64,W/2]].map(a=>new T.Vector2(a[0],a[1])),48);
+  const w=new T.Group();w.position.set(x,R,s*z);w.scale.z=s;g.add(w);
+  const spin=new T.Group();w.add(spin);
+  mesh(tireCache[key],M.rubber,spin).rotation.x=Math.PI/2;
+  for(let i=0;i<30;i++){const a=i/30*Math.PI*2;box(spin,R*.08,.03,W*.6,M.rubber,Math.cos(a)*R,Math.sin(a)*R,0).rotation.z=a+Math.PI/2;}
+  mesh(new T.TorusGeometry(R*.62,.035,10,40),M.chrome,spin,0,0,W/2-.01);
+  cyl(spin,R*.6,W*.78,M.alu,0,0,0,'z',36);
+  cyl(spin,R*.46,.05,M.steel,0,0,W*.4,'z');
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2;box(spin,R*.5,R*.11,.05,M.chrome,Math.cos(a)*R*.3,Math.sin(a)*R*.3,W*.45).rotation.z=a;}
+  cyl(spin,R*.17,.14,M.chrome,0,0,W*.48,'z');
+  return spin;
+}
+function wheels(P,xs,R,z,W){const out=[];xs.forEach(x=>sides.forEach(s=>out.push(wheel(P.piece(),x,s,R,z,W))));return out;}
+function fender(g,cx,cy,r,s,z){const m=mesh(new T.TorusGeometry(r,.065,10,36,Math.PI*.84),M.black,g,cx,cy,s*z);m.rotation.z=Math.PI*.08;}
+function chassis(P,x0,x1,axles,R){
+  let g=P.piece();sides.forEach(s=>box(g,x1-x0,.22,.18,M.steel,(x0+x1)/2,R+.3,s*.6));
+  for(let x=x0+.2;x<x1;x+=1.4)box(g,.15,.15,1.2,M.steel,x,R+.28,0);
+  g=P.piece();axles.forEach(x=>{cyl(g,.1,2.1,M.black,x,R,0,'z');mesh(new T.SphereGeometry(.22,18,12),M.black,g,x,R,0);});
+  cyl(g,.07,axles[0]-axles[axles.length-1],M.alu,(axles[0]+axles[axles.length-1])/2,R,0,'x');
+  sides.forEach(s=>cyl(g,.27,1.1,M.alu,(axles[0]+axles[1])/2,R+.12,s*.9,'x'));
+}
+function headlights(g,x,y,z,mat){sides.forEach(s=>{box(g,.06,.24,.5,M.black,x,y,s*z);[-.11,.11].forEach(o=>cyl(g,.085,.05,mat||M.lamp,x+.03,y,s*z+o,'x'));box(g,.07,.14,.13,M.amber,x,y,s*(z+.34));});}
+function tails(g,x,y,z){sides.forEach(s=>{box(g,.05,.34,.22,M.tail,x,y,s*z);box(g,.05,.12,.22,M.amber,x,y-.26,s*z);});}
+/* 트럭 운전실: xb(뒤)~xf(앞), 바닥 y0 */
+function truckCab(P,xb,xf,fx,R,mat,roof){
+  const y0=R+.36,w=2.5,h=y0+1.1;
+  let g=P.piece();
+  body(g,xb,xf,y0,[fx],R+.16,R,[[xf,h],[xb,h]],w,mat);
+  sides.forEach(s=>fender(g,fx,R,R+.13,s,1.28));
+  g=P.piece();
+  extrude(g,poly([[xb,h-.07],[xf-.01,h-.07],[xf-.3,h+1.15],[xf-.5,h+1.3],[xb+.15,h+1.3],[xb,h+1.15]]),w-.02,mat,0,.09);
+  rbox(g,(xf-xb)*.75,.12,w-.14,roof||M.white,(xb+xf)/2-.1,h+1.34,0,.05);
+  g=P.piece();
+  const sl=Math.atan2(.29,1.22);
+  sides.forEach(s=>{rbox(g,.04,.9,1.06,M.glass,xf-.125,h+.58,s*.56,.015).rotation.z=sl;
+    box(g,.02,.025,.8,M.black,xf-.02,h+.26,s*.54).rotation.x=s*.22;
+    const z=s*(w/2+.012),mid=(xb+xf)/2+.05;
+    extrude(g,poly([[mid+.1,h+.1],[xf-.2,h+.1],[xf-.43,h+1.02],[mid+.1,h+1.02]]),.035,M.glass,z,.008);
+    extrude(g,poly([[xb+.25,h+.1],[mid-.1,h+.1],[mid-.1,h+1.02],[xb+.25,h+1.02]]),.035,M.glass,z,.008);
+    [xb+.15,mid].forEach(x=>box(g,.022,h+1.05-y0-.2,.02,M.black,x,(h+1.05+y0)/2,z));
+    [xb+.42,mid+.28].forEach(x=>box(g,.24,.06,.07,M.chrome,x,h-.14,z+s*.02));
+    rbox(g,.7,.08,.32,M.plate,xb+.45,y0-.34,s*1.18,.02);
+    tube(g,[[xf-.18,h+.75,s*1.25],[xf+.15,h+.8,s*1.52],[xf+.2,h+.55,s*1.57]],.03,M.black);
+    rbox(g,.13,.56,.24,M.black,xf+.2,h+.42,s*1.58,.05);
+  });
+  g=P.piece();
+  rbox(g,.5,.45,2.7,M.chrome,xf+.15,y0-.12,0,.12);
+  headlights(g,xf+.41,y0-.12,.85);
+  rbox(g,.06,.46,1.5,M.black,xf+.02,h-.45,0,.025);
+  for(let i=0;i<5;i++)box(g,.04,.035,1.36,M.chrome,xf+.06,h-.61+i*.08,0);
+}
+function lightbar(V,g,x,y,w,colors){
+  box(g,.45,.08,w,M.black,x,y,0);
+  const n=4,dz=w/n;
+  for(let i=0;i<n;i++){const c=colors[i<n/2?0:1];
+    const mat=new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.06,roughness:.12});
+    rbox(g,.36,.19,dz*.86,mat,x,y+.13,(i-(n-1)/2)*dz,.07);V.beacons.push({mat,phase:i<n/2?0:1});}
+}
+function sideText(g,w,h,txt,color,x,y,z,size,bg){sides.forEach(s=>decal(g,w,h,textTex(txt,Math.round(w/h*96),96,color,size||68,bg),x,y,s*z,s>0?0:Math.PI));}
+function stripe(g,w,h,color,x,y,z){sides.forEach(s=>{const m=box(g,w,h,.015,std({color,roughness:.35}),x,y,s*z);m.castShadow=false;});}
+/* 두 점 사이를 잇는 유압 실린더·케이블 */
+function rod(g,r,mat){const m=mesh(new T.CylinderGeometry(r,r,1,14),mat,g);
+  const Y=new T.Vector3(0,1,0),d=new T.Vector3();
+  return (a,b)=>{d.subVectors(b,a);const L=d.length();m.position.copy(a).addScaledVector(d,.5);m.scale.y=L;m.quaternion.setFromUnitVectors(Y,d.normalize());};}
+const V3=(x,y,z)=>new T.Vector3(x,y,z);
+
+/* 위로 갈수록 좁아지는 유리 지붕 */
+const lerpW=(y0,w0,y1,w1)=>y=>w0+(w1-w0)*(y-y0)/(y1-y0);
+function cabin(g,pts,hw,mat){
+  const geo=new T.ExtrudeGeometry(poly(pts),{depth:1,bevelEnabled:false});geo.translate(0,0,-.5);
+  const p=geo.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)*2*hw(p.getY(i)));
+  geo.computeVertexNormals();return mesh(geo,mat,g);
+}
+function pane(g,pts,hw,s,off,mat,ox,oy,oz){
+  const geo=new T.ShapeGeometry(poly(pts)),p=geo.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i);p.setXYZ(i,x-ox,y-oy,s*(hw(y)+off)-oz);}
+  geo.computeVertexNormals();return mesh(geo,mat,g);
+}
+/* 문에 붙어 함께 움직이는 창문 + 창틀, 문 뒤에는 어두운 실내 */
+function doorWindow(body_,door,pts,hw,s,frame){
+  const o=door.position;
+  pane(body_,pts,hw,s,.004,std({color:0x17181b,roughness:.9,side:T.DoubleSide}),0,0,0);
+  pane(door,pts,hw,s,.03,new T.MeshPhysicalMaterial({color:0x0d1a26,roughness:.04,metalness:.6,clearcoat:1,envMapIntensity:1.5,side:T.DoubleSide}),o.x,o.y,o.z);
+  const v=pts.map(([x,y])=>V3(x-o.x,y-o.y,s*(hw(y)+.035)-o.z));
+  v.forEach((a,i)=>rod(door,.035,frame)(a,v[(i+1)%v.length]));
+}
+/* ========== 1. 소방차 ========== */
+function buildFire(V){
+const part=V.part;
+const FX=3.25, RX1=-2.05, RX2=-3.65, WR=.66;
+
+
+/* 1 뼈대 */
+let P=part({name:'차대(프레임)',desc:'두 줄의 튼튼한 강철 뼈대와 축이에요. 물과 장비의 무게를 모두 이 위에서 받칩니다.',view:[.55,.95,19]});
+let g=P.piece();
+sides.forEach(s=>{box(g,9.4,.24,.18,M.steel,-.1,.98,s*.62);});
+[-4.5,-3,-1.3,.4,2,3.9].forEach(x=>box(g,.16,.16,1.25,M.steel,x,.96,0));
+g=P.piece();
+[FX,RX1,RX2].forEach(x=>{cyl(g,.11,2.2,M.black,x,WR,0,'z');mesh(new T.SphereGeometry(.24,20,14),M.black,g,x,WR,0);
+  sides.forEach(s=>box(g,.95,.08,.14,M.black,x,.84,s*.62));});
+cyl(g,.08,5.4,M.alu,.55,.68,0,'x');
+g=P.piece();
+sides.forEach(s=>{cyl(g,.3,1.25,M.alu,1.15,.82,s*.93,'x');[.75,1.55].forEach(x=>cyl(g,.315,.07,M.steel,x,.82,s*.93,'x'));});
+
+/* 2 바퀴 */
+P=part({name:'바퀴',desc:'무거운 차를 지탱하도록 뒤쪽은 바퀴 축이 두 개예요. 홈이 깊은 타이어는 젖은 길에서도 덜 미끄러집니다.',view:[.25,1.3,18]});
+const tireGeo=new T.LatheGeometry([[.4,-.27],[.54,-.28],[.62,-.24],[WR,-.17],[WR,.17],[.62,.24],[.54,.28],[.4,.27]].map(a=>new T.Vector2(a[0],a[1])),48);
+function wheel(x,s){
+  const g=P.piece();g.userData.anchor=WR;
+  const w=new T.Group();w.position.set(x,WR,s*1.1);w.scale.z=s;g.add(w);
+  mesh(tireGeo,M.rubber,w).rotation.x=Math.PI/2;
+  for(let i=0;i<36;i++){const a=i/36*Math.PI*2;box(w,.05,.035,.34,M.rubber,Math.cos(a)*WR,Math.sin(a)*WR,0).rotation.z=a+Math.PI/2;}
+  mesh(new T.TorusGeometry(.4,.035,10,40),M.chrome,w,0,0,.26);
+  cyl(w,.39,.42,M.alu,0,0,0,'z',36);
+  cyl(w,.3,.05,M.steel,0,0,.22,'z');
+  cyl(w,.16,.2,M.chrome,0,0,.28,'z');
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;cyl(w,.035,.09,M.chrome,Math.cos(a)*.25,Math.sin(a)*.25,.27,'z',8);}
+}
+[FX,RX1,RX2].forEach(x=>sides.forEach(s=>wheel(x,s)));
+
+/* 바퀴집이 파인 옆모습 */
+function arch(shape,cx,y0,r){
+  const dy=y0-WR,dx=Math.sqrt(r*r-dy*dy),a=Math.asin(dy/r);
+  shape.lineTo(cx-dx,y0);shape.absarc(cx,WR,r,Math.PI-a,a,true);
+}
+function fender(g,cx,s){
+  const m=mesh(new T.TorusGeometry(.79,.07,10,36,Math.PI*.84),M.black,g,cx,WR,s*1.31);m.rotation.z=Math.PI*.08;
+}
+
+/* 3 앞 범퍼 */
+P=part({name:'앞 범퍼와 전조등',desc:'튼튼한 금속 범퍼와 전조등, 방향지시등이 앞을 지켜요. 범퍼 위 무늬판은 밟고 올라서도 미끄럽지 않아요.',view:[1.15,1.22,15]});
+g=P.piece();
+rbox(g,.55,.5,2.75,M.chrome,4.95,.92,0,.14);
+box(g,.5,.04,2.5,M.plate,4.95,1.19,0);
+g=P.piece();
+sides.forEach(s=>{box(g,.06,.22,.46,M.black,5.23,.92,s*.86);
+  [-.11,.11].forEach(o=>cyl(g,.085,.05,M.lamp,5.26,.92,s*.86+o,'x'));
+  box(g,.06,.16,.18,M.amber,5.23,.92,s*1.22);
+  mesh(new T.TorusGeometry(.09,.03,8,20),M.steel,g,5.24,.75,s*.35).rotation.y=Math.PI/2;});
+
+/* 4 운전석 */
+P=part({name:'운전실(캡)',desc:'대원들이 타는 곳이에요. 넓은 유리창으로 앞을 살피며, 달리는 동안 방화복과 장비를 점검합니다.',view:[.85,1.18,16]});
+const CAB_W=2.55;
+g=P.piece();
+let s0=new T.Shape();s0.moveTo(1.95,1.02);arch(s0,FX,1.02,.82);s0.lineTo(4.8,1.02);s0.lineTo(4.8,2.12);s0.lineTo(1.95,2.12);s0.closePath();
+extrude(g,s0,CAB_W,M.red,0,.09);
+sides.forEach(s=>fender(g,FX,s));
+box(g,.9,.14,CAB_W-.5,M.black,FX,1.55,0);
+g=P.piece();
+extrude(g,poly([[1.95,2.05],[4.79,2.05],[4.5,3.22],[4.3,3.38],[2.1,3.38],[1.95,3.22]]),CAB_W-.02,M.red,0,.09);
+rbox(g,2.2,.14,CAB_W-.12,M.white,3.15,3.43,0,.06);
+g=P.piece();
+// 앞유리 (기울어진 면)
+const slant=Math.atan2(.29,1.17);
+sides.forEach(s=>{const m=rbox(g,.04,.9,1.08,M.glass,4.665,2.68,s*.57,.015);m.rotation.z=slant;
+  const w=box(g,.02,.025,.8,M.black,4.77,2.38,s*.55);w.rotation.x=s*.22;});
+sides.forEach(s=>{
+  const z=s*(CAB_W/2+.012);
+  extrude(g,poly([[3.45,2.2],[4.6,2.2],[4.37,3.12],[3.45,3.12]]),.035,M.glass,z,.008);
+  extrude(g,poly([[2.2,2.2],[3.22,2.2],[3.22,3.12],[2.2,3.12]]),.035,M.glass,z,.008);
+  // 문틈과 손잡이
+  [2.1,3.34].forEach(x=>box(g,.022,1.65,.02,M.dred,x,2.35,z));
+  [2.42,3.62].forEach(x=>box(g,.24,.06,.07,M.chrome,x,1.96,z+s*.02));
+  box(g,.04,1.0,.05,M.chrome,2.03,2.25,z+s*.06);
+  // 발판
+  rbox(g,.86,.09,.34,M.plate,2.43,.68,s*1.2,.02);
+});
+g=P.piece();
+sides.forEach(s=>{
+  tube(g,[[4.62,2.85,s*1.27],[4.95,2.9,s*1.55],[5.02,2.7,s*1.6]],.03,M.black);
+  tube(g,[[4.68,2.25,s*1.27],[4.98,2.25,s*1.55],[5.02,2.45,s*1.6]],.03,M.black);
+  rbox(g,.14,.6,.26,M.black,5.03,2.55,s*1.62,.05);
+  box(g,.02,.5,.2,M.chrome,4.955,2.55,s*1.62);
+});
+rbox(g,.06,.46,1.5,M.black,4.83,1.62,0,.025);
+for(let i=0;i<5;i++)box(g,.04,.035,1.36,M.chrome,4.87,1.46+i*.08,0);
+
+/* 5 적재함 */
+P=part({name:'장비 적재함',desc:'주름 셔터 문 안에 공기호흡기, 도끼, 구조 장비가 들어 있어요. 셔터는 좁은 길에서도 바로 열 수 있습니다.',view:[-.45,1.15,17]});
+g=P.piece();
+let s1=new T.Shape();s1.moveTo(-4.75,1.02);arch(s1,RX2,1.02,.75);arch(s1,RX1,1.02,.75);
+s1.lineTo(.5,1.02);s1.lineTo(.5,2.75);s1.lineTo(-4.75,2.75);s1.closePath();
+extrude(g,s1,2.56,M.red,0,.07);
+sides.forEach(s=>{fender(g,RX1,s);fender(g,RX2,s);});
+box(g,3,.12,1.9,M.black,-2.85,1.45,0);
+g=P.piece();
+sides.forEach(s=>{
+  const z=s*1.29;
+  [[-4.33,.66,1.55,2.1],[-2.85,1.9,1.55,2.1],[-.55,1.7,1.12,2.53]].forEach(([x,w,y0,y1])=>{
+    box(g,w+.1,y1-y0+.1,.03,M.alu,x,(y0+y1)/2,z-s*.005);
+    const m=mesh(new T.PlaneGeometry(w,y1-y0),M.shutter,g,x,(y0+y1)/2,z+s*.015);if(s<0)m.rotation.y=Math.PI;
+    box(g,w*.9,.055,.05,M.chrome,x,y0+.1,z+s*.04);
+  });
+});
+g=P.piece();
+box(g,5.25,.06,2.5,M.plate,-2.12,2.77,0);
+rbox(g,.3,.2,2.7,M.plate,-4.9,.95,0,.03);
+box(g,.03,1.0,1.7,M.shutter,-4.76,2.0,0);
+sides.forEach(s=>{box(g,.05,.42,.2,M.tail,-4.77,1.55,s*1.08);box(g,.05,.15,.2,M.amber,-4.77,1.22,s*1.08);
+  cyl(g,.028,1.55,M.chrome,-4.86,2.0,s*.98,'y',10);});
+
+/* 6 펌프 조작반 */
+P=part({name:'펌프 조작반',desc:'소방차의 심장이에요. 압력계를 보며 밸브를 돌려 물의 세기를 조절하고, 둥근 방수구에 호스를 연결합니다.',view:[.12,1.3,12.5],focus:[1.2,1.9,0]});
+g=P.piece();
+rbox(g,1.34,1.78,2.56,M.alu,1.2,1.9,0,.06);
+box(g,1.4,.07,2.6,M.plate,1.2,2.82,0);
+const gaugeTex=tex(128,128,(c)=>{
+  c.fillStyle='#fbfaf5';c.beginPath();c.arc(64,64,62,0,7);c.fill();c.strokeStyle='#222';c.lineWidth=4;
+  for(let i=0;i<=10;i++){const a=Math.PI*.75+i*Math.PI*.15;c.beginPath();c.moveTo(64+Math.cos(a)*46,64+Math.sin(a)*46);c.lineTo(64+Math.cos(a)*58,64+Math.sin(a)*58);c.stroke();}
+  c.strokeStyle='#c00';c.lineWidth=6;c.beginPath();c.moveTo(64,64);c.lineTo(94,38);c.stroke();c.fillStyle='#222';c.beginPath();c.arc(64,64,8,0,7);c.fill();
+});
+g=P.piece();
+sides.forEach(s=>{
+  const z=s*1.3,ry=s>0?0:Math.PI;
+  [[.8,2.5,.17],[1.2,2.5,.17],[1.6,2.5,.17],[1.0,2.12,.12],[1.4,2.12,.12]].forEach(([x,y,r])=>{
+    mesh(new T.TorusGeometry(r,.028,8,28),M.chrome,g,x,y,z);
+    const f=mesh(new T.CircleGeometry(r,28),std({map:gaugeTex,roughness:.2}),g,x,y,z+s*.008);f.rotation.y=ry;
+  });
+});
+g=P.piece();
+sides.forEach(s=>{
+  [.82,1.2,1.58].forEach((x,i)=>{cyl(g,.04,.14,M.chrome,x,1.82,s*1.34,'z',12);
+    box(g,.07,.24,.05,[M.tail,M.yellow,M.black][i],x,1.76,s*1.42);});
+  [[.93,1.37],[1.47,1.37]].forEach(([x,y])=>{
+    cyl(g,.21,.16,M.chrome,x,y,s*1.34,'z');cyl(g,.17,.14,M.brass,x,y,s*1.45,'z',10);cyl(g,.13,.08,M.tail,x,y,s*1.53,'z');});
+});
+
+/* 7 호스 */
+P=part({name:'소방 호스',desc:'둘둘 감긴 릴 호스와 지붕에 차곡차곡 접어 둔 호스예요. 끝에는 물줄기를 조절하는 황동 관창이 달려 있어요.',view:[-.8,.9,15],focus:[-1.5,2.8,0]});
+g=P.piece();
+for(let i=0;i<6;i++){const z=-.85+i*.17,pts=[];
+  for(let k=0;k<7;k++)pts.push([k%2?.1:-1.9,2.87+k*.028,z+(k%2?.04:-.04)]);
+  tube(g,pts,.055,i%2?M.hose:M.hoseR);}
+g=P.piece();
+sides.forEach(s=>{cyl(g,.42,.07,M.alu,.02,3.25,.55+s*.38,'z');box(g,.12,.45,.06,M.steel,.02,3.0,.55+s*.44);});
+for(let i=0;i<5;i++)for(let j=0;j<2;j++)mesh(new T.TorusGeometry(.2+j*.11,.058,10,36),M.hose,g,.02,3.25,.3+i*.125);
+tube(g,[[.2,3.0,.85],[.45,2.9,1.0],[.3,2.84,1.12],[-.6,2.84,1.12]],.058,M.hose);
+cyl(g,.075,.35,M.brass,-.78,2.85,1.12,'x',16,.05);
+g=P.piece();
+[-.2,.05].forEach(dz=>{cyl(g,.11,3.0,M.black,-1.6,2.93,-1.05+dz,'x');
+  [-3.1,-.1].forEach(x=>cyl(g,.135,.12,M.chrome,x,2.93,-1.05+dz,'x'));});
+
+/* 8 사다리 */
+P=part({name:'굴절 사다리와 방수포',desc:'높은 층의 사람을 구하고 위에서 물을 뿌려요. 받침대가 돌고 사다리가 올라가며 길게 늘어납니다.',view:[.15,1.12,19],focus:[0,3,0]});
+const swivelG=new T.Group(), boom=new T.Group(), ext=new T.Group();
+const PIV={x:-3.55,y:3.72};
+g=P.piece();
+cyl(g,.82,.28,M.steel,PIV.x,2.93,0,'y',40);
+mesh(new T.TorusGeometry(.82,.04,8,48),M.chrome,g,PIV.x,3.07,0).rotation.x=Math.PI/2;
+g=P.piece();
+const sw1=new T.Group();sw1.position.set(PIV.x,0,0);g.add(sw1);
+rbox(sw1,1.0,.3,1.25,M.red,0,3.2,0,.05);
+sides.forEach(s=>{extrude(sw1,poly([[-.45,3.3],[.45,3.3],[.16,3.85],[-.16,3.85]]),.14,M.red,s*.56,.025);cyl(sw1,.11,.2,M.chrome,0,PIV.y,s*.6,'z');});
+function ladderSection(p,len,w,h,mat){
+  sides.forEach(s=>{
+    const z=s*w/2;
+    box(p,len,.09,.07,mat,len/2,0,z);box(p,len,.055,.05,mat,len/2,h,z);
+    const n=Math.round(len/.6),d=len/n;
+    for(let i=0;i<n;i++){const up=i%2===0,m=box(p,Math.hypot(d,h),.035,.035,mat,d*(i+.5),h/2,z);m.rotation.z=Math.atan2(up?h:-h,d);}
+    for(let i=0;i<=n;i++)box(p,.035,h,.035,mat,d*i,h/2,z);
+  });
+  for(let x=.15;x<len;x+=.3)cyl(p,.028,w,M.chrome,x,0,0,'z',8);
+}
+g=P.piece();
+const sw2=new T.Group();sw2.position.set(PIV.x,0,0);g.add(sw2);
+const boom1=new T.Group();boom1.position.y=PIV.y;sw2.add(boom1);
+const b1=new T.Group();b1.position.x=-.7;boom1.add(b1);
+ladderSection(b1,6.3,.96,.42,M.alu);
+g=P.piece();
+const sw3=new T.Group();sw3.position.set(PIV.x,0,0);g.add(sw3);
+const boom2=new T.Group();boom2.position.y=PIV.y;sw3.add(boom2);
+boom2.add(ext);
+const b2=new T.Group();b2.position.set(1.4,.12,0);ext.add(b2);
+ladderSection(b2,5.9,.76,.33,M.chrome);
+cyl(b2,.1,.45,M.red,5.95,.12,0,'x');cyl(b2,.06,.35,M.brass,6.32,.12,0,'x',16,.09);
+rbox(b2,.14,.36,.9,M.red,5.75,.13,0,.03);
+g=P.piece();
+box(g,.14,.55,1.1,M.steel,2.25,3.55,0);box(g,.3,.07,1.2,M.black,2.25,3.84,0);
+
+/* 9 경광등 */
+P=part({name:'경광등과 사이렌',desc:'빨간 불빛과 큰 소리로 “비켜 주세요!”를 알려요. 흰 작업등은 밤에 현장을 환하게 비춥니다.',view:[.9,1.02,13],focus:[3.6,3.4,0]});
+const beacons=V.beacons;
+g=P.piece();
+box(g,.5,.1,2.3,M.black,4.0,3.55,0);
+[-.9,-.45,0,.45,.9].forEach((z,i)=>{
+  if(i===2){rbox(g,.36,.2,.4,M.chrome,4.0,3.67,0,.05);for(let k=0;k<3;k++)box(g,.02,.02,.32,M.black,4.19,3.62+k*.055,0);return;}
+  const mat=new T.MeshStandardMaterial({color:0xd10d0d,emissive:0xff1a0a,emissiveIntensity:.06,roughness:.12,transparent:true,opacity:.93});
+  rbox(g,.38,.2,.42,mat,4.0,3.67,z,.08);beacons.push({mat,phase:i<2?0:1});
+});
+g=P.piece();
+sides.forEach(s=>{
+  [[-4.55,2.95],[-.1,2.55],[4.82,3.0]].forEach(([x,y],i)=>{
+    const mat=std({color:0xd10d0d,emissive:0xff1a0a,emissiveIntensity:.06,roughness:.15});
+    const z=i===2?s*.95:s*1.31;
+    box(g,i===2?.05:.32,.13,i===2?.3:.05,mat,i===2?4.63:x,i===2?3.22:y-(i?0:.32),z);beacons.push({mat,phase:(i+(s>0?0:1))%2});});
+  cyl(g,.13,.14,M.chrome,2.35,3.6,s*.95,'x');cyl(g,.1,.03,M.lamp,2.43,3.6,s*.95,'x');
+});
+/* 10 도색 마감 */
+P=part({name:'반사띠와 119 표시',desc:'밤에도 잘 보이는 반사띠와 119 글자를 붙이면 소방차 완성! 사다리를 올리고 사이렌을 켜 보세요.',view:[.42,1.2,18.5]});
+const stripe=tex(512,32,(c,w,h)=>{c.fillStyle='#f4d21f';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.fillRect(0,9,w,14);
+  c.fillStyle='rgba(255,255,255,.35)';for(let x=0;x<w;x+=16)c.fillRect(x,0,6,h);});
+const chevron=tex(256,128,(c,w,h)=>{c.fillStyle='#c11';c.fillRect(0,0,w,h);c.strokeStyle='#f4d21f';c.lineWidth=20;
+  for(let i=0;i<6;i++){c.beginPath();c.moveTo(w/2,i*40-40);c.lineTo(0,i*40+40);c.moveTo(w/2,i*40-40);c.lineTo(w,i*40+40);c.stroke();}});
+g=P.piece();
+sides.forEach(s=>{
+  const ry=s>0?0:Math.PI;
+  decal(g,2.75,.16,stripe,3.37,1.88,s*(CAB_W/2+.035),ry,{emissive:0x333322});
+  [[-4.33,.66],[-2.85,1.9],[-.55,1.66]].forEach(([x,w])=>decal(g,w,.16,stripe,x,2.4<0?0:(x>-1?2.62:2.27),s*1.325,ry,{emissive:0x333322}));
+});
+decal(g,2.55,.34,chevron,-4.92,.96,0,-Math.PI/2).position.x=-5.06;
+g=P.piece();
+sides.forEach(s=>{
+  const ry=s>0?0:Math.PI;
+  decal(g,.95,.42,textTex('119',256,112,'#fff',100),2.7,1.62,s*(CAB_W/2+.04),ry);
+  decal(g,1.5,.3,textTex('안전센터',320,64,'#fff',52),-2.85,2.53,s*1.325,ry);
+  decal(g,.9,.3,textTex('소 방',192,64,'#fff',52),4.15,1.62,s*(CAB_W/2+.04),ry);
+});
+decal(g,.95,.24,textTex('119 소방',256,64,'#111',42,'#fff'),5.235,.92,0,Math.PI/2);
+decal(g,1.1,.22,textTex('FIRE · 119',320,64,'#fff',44),4.845,1.93,0,Math.PI/2);
+
+
+return {
+  controls:[{id:'ladder',label:'사다리 올리기',min:0,max:100,val:0},{id:'swivel',label:'사다리 돌리기',min:-180,max:180,val:0}],
+  update(c){
+    const l=c.ladder/100,raise=clamp(l/.6),stretch=clamp((l-.35)/.65);
+    boom1.rotation.z=boom2.rotation.z=raise*1.05;ext.position.x=stretch*4.2;
+    sw1.rotation.y=sw2.rotation.y=sw3.rotation.y=c.swivel*Math.PI/180*clamp(l/.2);
+    V.lift=l;
+  }
+};
+}
+/* ========== 2. 구급차 ========== */
+function buildAmb(V){
+const R=.56,FX=2.7,RX=-2.3,part=V.part;
+let P=part({name:'뼈대와 축',desc:'환자가 덜 흔들리도록 충격을 잘 흡수하는 뼈대와 축을 먼저 놓아요.',view:[.55,.95,18]});
+chassis(P,-4,3.6,[FX,RX],R);
+P=part({name:'바퀴',desc:'좁은 골목도 빠르게 달릴 수 있는 네 개의 바퀴예요.',view:[.25,1.3,16]});
+wheels(P,[FX,RX],R,1.1,.5);
+P=part({name:'운전석',desc:'운전하는 대원이 상황실과 연락하며 가장 빠른 길로 달립니다.',view:[.9,1.2,14]});
+let g=P.piece();
+body(g,1.3,4.25,.86,[FX],.74,R,[[4.25,1.6],[3.95,1.86],[1.3,1.86]],2.45,M.white);
+sides.forEach(s=>fender(g,FX,R,.7,s,1.25));
+g=P.piece();
+extrude(g,poly([[1.3,1.8],[3.9,1.8],[3.05,3.12],[1.3,3.12]]),2.4,M.white,0,.1);
+g=P.piece();
+const sl=Math.atan2(.85,1.32);
+rbox(g,.04,1.25,2.12,M.glass,3.53,2.5,0,.015).rotation.z=sl;
+sides.forEach(s=>{const z=s*1.215;
+  extrude(g,poly([[2.1,2.02],[3.55,2.02],[2.95,2.92],[2.1,2.92]]),.035,M.glass,z,.008);
+  box(g,.022,1.9,.02,M.black,1.95,2.0,z+s*.02);box(g,.25,.06,.07,M.chrome,2.25,1.72,z+s*.03);
+  tube(g,[[3.6,2.05,s*1.2],[3.95,2.15,s*1.48]],.035,M.black);rbox(g,.14,.5,.22,M.black,3.97,2.2,s*1.52,.05);});
+g=P.piece();rbox(g,.35,.36,2.55,M.black,4.25,.9,0,.1);headlights(g,4.28,1.38,.8);
+box(g,.05,.3,.9,M.black,4.27,1.38,0);
+P=part({name:'환자실',desc:'달리는 병실이에요. 산소, 심장충격기, 응급 처치 도구가 실려 있습니다.',view:[-.7,1.15,15],focus:[-1,2,0]});
+g=P.piece();
+box(g,5.2,.14,2.55,M.alu,-1.35,.98,0);
+sides.forEach(s=>{body(g,-3.95,1.25,.95,[RX],.74,R,[[1.25,3.45],[-3.95,3.45]],.12,M.white,s*1.24,.035);fender(g,RX,R,.7,s,1.31);});
+g=P.piece();box(g,.12,2.5,2.4,M.white,1.2,2.2,0);
+box(g,.5,1.3,.5,std({color:0x3a7d5a,roughness:.4}),.85,1.7,.85);
+box(g,1.6,.7,.45,M.white,-.3,1.4,-.95);box(g,.5,.35,.06,M.black,-.3,2.0,-1.1);
+[0,.3].forEach(o=>cyl(g,.11,1,M.chrome,.8-o,1.55,-.9,'y'));
+g=P.piece();rbox(g,5.3,.18,2.66,M.white,-1.35,3.52,0,.08);
+sides.forEach(s=>[-2.7,-.9,.35].forEach(x=>{box(g,.95,.6,.03,M.glass,x,2.7,s*1.315);}));
+P=part({name:'뒷문과 들것',desc:'뒷문을 열고 바퀴 달린 들것을 꺼내 환자를 안전하게 옮겨요.',view:[-1.0,1.15,14],focus:[-3.5,1.7,0]});
+g=P.piece();
+const doors=sides.map(s=>{const d=new T.Group();d.position.set(-3.98,0,s*1.27);g.add(d);
+  rbox(d,.1,2.38,1.25,M.white,0,2.23,-s*.625,.03);box(d,.03,.7,.75,M.glass,-.06,2.75,-s*.625);
+  box(d,.03,.2,1.2,std({color:0xd8261c}),-.06,1.9,-s*.625);box(d,.07,.3,.06,M.chrome,-.07,2.2,-s*1.1);return d;});
+g=P.piece();
+rbox(g,.3,.16,2.7,M.plate,-4.1,.86,0,.04);tails(g,-4.07,1.3,1.18);
+const bed=new T.Group();g.add(bed);
+rbox(bed,2.7,.22,.85,std({color:0x1d4ea8,roughness:.7}),-2.4,1.55,0,.08);
+rbox(bed,.55,.16,.65,M.white,-1.25,1.73,0,.07);
+[.9,-.9].forEach(dx=>{box(bed,.3,.05,.9,M.tail,-2.4+dx*.4,1.68,0);});
+sides.forEach(s=>{tube(bed,[[-3.7,1.45,s*.45],[-1.1,1.45,s*.45]],.035,M.chrome);});
+const legs=new T.Group();bed.add(legs);
+[-3.4,-1.5].forEach(x=>sides.forEach(s=>{box(legs,.06,.95,.06,M.alu,x,.96,s*.4);cyl(legs,.14,.08,M.rubber,x,.5,s*.4,'z',18);}));
+P=part({name:'경광등과 사이렌',desc:'“삐-뽀” 소리와 불빛으로 급한 환자가 가고 있다고 알려요.',view:[.8,1.05,14],focus:[0,3.2,0]});
+g=P.piece();lightbar(V,g,2.6,3.2,2.1,[0xd8150d,0xd8150d]);
+g=P.piece();sides.forEach(s=>[-3.6,.9].forEach((x,i)=>{const mat=std({color:0xd8150d,emissive:0xd8150d,emissiveIntensity:.06});box(g,.45,.16,.05,mat,x,3.3,s*1.32);V.beacons.push({mat,phase:i});}));
+P=part({name:'띠와 119 표시',desc:'주황색 띠와 생명의 별 표시를 붙이면 구급차 완성! 뒷문을 열고 들것을 꺼내 보세요.',view:[.4,1.2,16]});
+g=P.piece();stripe(g,5.1,.3,0xe8531a,-1.35,1.78,1.315);stripe(g,2.6,.3,0xe8531a,2.55,1.5,1.245);stripe(g,5.1,.1,0x1565c0,-1.35,1.5,1.315);
+g=P.piece();
+const star=tex(128,128,c=>{c.translate(64,64);c.fillStyle='#1565c0';for(let i=0;i<3;i++){c.fillRect(-16,-58,32,116);c.rotate(Math.PI/3);}c.fillStyle='#fff';c.fillRect(-4,-44,8,88);});
+sides.forEach(s=>decal(g,.75,.75,star,-1.8,2.35,s*1.325,s>0?0:Math.PI));
+sideText(g,1.7,.5,'119 구급대','#c4170c',.0,2.25,1.325,56);
+sideText(g,.8,.4,'119','#c4170c',2.55,1.82,1.27,72);
+return {
+  controls:[{id:'door',label:'뒷문 열기',min:0,max:100,val:0},{id:'bed',label:'들것 꺼내기',min:0,max:100,val:0}],
+  update(c){const b=c.bed/100,d=Math.max(c.door/100,clamp(b*4));
+    doors.forEach((o,i)=>o.rotation.y=(i?1:-1)*d*1.75);
+    bed.position.x=-b*3.1;legs.scale.y=1;legs.visible=b>.55;}
+};
+}
+
+/* 승용차(경찰차·스포츠카) 문 안쪽 */
+function cavity(g,x0,x1,y0,y1,z){sides.forEach(s=>box(g,x1-x0,y1-y0,.02,std({color:0x17181b,roughness:.9}),(x0+x1)/2,(y0+y1)/2,s*z));}
+
+/* ========== 3. 경찰차 ========== */
+function buildPolice(V){
+const R=.58,FX=2.45,RX=-2.3,part=V.part;
+let P=part({name:'바닥과 엔진',desc:'빠르게 출동할 수 있는 힘센 엔진과 튼튼한 바닥판이에요.',view:[.55,.9,16]});
+let g=P.piece();box(g,7,.14,2,M.steel,0,.55,0);
+g=P.piece();rbox(g,1.3,.55,1.3,M.black,2.4,.9,0,.1);for(let i=0;i<4;i++)cyl(g,.13,.3,M.alu,1.95+i*.3,1.25,0,'y');
+[FX,RX].forEach(x=>cyl(g,.09,2,M.black,x,R,0,'z'));cyl(g,.09,3.4,M.alu,-2,.45,.5,'x');
+P=part({name:'바퀴',desc:'급하게 방향을 바꿔도 잘 버티는 넓은 타이어예요.',view:[.2,1.3,15]});
+wheels(P,[FX,RX],R,1.15,.48);
+P=part({name:'차체',desc:'매끈한 곡선의 차체를 씌워요. 순찰할 때 눈에 잘 띄는 흰색입니다.',view:[.75,1.1,14]});
+g=P.piece();
+body(g,-4,4.05,.55,[FX,RX],.74,R,[[4.15,1.05],[3.85,1.32],[1.7,1.62],[-2.55,1.68],[-3.9,1.55],[-4.1,1.1]],2.5,M.white,0,.16);
+sides.forEach(s=>{fender(g,FX,R,.72,s,1.25);fender(g,RX,R,.72,s,1.25);});
+cavity(g,-1.55,1.35,.72,1.62,1.256);
+g=P.piece();rbox(g,.3,.3,2.45,M.black,4.0,.68,0,.1);rbox(g,.3,.3,2.45,M.black,-3.98,.7,0,.1);
+P=part({name:'지붕과 유리',desc:'사방을 살필 수 있도록 유리창이 넓어요.',view:[.45,1.1,14],focus:[0,2,0]});
+g=P.piece();const hw=lerpW(1.62,1.25,2.58,1.08),cab=g;cabin(g,[[-2.7,1.62],[1.75,1.58],[.55,2.55],[-1.55,2.58]],hw,M.glass);
+g=P.piece();extrude(g,poly([[-1.65,2.52],[.65,2.5],[.4,2.68],[-1.45,2.7]]),2.32,M.white,0,.06);
+sides.forEach(s=>{[[[1.72,1.62],[.55,2.54]],[[-.35,1.62],[-.35,2.58]],[[-2.68,1.64],[-1.55,2.58]]].forEach(l=>tube(g,[[l[0][0],l[0][1],s*hw(l[0][1])],[l[1][0],l[1][1],s*hw(l[1][1])]],.06,M.white));
+  rbox(g,.22,.2,.34,M.white,1.55,1.82,s*1.42,.06);});
+P=part({name:'문',desc:'경찰관이 빠르게 타고 내리는 문이에요. 나중에 열어 볼 수 있어요.',view:[.15,1.25,13]});
+const doors=[];
+sides.forEach(s=>{g=P.piece();
+  [[-.1,1.45],[-1.62,1.45]].forEach(([x0,w],di)=>{const d=new T.Group();d.position.set(x0+w,0,s*1.29);g.add(d);
+    rbox(d,w,.92,.09,M.white,-w/2,1.17,0,.035);box(d,.24,.06,.05,M.chrome,-w+.3,1.44,s*.06);
+    box(d,w,.26,.015,std({color:0x0b47a1,roughness:.35}),-w/2,1.1,s*.052);
+    box(d,w,.07,.015,std({color:0xf2c500,roughness:.35}),-w/2,.9,s*.052);doorWindow(g,d,di===0?[[-.05,1.63],[1.33,1.63],[1.33,1.7],[.62,2.47],[-.05,2.47]]:[[-1.62,1.63],[-.2,1.63],[-.2,2.47],[-1.64,2.47]],hw,s,M.white);
+    doors.push({d,s});});});
+P=part({name:'램프와 그릴',desc:'밤길을 밝히는 전조등과 뒤차에 알리는 후미등이에요.',view:[1.15,1.2,13]});
+g=P.piece();headlights(g,4.12,1.05,.75);box(g,.08,.22,.75,M.black,4.14,1.0,0);
+g=P.piece();tails(g,-4.14,1.35,.95);box(g,.04,.3,.9,M.white,-4.15,1.05,0);decal(g,.85,.24,textTex('경찰 112',340,96,'#0b47a1',66,'#fff'),-4.18,1.05,0,-Math.PI/2);
+P=part({name:'경광등과 전광판',desc:'빨강·파랑 불빛과 전광판으로 위험을 알려요.',view:[-.55,1.05,13],focus:[-.4,2.5,0]});
+g=P.piece();lightbar(V,g,-.35,2.76,2.0,[0xd8150d,0x0d4ae0]);
+const msgs=['안전 운전','어린이 보호','비켜 주세요','112 신고'];let mi=0;
+const sc=document.createElement('canvas');sc.width=512;sc.height=96;const sx=sc.getContext('2d');
+const stx=new T.CanvasTexture(sc);stx.encoding=T.sRGBEncoding;
+const draw=()=>{sx.fillStyle='#08080a';sx.fillRect(0,0,512,96);sx.fillStyle='#ffb21a';sx.font='900 64px "Malgun Gothic","Noto Sans CJK KR",sans-serif';sx.textAlign='center';sx.textBaseline='middle';sx.fillText(msgs[mi],256,50);stx.needsUpdate=true;};draw();
+g=P.piece();box(g,.12,.42,1.7,M.black,-1.3,2.95,0);
+const sm=new T.MeshBasicMaterial({map:stx});[[-1.37,-Math.PI/2],[-1.23,Math.PI/2]].forEach(([x,ry])=>{mesh(new T.PlaneGeometry(1.6,.32),sm,g,x,2.95,0).rotation.y=ry;});
+P=part({name:'경찰 표시',desc:'“POLICE” 글자를 붙이면 경찰차 완성! 문을 열고 전광판 글자를 바꿔 보세요.',view:[.4,1.2,15]});
+g=P.piece();sideText(g,1.3,.4,'POLICE','#0b47a1',-2.85,1.3,1.27,62);sideText(g,1.0,.4,'경찰','#0b47a1',2.3,1.42,1.27,70);
+return {
+  controls:[{id:'door',label:'문 열기',min:0,max:100,val:0}],
+  buttons:[{label:'전광판 글자 바꾸기',click(){mi=(mi+1)%msgs.length;draw();}}],
+  update(c){doors.forEach(o=>o.d.rotation.y=o.s*c.door/100*1.05);}
+};
+}
+/* ========== 4. 굴착기 ========== */
+function buildExcavator(V){
+const part=V.part,Y=P_.yellow;
+let P=part({name:'무한궤도',desc:'바퀴 대신 넓은 띠로 움직여, 진흙과 자갈 위에서도 빠지지 않아요.',view:[.35,1.15,15]});
+sides.forEach(s=>{
+  let g=P.piece();
+  const sh=new T.Shape();sh.moveTo(-2.3,0);sh.lineTo(2.3,0);sh.absarc(2.3,.6,.6,-Math.PI/2,Math.PI/2,false);sh.lineTo(-2.3,1.2);sh.absarc(-2.3,.6,.6,Math.PI/2,Math.PI*1.5,false);
+  const h=new T.Path();h.moveTo(-2.3,.18);h.absarc(-2.3,.6,.42,Math.PI*1.5,Math.PI/2,true);h.lineTo(2.3,1.02);h.absarc(2.3,.6,.42,Math.PI/2,-Math.PI/2,true);sh.holes.push(h);
+  extrude(g,sh,.75,M.rubber,s*1.25,.04);
+  for(let x=-2.3;x<=2.31;x+=.27){box(g,.12,.08,.8,M.black,x,1.22,s*1.25);box(g,.12,.06,.8,M.black,x,.02,s*1.25);}
+  for(let a=-1.2;a<=1.21;a+=.4){[1,-1].forEach(e=>{const m=box(g,.08,.12,.8,M.black,e*(2.3+Math.cos(a)*.61),.6+Math.sin(a)*.61,s*1.25);m.rotation.z=e*a;});}
+  g=P.piece();[-2.3,2.3].forEach(x=>{cyl(g,.42,.5,M.steel,x,.6,s*1.25,'z');cyl(g,.16,.62,M.chrome,x,.6,s*1.25,'z');});
+  [-1.2,0,1.2].forEach(x=>cyl(g,.24,.5,M.steel,x,.4,s*1.25,'z'));rbox(g,4.2,.3,.35,M.black,0,.65,s*1.25,.08);
+});
+P=part({name:'회전판',desc:'이 둥근 받침 덕분에 윗몸이 한 바퀴를 빙 돌 수 있어요.',view:[.6,.95,14]});
+let g=P.piece();rbox(g,2.6,.45,1.8,M.black,0,.82,0,.08);cyl(g,1.15,.28,M.steel,0,1.18,0,'y',40);
+const slew=()=>{const gg=P.piece(),s=new T.Group();gg.add(s);slews.push(s);return s;};const slews=[];
+P=part({name:'기계실과 평형추',desc:'엔진이 들어 있어요. 뒤의 무거운 추가 차가 앞으로 넘어지지 않게 잡아 줍니다.',view:[-.8,1.1,15],focus:[0,2,0]});
+let s=slew();rbox(s,4.0,.22,2.7,M.black,-.25,1.43,0,.06);
+s=slew();rbox(s,2.3,1.25,1.5,Y,-.95,2.15,-.55,.16);for(let i=0;i<7;i++)box(s,.07,.7,.02,M.black,-1.6+i*.18,2.15,-1.31);
+cyl(s,.11,.8,M.steel,-1.6,3.1,-.7,'y');rbox(s,2.3,.8,1.1,Y,-.95,1.93,.72,.16);
+s=slew();rbox(s,.85,1.45,2.7,Y,-2.45,2.22,0,.35);stripe(s,.5,.14,0x111111,-2.45,2.3,1.36);
+P=part({name:'조종석',desc:'유리로 둘러싸인 이곳에서 조종 손잡이 두 개로 팔을 움직입니다.',view:[.55,1.15,13],focus:[.5,2.6,0]});
+s=slew();rbox(s,1.45,.3,1.05,Y,.65,1.68,.78,.08);
+s=slew();extrude(s,poly([[-.05,1.8],[1.35,1.8],[1.42,2.6],[1.15,3.5],[-.05,3.5]]),.98,M.glass,.78,.04);
+s=slew();rbox(s,1.45,.14,1.12,Y,.58,3.56,.78,.05);
+[[-.08,1.8,-.08,3.5],[.55,1.8,.55,3.5],[1.38,1.8,1.43,2.6],[1.43,2.6,1.17,3.5]].forEach(a=>sides.forEach(k=>tube(s,[[a[0],a[1],.78+k*.5],[a[2],a[3],.78+k*.5]],.045,Y)));
+lightbar(V,s,.15,3.68,.6,[0xff9a00,0xff9a00]);
+const PIV=V3(.95,1.75,-.15);
+P=part({name:'붐(큰 팔)',desc:'사람의 어깨에서 팔꿈치까지에 해당하는 큰 팔이에요.',view:[.15,1.2,16],focus:[2,2.8,0]});
+s=slew();const boom=new T.Group();boom.position.copy(PIV);s.add(boom);
+extrude(boom,poly([[-.2,-.2],[1.4,1.45],[1.85,1.75],[3.15,1.55],[3.15,1.25],[1.95,1.25],[1.55,1.0],[.35,-.2]]),.42,Y,0,.05);
+cyl(boom,.16,.6,M.chrome,0,0,0,'z');
+const c1=slew(),r1a=rod(c1,.12,M.steel),r1b=rod(c1,.07,M.chrome);
+P=part({name:'암(작은 팔)',desc:'팔꿈치 아래 부분이에요. 유압 실린더가 근육처럼 밀고 당깁니다.',view:[.1,1.2,16],focus:[3,2.4,0]});
+s=slew();const boom2=new T.Group();boom2.position.copy(PIV);s.add(boom2);
+const arm=new T.Group();arm.position.set(3,1.4,0);boom2.add(arm);
+extrude(arm,poly([[-.45,.35],[.2,.22],[1.35,-2.4],[1.1,-2.55],[-.2,-.15]]),.32,Y,0,.04);cyl(arm,.14,.55,M.chrome,0,0,0,'z');
+const c2=slew(),r2a=rod(c2,.1,M.steel),r2b=rod(c2,.06,M.chrome);
+P=part({name:'버킷(삽)',desc:'흙을 푹 퍼 올리는 삽이에요. 조종 막대로 굴착기를 직접 움직여 보세요!',view:[.5,1.2,17],focus:[2,2,0]});
+s=slew();const boom3=new T.Group();boom3.position.copy(PIV);s.add(boom3);
+const arm3=new T.Group();arm3.position.set(3,1.4,0);boom3.add(arm3);
+const bk=new T.Group();bk.position.set(1.2,-2.45,0);arm3.add(bk);
+const bs=poly([[-.1,.18],[.75,.05],[.7,-.45],[.35,-.82],[-.35,-.85],[-.15,-.7],[.25,-.66],[.5,-.38],[.53,-.1],[-.1,-.02]]);
+extrude(bk,bs,1.05,M.steel,0,.02);sides.forEach(k=>extrude(bk,poly([[-.1,.1],[.72,0],[.68,-.45],[.34,-.8],[-.3,-.82]]),.06,M.steel,k*.52,.01));
+for(let i=-2;i<=2;i++){const t=mesh(new T.ConeGeometry(.07,.3,8),M.chrome,bk,-.45,-.78,i*.21);t.rotation.z=Math.PI/2+.1;}
+cyl(bk,.1,.55,M.chrome,0,0,0,'z');
+const rot=(v,a)=>V3(v.x*Math.cos(a)-v.y*Math.sin(a),v.x*Math.sin(a)+v.y*Math.cos(a),v.z);
+return {
+  controls:[{id:'turn',label:'몸체 돌리기',min:-180,max:180,val:0},{id:'boom',label:'큰 팔',min:-10,max:40,val:0},{id:'arm',label:'작은 팔',min:-50,max:40,val:0},{id:'bk',label:'삽',min:-70,max:50,val:0}],
+  update(c){
+    const d=Math.PI/180,a=c.boom*d,b=c.arm*d;
+    slews.forEach(o=>o.rotation.y=c.turn*d);
+    boom.rotation.z=boom2.rotation.z=boom3.rotation.z=a;arm.rotation.z=arm3.rotation.z=b;bk.rotation.z=c.bk*d;
+    const foot=V3(1.75,1.5,-.15),mid=rot(V3(1.5,.95,0),a).add(PIV),m1=foot.clone().lerp(mid,.55);
+    r1a(foot,m1);r1b(m1,mid);
+    const top=rot(V3(1.75,1.85,0),a).add(PIV),elbow=rot(V3(3,1.4,0),a).add(PIV),end=rot(V3(-.4,.32,0),a+b).add(elbow),m2=top.clone().lerp(end,.55);
+    r2a(top,m2);r2b(m2,end);
+  }
+};
+}
+
+/* 흩어지는 알갱이 */
+function bits(g,n,size,colors){const a=[];for(let i=0;i<n;i++){const m=box(g,size*(.6+Math.random()),size*(.6+Math.random()),size*(.6+Math.random()),std({color:colors[i%colors.length],roughness:.9}));m.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);a.push(m);}return a;}
+
+/* ========== 5. 청소차 ========== */
+function buildGarbage(V){
+const part=V.part,R=.66,FX=3.1,RX=-1.9,G=P_.green;
+let P=part({name:'뼈대와 축',desc:'무거운 쓰레기를 가득 실어도 버티는 뼈대예요.',view:[.55,.95,18]});
+chassis(P,-4.3,4,[FX,RX],R);
+P=part({name:'바퀴',desc:'골목을 자주 멈췄다 가는 청소차의 큰 바퀴입니다.',view:[.25,1.3,17]});
+wheels(P,[FX,RX],R,1.12,.58);
+P=part({name:'운전실',desc:'새벽에도 잘 보이도록 큰 유리창을 달았어요.',view:[.9,1.15,15]});
+truckCab(P,1.75,4.45,FX,R,M.white,G);
+P=part({name:'적재함',desc:'모은 쓰레기를 꾹꾹 눌러 담아 한 번에 많이 실을 수 있어요.',view:[-.35,1.1,16],focus:[-1.5,2.3,0]});
+let g=P.piece();body(g,-3.7,1.5,1.05,[RX],.82,R,[[1.5,3.2],[1.15,3.65],[-2.6,3.65],[-3.7,3.2]],2.65,G,0,.2);
+sides.forEach(s=>fender(g,RX,R,.79,s,1.34));
+g=P.piece();[-2.9,-1.6,-.3,.9].forEach(x=>sides.forEach(s=>box(g,.12,1.7,.08,G,x,2.45,s*1.34)));
+P=part({name:'뒤쪽 투입구',desc:'쓰레기가 들어가는 입구예요. 누름판이 안으로 밀어 넣습니다.',view:[-1.1,1.1,14],focus:[-4,2.2,0]});
+g=P.piece();sides.forEach(s=>extrude(g,poly([[-4.6,1.0],[-3.6,1.0],[-3.6,3.3],[-4.2,3.0],[-4.6,2.0]]),.16,G,s*1.24,.04));
+box(g,.9,.14,2.4,M.steel,-4.15,1.08,0);box(g,.08,1.3,2.35,M.black,-3.72,2.0,0);
+g=P.piece();rbox(g,.35,.18,2.7,M.plate,-4.55,.85,0,.04);tails(g,-4.62,1.4,1.24);
+sides.forEach(s=>cyl(g,.09,1.3,M.chrome,-3.95,2.3,s*1.36,'y'));
+P=part({name:'수거함과 리프트',desc:'수거함을 걸어 번쩍 들어 올리는 장치예요.',view:[-.5,1.15,15],focus:[-4.3,2.2,0]});
+g=P.piece();const lift=new T.Group();lift.position.set(-4.5,2.55,0);g.add(lift);
+sides.forEach(s=>tube(lift,[[0,0,s*1.05],[-.55,-.55,s*1.05],[-.7,-1.2,s*.85]],.09,M.yellow));cyl(g,.11,2.4,M.chrome,-4.5,2.55,0,'z');
+g=P.piece();const lift2=new T.Group();lift2.position.copy(lift.position);g.add(lift2);
+const bin=new T.Group();bin.position.set(-1.25,-2.55,0);lift2.add(bin);
+const bm=paint(0x2b6fd6,{roughness:.55});
+extrude(bin,poly([[-.55,.25],[.45,.25],[.62,1.55],[-.68,1.55]]),1.5,bm,0,.08);rbox(bin,1.42,.1,1.62,M.black,-.03,1.6,0,.04);
+sides.forEach(s=>cyl(bin,.17,.14,M.rubber,-.4,.17,s*.6,'z'));sideText(bin,.85,.3,'재활용','#fff',-.02,.95,.77,62);
+const trash=bits(bin,26,.2,[0xdddddd,0x6b8f3a,0xb04a2a,0x3566a8,0xc9a24a]);
+P=part({name:'경광등과 표시',desc:'노란 경광등과 안전 띠를 달면 청소차 완성! 수거함을 들어 올려 보세요.',view:[.4,1.2,18]});
+g=P.piece();lightbar(V,g,2.8,3.3,1.4,[0xff9a00,0xff9a00]);
+g=P.piece();stripe(g,4.9,.18,0xf4d21f,-1.1,1.95,1.42);sideText(g,2.6,.6,'깨끗한 우리 마을','#fff',-1.1,2.7,1.43,60);
+return {
+  controls:[{id:'up',label:'수거함 들어 올리기',min:0,max:100,val:0}],
+  update(c){const u=c.up/100;lift.rotation.z=lift2.rotation.z=-u*2.35;
+    trash.forEach((m,i)=>{const d=clamp((u-.72-i*.008)*9);m.visible=d<.98;
+      m.position.set(((i*37)%10/10-.5)*.8,1.7+((i*13)%5)*.06+d*.9,((i*53)%11/11-.5)*1.2);});}
+};
+}
+
+/* ========== 6. 레미콘 ========== */
+function buildMixer(V){
+const part=V.part,R=.66,FX=3.1,RX1=-1.6,RX2=-3.2,O=P_.orange;
+let P=part({name:'뼈대와 축',desc:'콘크리트를 실은 통은 아주 무거워서 뼈대가 특히 튼튼해요.',view:[.55,.95,18]});
+chassis(P,-4.4,4,[FX,RX1,RX2],R);
+P=part({name:'바퀴',desc:'무게를 나누어 받치도록 뒤에 축이 두 개 있어요.',view:[.25,1.3,17]});
+wheels(P,[FX,RX1,RX2],R,1.12,.55);
+P=part({name:'운전실',desc:'현장까지 콘크리트가 굳기 전에 도착해야 해요.',view:[.9,1.15,15]});
+truckCab(P,1.75,4.45,FX,R,O);
+P=part({name:'받침대와 물탱크',desc:'통을 받쳐 주는 틀과, 통을 씻는 물탱크예요.',view:[-.3,1.1,16]});
+let g=P.piece();sides.forEach(s=>{extrude(g,poly([[-.1,1.3],[1.3,1.3],[1.0,2.3],[.55,2.3]]),.18,M.white,s*.75,.03);extrude(g,poly([[-4.2,1.3],[-2.9,1.3],[-3.5,3.0],[-3.9,3.0]]),.18,M.white,s*.95,.03);fender(g,RX1,R,.78,s,1.3);fender(g,RX2,R,.78,s,1.3);});
+g=P.piece();cyl(g,.45,1.8,M.alu,1.35,2.05,0,'z');sides.forEach(s=>cyl(g,.47,.08,M.steel,1.35,2.05,s*.6,'z'));
+P=part({name:'회전 드럼',desc:'달리는 동안 계속 돌아야 콘크리트가 굳거나 분리되지 않아요.',view:[.05,1.18,16],focus:[-1.3,2.8,0]});
+const stripes=tex(512,512,(c,w,h)=>{c.fillStyle='#f4f2ec';c.fillRect(0,0,w,h);c.strokeStyle='#e8650f';c.lineWidth=62;
+  for(let i=-2;i<5;i++){c.beginPath();c.moveTo(i*171,0);c.lineTo((i+1)*171+0,h);c.stroke();}});
+stripes.wrapS=T.RepeatWrapping;
+g=P.piece();const tilt=new T.Group();tilt.position.set(.95,2.3,0);tilt.rotation.z=Math.PI/2-.2;g.add(tilt);
+const drum=new T.Group();tilt.add(drum);
+const pts=[[.02,0],[.6,.05],[1.05,.55],[1.35,1.5],[1.38,2.3],[1.12,3.4],[.72,4.35],[.55,4.7]].map(a=>new T.Vector2(a[0],a[1]));
+mesh(new T.LatheGeometry(pts,64),new T.MeshPhysicalMaterial({map:stripes,roughness:.35,metalness:.2,clearcoat:.8}),drum);
+[1.5,3.4].forEach(y=>{const t=mesh(new T.TorusGeometry(y<2?1.37:1.14,.06,10,48),M.steel,drum,0,y,0);t.rotation.x=Math.PI/2;});
+mesh(new T.TorusGeometry(.55,.07,10,32),M.steel,drum,0,4.7,0).rotation.x=Math.PI/2;
+P=part({name:'투입구와 사다리',desc:'위의 깔때기로 재료를 넣고, 사다리로 올라가 점검해요.',view:[-.8,1.05,15],focus:[-3.8,2.8,0]});
+g=P.piece();const hop=mesh(new T.CylinderGeometry(.6,.28,.7,4,1,true),std({color:0x8a9096,metalness:.8,roughness:.4,side:T.DoubleSide}),g,-4.05,4.05,0);hop.rotation.y=Math.PI/4;
+g=P.piece();sides.forEach(s=>tube(g,[[-4.55,.9,.95+s*.25],[-4.45,3.6,.95+s*.25]],.035,M.chrome));
+for(let y=1.1;y<3.6;y+=.3)box(g,.05,.05,.5,M.chrome,-4.55+(y-.9)*.037,y,.95);
+rbox(g,.3,.18,2.6,M.plate,-4.5,.9,0,.04);tails(g,-4.66,1.25,1.15);
+P=part({name:'배출 홈통',desc:'홈통을 따라 콘크리트가 흘러나와요. 드럼을 돌리고 부어 보세요!',view:[-.65,1.12,15],focus:[-4.5,2,0]});
+g=P.piece();const chute=new T.Group();chute.position.set(-4.15,2.85,0);g.add(chute);
+const cs=new T.Group();cs.rotation.z=.5;chute.add(cs);
+box(cs,1.9,.05,.55,M.alu,-.95,0,0);sides.forEach(s=>box(cs,1.9,.24,.05,M.alu,-.95,.1,s*.28));
+g=P.piece();lightbar(V,g,2.8,3.3,1.4,[0xff9a00,0xff9a00]);sideText(g,1.5,.45,'레미콘','#fff',2.9,1.55,1.29,64);
+const fx=new T.Group();V.group.add(fx);const drops=bits(fx,70,.13,[0x8d8f8c,0x777975,0xa3a4a0]);drops.forEach(d=>d.visible=false);
+const pile=mesh(new T.ConeGeometry(1,.8,24),std({color:0x8a8c88,roughness:.95}),fx);pile.visible=false;
+let spin=false,pour=false,amt=0,time=0;
+return {
+  controls:[{id:'chute',label:'홈통 돌리기',min:-70,max:70,val:0}],
+  buttons:[{label:'드럼 돌리기',on:'드럼 멈추기',toggle(v){spin=v;}},{label:'콘크리트 붓기',on:'붓기 멈추기',toggle(v){pour=v;}}],
+  reset(){spin=pour=false;amt=0;},
+  update(c,now,dt,step){
+    const a=c.chute*Math.PI/180;chute.rotation.y=a;
+    time+=dt;if(spin||pour)drum.rotation.y+=dt*1.6;
+    const full=step>=this.n;if(pour&&full)amt=Math.min(1,amt+dt*.12);
+    const L=1.9*Math.cos(.5),ex=-4.15-L*Math.cos(a),ey=2.85-1.9*Math.sin(.5),ez=L*Math.sin(a);
+    drops.forEach((m,i)=>{m.visible=pour&&full;const k=(time*1.3+i/drops.length)%1;
+      m.position.set(ex-k*.45*Math.cos(a)+Math.sin(i*7)*.07,Math.max(.05,ey*(1-k*k)),ez+k*.45*Math.sin(a)+Math.cos(i*5)*.07);});
+    pile.visible=amt>0&&full;pile.scale.set(.3+amt*.9,.15+amt*.9,.3+amt*.9);pile.position.set(ex-.45*Math.cos(a),.4*pile.scale.y,ez+.45*Math.sin(a));
+  }
+};
+}
+/* ========== 7. 견인차 ========== */
+function buildTow(V){
+const part=V.part,R=.64,FX=2.9,RX=-1.6,B=P_.blue;
+let P=part({name:'뼈대와 축',desc:'다른 차를 끌 수 있도록 뒤쪽이 단단한 뼈대예요.',view:[.55,.95,19]});
+chassis(P,-3.5,3.8,[FX,RX],R);
+P=part({name:'바퀴',desc:'끌고 가는 힘을 내는 큰 바퀴입니다.',view:[.25,1.3,17]});
+wheels(P,[FX,RX],R,1.12,.55);
+P=part({name:'운전실',desc:'고장이나 사고 연락을 받으면 바로 출발해요.',view:[.9,1.15,15]});
+truckCab(P,1.55,4.25,FX,R,B);
+P=part({name:'공구함 적재함',desc:'타이어 공구, 점프선, 안전 삼각대가 들어 있어요.',view:[-.3,1.15,16]});
+let g=P.piece();body(g,-3.3,1.4,1.0,[RX],.8,R,[[1.4,2.0],[-3.3,2.0]],2.6,B);sides.forEach(s=>fender(g,RX,R,.77,s,1.32));
+box(g,4.7,.08,2.55,M.plate,-.95,2.05,0);
+g=P.piece();sides.forEach(s=>[[-2.9,.55],[-.35,.8],[.65,.9]].forEach(([x,w])=>{box(g,w,.75,.04,M.alu,x,1.52,s*1.31);box(g,.18,.06,.05,M.black,x,1.75,s*1.34);}));
+P=part({name:'크레인과 고리',desc:'긴 팔과 쇠줄로 무거운 차를 끌어 올립니다.',view:[-.4,1.1,17],focus:[-3,2.5,0]});
+g=P.piece();cyl(g,.35,.5,M.steel,-.4,2.35,0,'y');sides.forEach(s=>extrude(g,poly([[-.7,2.1],[0,2.1],[-.3,3.0],[-.55,3.0]]),.12,M.yellow,s*.38,.02));
+g=P.piece();tube(g,[[-.4,2.85,0],[-4.2,3.95,0]],.17,M.yellow);tube(g,[[-1.9,2.1,0],[-2.4,3.35,0]],.1,M.chrome);cyl(g,.22,.3,M.steel,-4.2,3.95,0,'z');
+cyl(g,.25,.8,M.chrome,.35,2.35,0,'z');
+P=part({name:'바퀴 받침',desc:'끌려가는 차의 앞바퀴를 받쳐 들어 올리는 장치예요.',view:[-.3,1.15,16],focus:[-4.3,1.4,0]});
+g=P.piece();rbox(g,.25,.45,2.6,M.black,-3.4,1.05,0,.06);tails(g,-3.55,1.6,1.12);box(g,.5,.3,.4,M.steel,-3.6,.85,0);
+g=P.piece();const cradle=new T.Group();g.add(cradle);
+box(cradle,.2,.16,2.6,M.yellow,0,0,0);sides.forEach(s=>box(cradle,.55,.12,.1,M.yellow,-.2,0,s*1.28));
+const beamG=rod(g,.09,M.yellow),cableG=rod(g,.025,M.black);
+const hook=mesh(new T.TorusGeometry(.12,.035,8,20,Math.PI*1.5),M.chrome,g);
+P=part({name:'고장 난 차',desc:'길에서 멈춘 작은 차예요. 고리를 걸고 들어 올려 정비소로 데려가요.',view:[-.15,1.2,18],focus:[-4,1.5,0]});
+const RA=-8.1,cr=.45;
+const mk=()=>{const gg=P.piece(),o=new T.Group();o.position.set(RA,cr,0);gg.add(o);const i=new T.Group();i.position.set(-RA,-cr,0);o.add(i);cars.push(o);return i;};const cars=[];
+const cm=paint(0xd9b21c);
+let k=mk();sides.forEach(s=>{wheel(k,RA,s,cr,.92,.36);wheel(k,-5.4,s,cr,.92,.36);});
+k=mk();body(k,-8.95,-4.65,.42,[RA,-5.4],.56,cr,[[-4.6,1.05],[-4.85,1.25],[-8.8,1.35],[-9.0,.9]],2.0,cm,0,.14);
+k=mk();extrude(k,poly([[-8.35,1.28],[-5.6,1.26],[-6.4,2.05],[-7.85,2.08]]),1.82,M.glass,0,.08);rbox(k,1.6,.12,1.86,cm,-7.15,2.12,0,.05);headlights(k,-4.66,.9,.6);
+P=part({name:'경광등과 표시',desc:'노란 경광등을 달면 견인차 완성! 고장 난 차를 들어 올려 보세요.',view:[.3,1.2,19],focus:[-2,2,0]});
+g=P.piece();lightbar(V,g,2.6,3.3,1.9,[0xff9a00,0xff9a00]);
+g=P.piece();stripe(g,4.6,.14,0xf4d21f,-.95,1.9,1.32);sideText(g,1.9,.5,'긴급 견인','#fff',2.6,1.5,1.29,66);
+return {
+  controls:[{id:'up',label:'고장 난 차 들어 올리기',min:0,max:100,val:0}],
+  update(c){const a=c.up/100*.24;cars.forEach(o=>o.rotation.z=a);
+    const at=(x,y)=>{const dx=x-RA,dy=y-cr;return V3(RA+dx*Math.cos(a)-dy*Math.sin(a),cr+dx*Math.sin(a)+dy*Math.cos(a),0);};
+    const w=at(-5.4,cr);cradle.position.set(w.x+.52,Math.max(.2,w.y-.3),0);
+    beamG(V3(-3.6,.85,0),cradle.position);
+    const h=at(-4.65,1.05);hook.position.copy(h);cableG(V3(-4.3,3.8,0),V3(h.x,h.y+.1,0));}
+};
+}
+
+/* ========== 8. 스포츠카 ========== */
+function buildSports(V){
+const part=V.part,R=.6,FX=2.5,RX=-2.35;
+const colors=[0xd6120c,0xf2b400,0x0b57c2,0x10a060,0xe9e9ee];let ci=0;
+const Bm=paint(colors[0],{metalness:.45,roughness:.22});
+let P=part({name:'차대와 엔진',desc:'가볍고 낮은 차대 뒤쪽에 힘센 엔진을 얹어요.',view:[-.6,.9,15]});
+let g=P.piece();box(g,7,.1,2.1,M.black,0,.45,0);
+g=P.piece();rbox(g,1.5,.45,1.3,M.steel,-2,.75,0,.1);for(let i=0;i<4;i++)sides.forEach(s=>tube(g,[[-2.5+i*.32,.95,s*.2],[-2.5+i*.32,1.2,s*.5],[-2.6+i*.3,.8,s*.75]],.06,M.chrome));
+P=part({name:'바퀴',desc:'넓고 납작한 타이어가 빠른 속도에서도 땅을 꽉 붙잡아요.',view:[.2,1.3,14]});
+const spins=wheels(P,[FX,RX],R,1.18,.6);
+P=part({name:'날렵한 차체',desc:'공기가 부드럽게 흘러가도록 앞은 낮고 뒤는 높은 쐐기 모양이에요.',view:[.75,1.12,13]});
+g=P.piece();body(g,-3.85,4.0,.4,[FX,RX],.76,R,[[4.2,.66],[3.5,1.0],[2.5,1.34],[1.3,1.3],[-1.6,1.38],[-2.5,1.56],[-3.9,1.42],[-4.05,.8]],2.6,Bm,0,.24);
+cavity(g,-1.0,1.25,.62,1.3,1.305);
+g=P.piece();rbox(g,.7,.08,2.55,M.black,3.85,.42,0,.03);rbox(g,.6,.3,2.3,M.black,-3.8,.6,0,.08);
+sides.forEach(s=>extrude(g,poly([[-1.75,.65],[-1.2,.65],[-1.2,1.15],[-1.55,1.1]]),.06,M.black,s*1.31,.01));
+P=part({name:'조종석 유리',desc:'전투기처럼 낮게 깔린 유리 지붕이에요.',view:[.35,1.05,13],focus:[0,1.6,0]});
+const hw=lerpW(1.3,1.3,2.08,.93);
+g=P.piece();cabin(g,[[-1.9,1.34],[1.7,1.24],[.25,2.02],[-.75,2.08]],hw,M.glass);
+g=P.piece();extrude(g,poly([[-.85,1.98],[.3,1.93],[.05,2.12],[-.7,2.14]]),1.75,Bm,0,.08);
+P=part({name:'위로 열리는 문',desc:'날개처럼 위로 들리는 문이에요. 나중에 열어 볼 수 있어요.',view:[.3,1.2,12]});
+const doors=[];sides.forEach(s=>{g=P.piece();const d=new T.Group();d.position.set(1.3,.9,s*1.34);g.add(d);
+  extrude(d,poly([[0,-.3],[0,.4],[-2.3,.46],[-2.15,-.3]]),.1,Bm,0,.035);box(d,.3,.06,.05,M.black,-1.8,.25,s*.06);
+  rbox(d,.16,.16,.3,Bm,-.1,.55,s*.12,.05);doorWindow(g,d,[[-.98,1.34],[1.27,1.3],[1.27,1.46],[.27,2],[-.73,2.05],[-.98,1.89]],hw,s,Bm);
+  doors.push({d,s});});
+P=part({name:'램프와 배기구',desc:'날카로운 전조등과 굵은 배기구 네 개가 달려요.',view:[1.1,1.15,12]});
+const lamp=std({color:0xf4f8ff,emissive:0xbfd8ff,emissiveIntensity:.1,roughness:.1});
+g=P.piece();sides.forEach(s=>{const l=box(g,.75,.07,.45,lamp,3.62,.98,s*.82);l.rotation.z=-.45;});
+g=P.piece();box(g,.06,.12,2.2,M.tail,-4.06,1.18,0);sides.forEach(s=>[.45,.75].forEach(z=>{cyl(g,.13,.3,M.chrome,-4.12,.62,s*z,'x');cyl(g,.09,.02,M.black,-4.28,.62,s*z,'x');}));
+P=part({name:'뒷날개와 번호',desc:'뒷날개가 차를 아래로 눌러 줘요. 완성! 시동을 걸고 색도 바꿔 보세요.',view:[-.85,1.12,14],focus:[-1.5,1.3,0]});
+g=P.piece();const wing=new T.Group();g.add(wing);
+const struts=sides.map(s=>box(g,.14,1,.1,M.black,-3.5,1.57,s*.8));   // 아래 끝은 트렁크에 고정
+rbox(wing,.62,.09,2.55,Bm,-3.55,1.79,0,.035);
+sides.forEach(s=>box(wing,.65,.28,.05,M.black,-3.55,1.79,s*1.28));
+g=P.piece();sideText(g,.75,.6,'8','#fff',-2.0,1.12,1.335,84);
+g=P.piece();decal(g,1.2,.45,textTex('자동차 나라',384,128,'#111',52,'#fff'),-4.12,.92,0,-Math.PI/2);
+let run=false,phase=0;
+return {
+  controls:[{id:'door',label:'문 열기',min:0,max:100,val:0},{id:'wing',label:'뒷날개 올리기',min:0,max:100,val:0}],
+  buttons:[{label:'시동 걸기',on:'시동 끄기',sound:'engine',toggle(v){run=v;}},
+    {label:'색 바꾸기',click(){ci=(ci+1)%colors.length;Bm.color.setHex(colors[ci]).convertSRGBToLinear();}}],
+  reset(){run=false;},
+  update(c,now,dt){doors.forEach(o=>{o.d.rotation.z=-c.door/100*1.0;o.d.position.z=o.s*(1.34+c.door/100*.18);});
+    const up=c.wing/100*.45;wing.position.y=up;struts.forEach(m=>{const h=.4+up;m.scale.y=h;m.position.y=1.37+h/2;});if(run)spins.forEach(w=>w.rotation.z-=dt*9);lamp.emissiveIntensity=run?1.8:.1;}
+};
+}
+/* ---------- 쪽 구성과 배경 ---------- */
+const F='"Malgun Gothic","Apple SD Gothic Neo","Noto Sans CJK KR",sans-serif';
+const R_=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+const C_=(g,x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill();};
+function house(g,x,w,h,c,win){R_(g,x,330-h,w,h,c);for(let i=x+18;i<x+w-30;i+=52)for(let j=348-h;j<280;j+=55)R_(g,i,j,28,32,win||'#8fb3c7');}
+function trees(g,from,to,c){for(let x=from,i=0;x<to;x+=95,i++){R_(g,x-5,325,10,35,'#7a5a3a');C_(g,x,310,28+(i%3)*5,c||'#6d8a4e');}}
+function sign(g,x,y,w,txt,bg){R_(g,x-w/2,y,w,62,bg);g.fillStyle='#fff';g.font='900 42px '+F;g.textAlign='center';g.fillText(txt,x,y+46);}
+const PAGES=[
+ {name:'소방차',build:buildFire,siren:'fire',title:'출동! 소방차',sub:'불이 나면 119',glow:[4,4.2,0xff2010,0xff2010],
+  scene(g){house(g,90,210,190,'#d9b38c');house(g,320,150,250,'#b9c4a3');R_(g,560,110,520,220,'#c4574a');R_(g,545,90,550,30,'#8f3328');for(let i=0;i<3;i++)R_(g,600+i*155,200,125,130,'#5b6068');sign(g,820,122,300,'119 안전센터','#8f3328');house(g,1550,170,230,'#c9a7a0');house(g,1740,230,170,'#d6c08a');trees(g,1150,1500);trees(g,40,90);}},
+ {name:'구급차',build:buildAmb,siren:'amb',title:'삐뽀삐뽀 구급차',sub:'생명을 구해요',glow:[2.6,3.9,0xff2010,0xff2010],
+  scene(g){R_(g,430,70,700,260,'#eef1f2');for(let x=470;x<1100;x+=90)for(let y=190;y<290;y+=65)R_(g,x,y,50,40,'#8fb8cc');R_(g,740,96,80,80,'#fff');R_(g,766,104,28,64,'#d62d20');R_(g,748,122,64,28,'#d62d20');sign(g,620,100,200,'응급실','#d62d20');sign(g,980,100,200,'○○병원','#2b6ca3');trees(g,80,400);trees(g,1200,2000);house(g,1620,260,200,'#cfd8dc');}},
+ {name:'경찰차',build:buildPolice,siren:'police',title:'우리 동네 경찰차',sub:'안전을 지켜요',glow:[-.35,3.4,0xff2010,0x1040ff],night:true,
+  scene(g){const c=['#3a4468','#48507a','#333b5c'];for(let x=40,i=0;x<2000;x+=190,i++)house(g,x,150,130+(i*67)%170,c[i%3],'#ffd978');C_(g,1350,75,42,'#fff3c4');sign(g,830,230,220,'파출소','#1c4fa0');}},
+ {name:'굴착기',build:buildExcavator,title:'힘센 굴착기',sub:'땅을 파고 길을 만들어요',ground:'#b08a5e',
+  scene(g){for(let i=0;i<5;i++){g.fillStyle=i%2?'#a57c52':'#bf9a6c';g.beginPath();g.moveTo(i*430,330);g.lineTo(i*430+190,180+i%3*30);g.lineTo(i*430+400,330);g.fill();}g.strokeStyle='#e0a100';g.lineWidth=18;g.beginPath();g.moveTo(1650,330);g.lineTo(1650,60);g.lineTo(1300,60);g.moveTo(1650,60);g.lineTo(1780,60);g.stroke();for(let x=30;x<2048;x+=120){R_(g,x,300,90,28,'#f4b400');for(let k=0;k<3;k++)R_(g,x+k*32,300,14,28,'#222');}sign(g,800,110,260,'공사 중','#c77700');}},
+ {name:'청소차',build:buildGarbage,horn:true,title:'부지런한 청소차',sub:'마을을 깨끗하게',glow:[2.8,3.8,0xff9a00,0xff9a00],
+  scene(g){C_(g,1780,90,55,'#ffb65c');const c=['#e0b28d','#aebfa0','#c9a7a0','#d6c08a','#a9bccb'];for(let x=60,i=0;x<1900;x+=260,i++){house(g,x,190,150+(i%3)*30,c[i%5]);g.fillStyle='#8f4b35';g.beginPath();g.moveTo(x-12,182-(i%3)*30);g.lineTo(x+95,110-(i%3)*30);g.lineTo(x+202,182-(i%3)*30);g.fill();}trees(g,270,2000);}},
+ {name:'레미콘',build:buildMixer,horn:true,title:'빙글빙글 레미콘',sub:'튼튼한 집을 지어요',ground:'#a89f92',glow:[2.8,3.8,0xff9a00,0xff9a00],
+  scene(g){[[120,5],[560,3],[1500,4]].forEach(([x,n])=>{for(let f=0;f<n;f++){R_(g,x,330-(f+1)*52,330,10,'#8d8d8d');for(let k=0;k<4;k++)R_(g,x+k*105,330-(f+1)*52,14,52,'#9b9b9b');}});g.strokeStyle='#d32f2f';g.lineWidth=16;g.beginPath();g.moveTo(1050,330);g.lineTo(1050,40);g.lineTo(1400,40);g.moveTo(1050,40);g.lineTo(960,40);g.moveTo(1330,40);g.lineTo(1330,150);g.stroke();sign(g,830,220,240,'건설 현장','#6d5b45');}},
+ {name:'견인차',build:buildTow,horn:true,title:'든든한 견인차',sub:'멈춘 차를 도와요',offset:2.3,glow:[2.6,3.9,0xff9a00,0xff9a00],
+  scene(g){g.fillStyle='#8fa77a';g.beginPath();g.moveTo(0,330);g.quadraticCurveTo(350,90,800,330);g.quadraticCurveTo(1300,130,2048,330);g.fill();R_(g,1400,150,330,180,'#d7d2c8');R_(g,1440,220,110,110,'#60666e');R_(g,1580,220,110,110,'#60666e');sign(g,1565,160,240,'정비소','#1455b8');trees(g,80,700);g.fillStyle='#f4c20d';g.beginPath();g.moveTo(1000,190);g.lineTo(1090,330);g.lineTo(910,330);g.fill();g.fillStyle='#222';g.font='900 80px '+F;g.fillText('!',1000,305);}},
+ {name:'스포츠카',build:buildSports,title:'씽씽 스포츠카',sub:'바람처럼 달려요',
+  scene(g){C_(g,1024,330,190,'#ff9d5c');g.fillStyle='#7d6a9c';g.beginPath();g.moveTo(0,330);[[200,190],[420,260],[650,150],[900,330],[1180,330],[1400,170],[1620,270],[1850,160],[2048,330]].forEach(p=>g.lineTo(p[0],p[1]));g.fill();R_(g,0,296,2048,8,'#cfd3d8');for(let x=20;x<2048;x+=130)R_(g,x,296,10,34,'#9aa0a8');}}
+];
+function pageTex(i,side){
+  const d=PAGES[i];
+  return tex(1024,1280,(g,w,h)=>{
+    g.save();g.translate(side<0?0:-w,0);
+    R_(g,0,0,2048,h,'#f3e9d2');
+    const sky=g.createLinearGradient(0,0,0,330);sky.addColorStop(0,d.night?'#141a38':'#bfe0ef');sky.addColorStop(1,d.night?'#3b3f66':'#f6ecd4');R_(g,0,0,2048,420,sky);
+    R_(g,0,330,2048,90,d.night?'#6b6a62':'#d9cfae');
+    g.textAlign='center';d.scene(g);
+    R_(g,0,420,2048,520,d.ground||'#6b6b70');
+    for(let k=0;k<5000;k++)R_(g,Math.random()*2048,420+Math.random()*520,3,3,`rgba(255,255,255,${Math.random()*.12})`);
+    if(!d.ground){R_(g,0,438,2048,10,'#e9e4d6');R_(g,0,912,2048,10,'#e9e4d6');R_(g,0,955,2048,8,'#e5b72c');}
+    for(let k=0;k<7000;k++)R_(g,Math.random()*2048,Math.random()*h,2,2,`rgba(120,90,50,${Math.random()*.08})`);
+    g.fillStyle='#5a3d24';g.textAlign='center';g.font='900 72px '+F;g.fillText(side<0?d.title:d.sub,side<0?512:1536,1100);
+    g.font='700 36px '+F;g.fillText(side<0?'자동차 나라 · '+d.name:'- '+(i+1)+' 쪽 -',side<0?512:1536,1180);
+    g.restore();
+    const gx=side<0?w:0,gr=g.createLinearGradient(gx,0,gx+side*120,0);
+    gr.addColorStop(0,'rgba(70,45,20,.38)');gr.addColorStop(1,'rgba(70,45,20,0)');R_(g,side<0?w-120:0,0,120,h,gr);
+  });
+}
+const art=[];const getArt=i=>art[i]||(art[i]=[pageTex(i,-1),pageTex(i,1)]);
+
+/* ---------- 책 ---------- */
+const PW=8,PD=10;
+const paperEdge=std({color:0xe5d8b8,roughness:.9}),leather=std({color:0x14315c,roughness:.55,metalness:.1});
+const paperMat=t=>std({map:t,roughness:.85,envMapIntensity:.35});
+box(scene,PW,.32,PD,paperEdge,PW/2,-.19,0);
+const rp=mesh(new T.PlaneGeometry(PW,PD),paperMat(getArt(0)[1]),scene,PW/2,-.02,0);rp.rotation.x=-Math.PI/2;rp.castShadow=false;
+box(scene,PW+.35,.3,PD+.6,leather,PW/2+.12,-.53,0);
+const coverPivot=new T.Group();scene.add(coverPivot);
+const coverTex=tex(1024,1280,(g,w,h)=>{
+  R_(g,0,0,w,h,'#173a6e');
+  for(let i=0;i<14000;i++)R_(g,Math.random()*w,Math.random()*h,3,3,`rgba(${Math.random()<.5?'0,0,0':'170,210,255'},${Math.random()*.09})`);
+  g.strokeStyle='#e5bd62';g.lineWidth=12;g.strokeRect(50,50,w-100,h-100);g.lineWidth=3;g.strokeRect(76,76,w-152,h-152);
+  g.fillStyle='#ffd66b';g.textAlign='center';g.font='900 180px '+F;g.fillText('자동차',w/2,330);g.fillText('나라',w/2,540);
+  const car=(x,y,c,cab)=>{R_(g,x,y,230,70,c);R_(g,x+cab,y-55,100,60,c);R_(g,x+cab+18,y-42,60,34,'#cfe8ff');C_(g,x+50,y+72,34,'#111');C_(g,x+180,y+72,34,'#111');C_(g,x+50,y+72,13,'#ddd');C_(g,x+180,y+72,13,'#ddd');};
+  car(160,720,'#d6281c',125);car(630,720,'#f2b400',60);car(395,900,'#e9e9ee',65);
+  g.fillStyle='#fff';g.font='700 40px '+F;g.fillText('여덟 대의 자동차를 세워 보세요',w/2,1110);
+});
+box(coverPivot,PW,.3,PD,paperEdge,PW/2,.17,0);
+mesh(new T.PlaneGeometry(PW,PD),std({map:coverTex,roughness:.5}),coverPivot,PW/2,.515,0).rotation.x=-Math.PI/2;
+box(coverPivot,PW+.35,.18,PD+.6,leather,PW/2+.12,.41,0);
+const lp=mesh(new T.PlaneGeometry(PW,PD),paperMat(getArt(0)[0]),coverPivot,PW/2,.015,0);lp.rotation.set(Math.PI/2,0,Math.PI);lp.castShadow=false;
+cyl(scene,.3,PD+.6,leather,0,-.55,0,'z');
+/* 넘어가는 낱장 */
+const sheet=new T.Group();sheet.visible=false;scene.add(sheet);
+const sgF=new T.PlaneGeometry(PW,PD,32,1);sgF.rotateX(-Math.PI/2);sgF.translate(PW/2,0,0);
+const sgB=sgF.clone();{const u=sgB.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,1-u.getX(i));}
+const baseX=Array.from({length:sgF.attributes.position.count},(_,i)=>sgF.attributes.position.getX(i));
+const sF=mesh(sgF,paperMat(getArt(0)[1]),sheet),sB=mesh(sgB,paperMat(getArt(0)[0]),sheet);sB.material.side=T.BackSide;
+sF.frustumCulled=sB.frustumCulled=false;sF.receiveShadow=sB.receiveShadow=false;
+function bendSheet(a){
+  const n=32,curl=Math.sin(a)*.9,pts=[[0,0]];
+  for(let i=1;i<=n;i++){const u=(i-.5)/n,an=clampA(a-curl*u);const q=pts[i-1];pts.push([q[0]+Math.cos(an)*PW/n,q[1]+Math.sin(an)*PW/n]);}
+  [sgF,sgB].forEach(g=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const k=Math.round(baseX[i]/PW*n);p.setX(i,pts[k][0]);p.setY(i,pts[k][1]+.03);}p.needsUpdate=true;g.computeVertexNormals();});
+}
+const clampA=a=>Math.max(0,Math.min(Math.PI,a));
+const setMap=(m,t)=>{m.material.map=t;};
+
+/* ---------- 자동차 만들기 ---------- */
+const clamp=v=>Math.max(0,Math.min(1,v));
+const seen=new Set();
+function fixColors(){scene.traverse(o=>{const m=o.material;if(!m||seen.has(m))return;seen.add(m);
+  if(m.color)m.color.convertSRGBToLinear();if(m.emissive)m.emissive.convertSRGBToLinear();
+  if(m.isMeshStandardMaterial&&m.envMapIntensity===1)m.envMapIntensity=.8;});}
+const cars=[];
+function getCar(i){
+  if(cars[i])return cars[i];
+  const def=PAGES[i],group=new T.Group();group.position.set(def.offset||0,0,-.25);group.visible=false;scene.add(group);
+  const V={group,parts:[],beacons:[],lift:0};
+  V.part=info=>{const p=Object.assign({pieces:[],t:0},info);V.parts.push(p);
+    p.piece=()=>{const g=new T.Group();g.visible=false;group.add(g);p.pieces.push(g);return g;};return p;};
+  const api=def.build(V);
+  V.api=api;V.N=api.n=V.parts.length;V.val={};(api.controls||[]).forEach(c=>V.val[c.id]={target:c.val,cur:c.val});
+  fixColors();
+  return cars[i]=V;
+}
+const glowA=new T.PointLight(0xff2010,0,9),glowB=new T.PointLight(0xff2010,0,9);scene.add(glowA,glowB);
+
+/* ---------- 소리 ---------- */
+let ac,nodes=[],playing=null;
+function ctx(){ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();return ac;}
+function stopSound(){nodes.forEach(n=>{try{n.stop();}catch(e){}});nodes=[];playing=null;}
+function playSound(type){
+  stopSound();
+  try{const a=ctx(),o=a.createOscillator(),gn=a.createGain();gn.gain.value=.07;o.connect(gn);gn.connect(a.destination);
+    const l=a.createOscillator(),d=a.createGain();l.connect(d);d.connect(o.frequency);
+    if(type==='fire'){o.type='triangle';o.frequency.value=780;l.frequency.value=.45;d.gain.value=260;}
+    else if(type==='amb'){o.type='triangle';o.frequency.value=780;l.type='square';l.frequency.value=1;d.gain.value=190;}
+    else if(type==='police'){o.type='sawtooth';o.frequency.value=900;l.frequency.value=2.6;d.gain.value=330;gn.gain.value=.045;}
+    else{o.type='sawtooth';o.frequency.value=70;l.type='sawtooth';l.frequency.value=17;d.gain.value=18;gn.gain.value=.12;}
+    o.start();l.start();nodes=[o,l];playing=type;}catch(e){}
+}
+function horn(){try{const a=ctx();[330,415].forEach(f=>{const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.05,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+.6);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.6);});}catch(e){}}
+
+/* ---------- 진행 ---------- */
+let page=0,step=-1,coverT=0,turn=null,auto=false,autoTimer=0,sirenOn=false,buttonState=[];
+const view={theta:0,phi:.62,r:23,tx:4,ty:.3,tz:0},goal=Object.assign({},view);
+const dots=$('dots'),pagesEl=$('pages'),extra=$('extra');
+PAGES.forEach((d,i)=>{const b=document.createElement('button');b.textContent=(i+1)+' '+d.name;b.onclick=()=>{stopAuto();goPage(i,0);};pagesEl.appendChild(b);});
+
+function buildExtra(){
+  const V=getCar(page),def=PAGES[page];extra.innerHTML='';buttonState=[];
+  (V.api.controls||[]).forEach(c=>{const l=document.createElement('label'),i=document.createElement('input');
+    i.type='range';i.min=c.min;i.max=c.max;i.value=V.val[c.id].target;i.oninput=()=>V.val[c.id].target=+i.value;
+    l.append(c.label,i);extra.appendChild(l);});
+  const add=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=()=>fn(b);extra.appendChild(b);return b;};
+  if(def.siren)add('사이렌 켜기',b=>{sirenOn=!sirenOn;sirenOn?playSound(def.siren):stopSound();b.textContent=sirenOn?'사이렌 끄기':'사이렌 켜기';b.classList.toggle('on',sirenOn);});
+  if(def.horn)add('경적 울리기',horn);
+  (V.api.buttons||[]).forEach(x=>{let on=false;add(x.label,b=>{
+    if(x.click){x.click();return;}
+    on=!on;x.toggle(on);if(x.sound)on?playSound(x.sound):stopSound();b.textContent=on?x.on:x.label;b.classList.toggle('on',on);});});
+}
+function resetCar(V){Object.keys(V.val).forEach(k=>{const c=V.api.controls.find(c=>c.id===k);V.val[k].target=c.val;});if(V.api.reset)V.api.reset();}
+
+function refresh(){
+  const V=getCar(page),def=PAGES[page],p=V.parts[step-1];
+  if(!p)Object.assign(goal,{theta:0,phi:.62,r:step<0?23:25,tx:step<0?4:0,ty:.3,tz:0});
+  else if(step===V.N)Object.assign(goal,{theta:.45,phi:1.17,r:page===6?20:page===0?18:16.5,tx:page===6?-.3:0,ty:1.3,tz:0});
+  else{const f=p.focus||[0,1.7,0];Object.assign(goal,{theta:p.view[0],phi:p.view[1],r:p.view[2],tx:f[0]+(def.offset||0),ty:f[1]-.5,tz:f[2]});}
+  $('num').textContent=p?step+' / '+V.N:'';
+  $('name').textContent=p?p.name:(step<0?'자동차 나라':def.name+' 쪽');
+  $('desc').textContent=p?p.desc:(step<0?'책을 눌러 펼쳐 보세요. 여덟 대의 자동차가 기다리고 있어요.':'아직 배경만 있어요. 부품을 하나씩 세워 '+def.name+'를 완성해 보세요.');
+  $('next').textContent=step<0?'책 펼치기':step===0?'첫 부품 세우기':step<V.N?'다음 부품':page<PAGES.length-1?'다음 장 넘기기':'모두 완성!';
+  $('next').disabled=step===V.N&&page===PAGES.length-1;$('prev').disabled=step<0;
+  extra.classList.toggle('show',step===V.N);
+  dots.innerHTML='';V.parts.forEach((q,i)=>{const b=document.createElement('button');b.setAttribute('aria-label',(i+1)+'. '+q.name);if(i<step)b.className='on';b.onclick=()=>{stopAuto();go(i+1);};dots.appendChild(b);});
+  [...pagesEl.children].forEach((b,i)=>{b.classList.toggle('on',i===page&&step>=0);if(i===page&&step>=0)pagesEl.scrollTo({left:b.offsetLeft-pagesEl.clientWidth/2+b.clientWidth/2,behavior:'smooth'});});
+}
+function go(i){
+  if(turn)return;
+  const V=getCar(page);i=Math.max(-1,Math.min(V.N,i));
+  const old=step;step=i;
+  V.parts.forEach((p,k)=>{if(k<=i-1&&k>=old)p.t=k===i-1?0:99;if(k>i-1)p.t=Math.min(p.t,p.pieces.length*.22+.8);});
+  if(old===V.N&&i<V.N){resetCar(V);stopSound();sirenOn=false;}
+  if(i===V.N&&old!==V.N)buildExtra();
+  refresh();
+}
+/* 다른 장으로: 자동차를 접고 → 책장을 넘김 */
+function goPage(n,endStep){
+  if(turn||n<0||n>=PAGES.length)return;
+  if(n===page){go(step<0?0:endStep);return;}
+  stopSound();sirenOn=false;
+  const from=page,V=getCar(from);resetCar(V);getCar(n);
+  if(step<0){page=n;setMap(lp,getArt(n)[0]);setMap(rp,getArt(n)[1]);step=0;getCar(n).parts.forEach(p=>p.t=0);refresh();return;}
+  turn={from,to:n,end:endStep,t:0,fold:step>0?.45:0};
+  step=0;extra.classList.remove('show');$('name').textContent='책장을 넘기는 중…';$('desc').textContent='';$('num').textContent='';
+  Object.assign(goal,{theta:0,phi:.55,r:25,tx:0,ty:.3,tz:0});
+}
+function runTurn(dt){
+  turn.t+=dt;
+  const k=(turn.t-turn.fold)/1.1;if(k<0)return;
+  const {from,to}=turn,fwd=to>from;
+  if(!sheet.visible){
+    sheet.visible=true;getCar(from).group.visible=false;getCar(from).parts.forEach(p=>p.t=0);
+    sF.material.map=getArt(fwd?from:to)[1];sB.material.map=getArt(fwd?to:from)[0];
+    if(fwd)setMap(rp,getArt(to)[1]);else setMap(lp,getArt(to)[0]);
+  }
+  const e=clamp(k),s=e*e*(3-2*e);bendSheet((fwd?s:1-s)*Math.PI);
+  if(k>=1){
+    const end=turn.end;sheet.visible=false;turn=null;page=to;
+    setMap(lp,getArt(to)[0]);setMap(rp,getArt(to)[1]);
+    const V=getCar(to);step=end==='full'?V.N:0;V.parts.forEach(p=>p.t=step?99:0);
+    if(step)buildExtra();refresh();
+  }
+}
+function stopAuto(){auto=false;$('auto').classList.remove('on');$('auto').textContent='자동 재생';}
+function forward(){if(step>=getCar(page).N)goPage(page+1,0);else go(step+1);}
+function backward(){if(turn)return;if(step===0&&page>0)goPage(page-1,'full');else go(step-1);}
+$('next').onclick=()=>{stopAuto();forward();};
+$('prev').onclick=()=>{stopAuto();backward();};
+$('reset').onclick=()=>{stopAuto();if(turn)return;if(step>=0)go(0);page=0;setMap(lp,getArt(0)[0]);setMap(rp,getArt(0)[1]);getCar(0).parts.forEach(p=>p.t=0);step=-1;stopSound();sirenOn=false;refresh();};
+$('auto').onclick=()=>{
+  if(auto){stopAuto();return;}
+  if(turn)return;
+  autoTimer=0;if(step===getCar(page).N){go(0);autoTimer=1.6;}   // 완성된 장에서는 그 장을 다시 재생
+  auto=true;$('auto').classList.add('on');$('auto').textContent='멈춤';
+};
+
+/* ---------- 시점 조작 ---------- */
+const ptrs=new Map();let moved=0,pinch=0;
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);if(ptrs.size===1)moved=0;pinch=0;});
+canvas.addEventListener('pointermove',e=>{
+  const p=ptrs.get(e.pointerId);if(!p)return;
+  const dx=e.clientX-p[0],dy=e.clientY-p[1];ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);
+  if(ptrs.size===1){goal.theta-=dx*.006;goal.phi=Math.max(.15,Math.min(1.5,goal.phi-dy*.005));}
+  else{const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)goal.r=Math.max(7,Math.min(40,goal.r*pinch/d));pinch=d;}
+});
+const up=e=>{if(e.type==='pointerup'&&ptrs.size===1&&moved<6&&step<0)go(0);ptrs.delete(e.pointerId);pinch=0;};
+canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
+canvas.addEventListener('wheel',e=>{e.preventDefault();goal.r=Math.max(7,Math.min(40,goal.r*(1+e.deltaY*.001)));},{passive:false});
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight'){stopAuto();forward();} if(e.key==='ArrowLeft'){stopAuto();backward();}
+});
+let fit=1;
+const sideLayout=matchMedia('(orientation:landscape) and (max-height:540px)');
+function resize(){
+  const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;
+  renderer.setSize(w,h,false);camera.aspect=w/h;
+  const panel=$('panel'),side=sideLayout.matches;
+  const aw=side?w-panel.offsetWidth-10:w, ah=side?h:h-panel.offsetHeight-10;
+  camera.setViewOffset(w,h,(w-aw)/2,(h-ah)/2,w,h);camera.updateProjectionMatrix();
+  fit=Math.max(.8,(aw<ah?1.25:1.45)*h/aw,.775*h/Math.max(ah,160));
+}
+addEventListener('resize',resize);
+addEventListener('orientationchange',()=>setTimeout(resize,250));
+new ResizeObserver(resize).observe($('panel'));
+if(matchMedia('(pointer:coarse)').matches)$('hint').textContent='손가락으로 끌어 돌리기 · 두 손가락으로 확대';
+
+const back=t=>{const c=1.9;t-=1;return 1+(c+1)*t*t*t+c*t*t;};
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  coverT=clamp(coverT+(step>=0?dt:-dt)/1.1);
+  const c=coverT*coverT*(3-2*coverT);
+  coverPivot.rotation.z=c*Math.PI;coverPivot.position.y=-.02*c;
+  if(turn)runTurn(dt);
+  const idx=turn?turn.from:page,V=getCar(idx),def=PAGES[idx];
+  cars.forEach((o,i)=>{if(o)o.group.visible=i===idx&&!(turn&&sheet.visible);});
+  V.parts.forEach((p,k)=>{
+    if(k<step)p.t+=dt;else p.t=Math.max(0,p.t-dt*4);
+    p.pieces.forEach((g,j)=>{
+      const u=clamp((p.t-j*.22)/.75);
+      g.visible=u>0&&coverT>.5;
+      if(!g.visible)return;
+      const e=back(u);g.scale.set(1,Math.max(.001,e),1);g.position.y=u<1?Math.sin(u*Math.PI)*.35:0;g.rotation.x=(1-e)*-.5;
+    });
+  });
+  const ease=(1-Math.pow(.004,dt))*.6,vals={};
+  for(const key in V.val){const o=V.val[key];o.cur+=(o.target-o.cur)*ease;vals[key]=o.cur;}
+  V.api.update(vals,now,dt,step);
+  const lit=V.beacons.length&&step>0&&(sirenOn||(step===V.N&&!def.siren)||V.parts.some((p,k)=>k<step&&p.t<3&&/경광/.test(p.name)));
+  const flash=Math.floor(now/170)%2;
+  V.beacons.forEach(b=>b.mat.emissiveIntensity=lit&&b.phase===flash?2.2:.06);
+  if(def.glow){const [x,y,c1,c2]=def.glow;glowA.position.set(x+(def.offset||0),y,.9);glowB.position.set(x+(def.offset||0),y,-.9);glowA.color.setHex(c1);glowB.color.setHex(c2);}
+  glowA.intensity=lit&&def.glow&&flash===0?1.4:0;glowB.intensity=lit&&def.glow&&flash===1?1.4:0;
+  if(auto&&!turn){autoTimer-=dt;if(autoTimer<=0){
+    if(step<V.N){go(step+1);autoTimer=step===0?2.4:2.8;}
+    if(step>=V.N)stopAuto();}}        // 그 장의 자동차가 완성되면 멈춤
+  const s=1-Math.pow(.02,dt);
+  for(const key in view)view[key]+=(goal[key]-view[key])*s;
+  const lift=V.lift||0,r=view.r*fit*(1+lift*1.05),ty=view.ty+lift*4.3;
+  camera.position.set(view.tx+r*Math.sin(view.phi)*Math.sin(view.theta),ty+r*Math.cos(view.phi),view.tz+r*Math.sin(view.phi)*Math.cos(view.theta));
+  camera.lookAt(view.tx,ty,view.tz);
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+}
+getCar(0);fixColors();refresh();resize();requestAnimationFrame(frame);
+window.__book={go,goPage,getCar,state:()=>({page,step,turn:!!turn})};
+})();
+</script>
+</body>
+</html>
